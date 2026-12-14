@@ -17,7 +17,13 @@ export type PatrimonioResumo = {
   valor_total_patrimonio: number;
   bens_depreciados: number;
   bens_sem_plaqueta: number;
+  /** Bens apurados ate o mes anterior (ou sem mes a apurar / no fim da vida util). */
+  bens_depreciacao_em_dia?: number;
+  /** Ultima competencia apurada (AAAA-MM-DD), ou null se nunca houve apuracao. */
+  ultima_competencia_depreciacao?: string | null;
   inventarios_abertos: number;
+  inventario_itens_total?: number;
+  inventario_itens_encontrados?: number;
   divergencias_abertas: number;
   total_empresas?: number;
   total_unidades?: number;

@@ -14,7 +14,7 @@ export default function GraficoBensDepartamento({ data }: GraficoBensDepartament
         <BarChart data={data} margin={{ left: 0, right: 0, top: 8, bottom: 8 }}>
           <CartesianGrid stroke="rgba(18,18,22,0.09)" vertical={false} />
           <XAxis dataKey="codigo" tickLine={false} axisLine={false} tick={{ fill: '#6c6f7c', fontSize: 12 }} />
-          <YAxis tickLine={false} axisLine={false} tick={{ fill: '#6c6f7c', fontSize: 12 }} />
+          <YAxis tickLine={false} axisLine={false} tick={{ fill: '#6c6f7c', fontSize: 12 }} allowDecimals={false} />
           <Tooltip
             formatter={(value) => [`${value ?? 0} bens`, 'Quantidade']}
             labelFormatter={(label) => `Departamento ${label}`}

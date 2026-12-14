@@ -2,6 +2,8 @@
 
 import Image from 'next/image';
 
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+
 type EmpresaFormState = {
   razao_social: string;
   nome_fantasia: string;
@@ -129,6 +131,8 @@ export default function EmpresaModal({
   onEmpresaChange: <K extends keyof EmpresaFormState>(field: K, value: EmpresaFormState[K]) => void;
   onEnderecoChange: <K extends keyof EnderecoFormState>(field: K, value: EnderecoFormState[K]) => void;
 }) {
+  // Montado só enquanto a janela está aberta; não fecha no meio de um salvamento.
+  useEscapeToClose(!isPending, onClose);
   const isReadOnly = mode === 'view';
   const title = mode === 'create' ? 'Cadastro de empresa' : mode === 'edit' ? 'Editar empresa' : 'Visualizar empresa';
   const description =

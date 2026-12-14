@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 type SystemConfirmDialogProps = {
   open: boolean;
   title: string;
@@ -23,16 +25,38 @@ export default function SystemConfirmDialog({
   onConfirm,
   onCancel,
 }: SystemConfirmDialogProps) {
+  // Esc = Cancelar. Captura antes das janelas por baixo, para o Esc fechar só
+  // a confirmação e não a janela de cadastro atrás dela.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !busy) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        onCancel();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [open, busy, onCancel]);
+
   if (!open) {
     return null;
   }
 
   return (
     <div className="admin-dialog-overlay">
-      <div className="panel-surface admin-dialog-shell overflow-hidden rounded-[24px] p-3 md:p-3.5 shadow-[0_22px_64px_rgba(15,23,42,0.18)]">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
+        className="panel-surface admin-dialog-shell overflow-hidden rounded-[24px] p-3 md:p-3.5 shadow-[0_22px_64px_rgba(15,23,42,0.18)]"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-3">
           <div className="min-w-0">
-            <p className="admin-modal-kicker">Confirmacao</p>
+            <p className="admin-modal-kicker">Confirmação</p>
             <h3 className="admin-modal-title">{title}</h3>
             <p className="admin-modal-copy max-w-none">{description}</p>
           </div>
@@ -55,8 +79,8 @@ export default function SystemConfirmDialog({
         <div className="mt-3 rounded-[18px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-3 py-3">
           <p className="text-[12px] leading-5 text-[var(--muted)]">
             {tone === 'danger'
-              ? 'Esta acao altera permanentemente o estado atual do registro.'
-              : 'Confira os dados antes de confirmar a operacao.'}
+              ? 'Esta ação altera permanentemente o estado atual do registro.'
+              : 'Confira os dados antes de confirmar a operação.'}
           </p>
         </div>
 

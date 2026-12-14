@@ -6,6 +6,7 @@ import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 import SystemConfirmDialog from './SystemConfirmDialog';
 import SystemFeedbackStack from './SystemFeedbackStack';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 
 type FilialItem = {
   id: number;
@@ -131,6 +132,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null);
+  useEscapeToClose(Boolean(modalMode), () => resetModal());
   const [selectedFilial, setSelectedFilial] = useState<FilialItem | null>(null);
   const [form, setForm] = useState<FilialFormState>(initialForm);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
@@ -328,7 +330,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Filiais</p>
             <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Estrutura de filiais da empresa</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              Toda empresa possui pelo menos uma filial matriz. Se a empresa Não tiver outras unidades, essa matriz representa a própria operação principal.
+              Toda empresa possui pelo menos uma filial matriz. Se a empresa não tiver outras unidades, essa matriz representa a própria operação principal.
             </p>
           </div>
 

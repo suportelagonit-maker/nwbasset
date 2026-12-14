@@ -7,6 +7,7 @@ import { getCrudModuleConfig } from "@/lib/module-crud-config";
 import PatrimonioEtiquetaCard from "./PatrimonioEtiquetaCard";
 import SystemConfirmDialog from "./SystemConfirmDialog";
 import SystemFeedbackStack from "./SystemFeedbackStack";
+import { useEscapeToClose } from "@/hooks/use-escape-to-close";
 export type ModuleLookupConfig = {
   key: string;
   path: string;
@@ -1025,7 +1026,7 @@ export default function GenericModuleManagement({
     setConfirmDialog({
       title: "Descartar rascunho local",
       description:
-        "Tem certeza dessa alteracao? O rascunho local sera removido e nao podera ser recuperado.",
+        "O rascunho local será removido e não poderá ser recuperado.",
       confirmLabel: "Descartar",
       tone: "danger",
       action: () => {
@@ -1041,14 +1042,21 @@ export default function GenericModuleManagement({
       return;
     }
     setConfirmDialog({
-      title: "Descartar alteracoes",
+      title: "Descartar alterações",
       description:
-        "Tem certeza dessa alteracao? Existem dados nao salvos e eles serao perdidos ao fechar.",
+        "Existem dados não salvos. Ao fechar, eles serão descartados.",
       confirmLabel: "Fechar sem salvar",
       tone: "danger",
       action: () => {
-        if (modalMode === "create" && hasCreateData) {
-          persistDraft(form, activeStepIndex);
+        // "Fechar sem salvar" descarta de verdade: cancela o salvamento
+        // automatico pendente e apaga o rascunho local, senao ele reaparece
+        // no banner de recuperacao (e ate depois de recarregar a pagina).
+        if (draftTimerRef.current) {
+          clearTimeout(draftTimerRef.current);
+          draftTimerRef.current = null;
+        }
+        if (modalMode === "create") {
+          clearDraft();
         }
         resetModal();
       },
@@ -1068,6 +1076,13 @@ export default function GenericModuleManagement({
     window.localStorage.setItem(draftStorageKey, JSON.stringify(payload));
     setDraftSnapshot(payload);
   }
+
+  // Esc fecha a camada de cima: a pré-visualização de anexo, senão a janela de
+  // cadastro (com a mesma confirmação do botão "Fechar"). A confirmação e o
+  // leitor de etiqueta tratam o próprio Esc.
+  const camadaPorCima = Boolean(confirmDialog) || leitor !== null;
+  useEscapeToClose(Boolean(assetPreview) && !camadaPorCima, () => closeAssetPreview());
+  useEscapeToClose(Boolean(modalMode) && !assetPreview && !camadaPorCima, () => requestCloseModal());
 
   useEffect(() => {
     if (!supportsDraft) {
@@ -1139,7 +1154,7 @@ export default function GenericModuleManagement({
       if (!opcao) {
         setErrorTitle("Etiqueta sem bem nesta lista");
         setError(
-          `A etiqueta ${codigo} nao corresponde a nenhuma opcao de "${campo.label}" disponivel aqui.`,
+          `A etiqueta ${codigo} não corresponde a nenhuma opção de "${campo.label}" disponível aqui.`,
         );
         return;
       }
@@ -1480,11 +1495,11 @@ export default function GenericModuleManagement({
       void handlePrimaryAction();
       return;
     }
-    const title = modalMode === "edit" ? "Confirmar alteracao" : "Confirmar salvamento";
+    const title = modalMode === "edit" ? "Confirmar alteração" : "Confirmar salvamento";
     const description =
       modalMode === "edit"
-        ? "Tem certeza dessa alteracao? Os dados do registro serao atualizados."
-        : "Tem certeza desse salvamento? O novo registro sera criado no sistema.";
+        ? "Os dados do registro serão atualizados."
+        : "O novo registro será criado no sistema.";
     setConfirmDialog({
       title,
       description,
@@ -1709,7 +1724,7 @@ export default function GenericModuleManagement({
     setConfirmDialog({
       title: "Remover imagem",
       description:
-        "A imagem sera desvinculada do patrimonio e removida do armazenamento. Deseja continuar?",
+        "A imagem será desvinculada do patrimônio e removida do armazenamento. Deseja continuar?",
       confirmLabel: "Remover",
       tone: "danger",
       action: async () => {
@@ -1768,7 +1783,7 @@ export default function GenericModuleManagement({
     setConfirmDialog({
       title: "Remover documento fiscal",
       description:
-        "O arquivo da Nota Fiscal sera removido do patrimonio. Deseja continuar?",
+        "O arquivo da Nota Fiscal será removido do patrimônio. Deseja continuar?",
       confirmLabel: "Remover",
       tone: "danger",
       action: async () => {
@@ -2161,7 +2176,7 @@ export default function GenericModuleManagement({
             {!isCompactHeader ? (
               <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
                 
-                Tela operacional vinculada a tabela real do sistema,
+                Tela operacional vinculada à tabela real do sistema,
                 respeitando a empresa ativa e a estrutura multiempresa.
               </p>
             ) : null}
@@ -2288,7 +2303,7 @@ export default function GenericModuleManagement({
                                       draftSnapshot.savedAt,
                                     ).toLocaleString("pt-BR")
                                   : "agora"}
-                                . Este item ainda nao foi cadastrado no banco.
+                                . Este item ainda não foi cadastrado no banco.
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -2517,7 +2532,7 @@ export default function GenericModuleManagement({
                               <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                                 
                                 Até 5 fotos do bem. Os arquivos selecionados
-                                serao enviados ao concluir.
+                                serão enviados ao concluir.
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -3509,7 +3524,7 @@ export default function GenericModuleManagement({
                   </p>
                   <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
                     
-                    Este arquivo nao pode ser exibido diretamente no painel. Use
+                    Este arquivo não pode ser exibido diretamente no painel. Use
                     a opção "Abrir em nova guia".
                   </p>
                 </div>

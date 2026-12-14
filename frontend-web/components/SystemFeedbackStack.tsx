@@ -1,6 +1,11 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import { toFriendlyError, toFriendlySuccess } from '@/lib/feedback-message';
+
+/** Mensagem de sucesso some sozinha; erro fica até a pessoa fechar. */
+const SUCCESS_AUTO_CLOSE_MS = 6000;
 
 type SystemFeedbackStackProps = {
   error?: string | null;
@@ -112,6 +117,18 @@ export default function SystemFeedbackStack({
 }: SystemFeedbackStackProps) {
   const success = message ? toFriendlySuccess(message) : null;
   const failure = error ? toFriendlyError(error) : null;
+  const autoClose = Boolean(success && success.tone === 'success' && onCloseMessage);
+
+  useEffect(() => {
+    if (!autoClose || !onCloseMessage) {
+      return;
+    }
+    const timer = window.setTimeout(onCloseMessage, SUCCESS_AUTO_CLOSE_MS);
+    return () => window.clearTimeout(timer);
+    // Reinicia a contagem a cada mensagem nova; onCloseMessage costuma ser
+    // recriado a cada render e nao deve reiniciar o tempo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoClose, message, messageTitle]);
 
   if (!success && !failure) {
     return null;

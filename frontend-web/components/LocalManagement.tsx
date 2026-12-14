@@ -6,6 +6,7 @@ import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 
 import SystemConfirmDialog from "./SystemConfirmDialog";
 import SystemFeedbackStack from "./SystemFeedbackStack";
+import { useEscapeToClose } from "@/hooks/use-escape-to-close";
 
 type FilialItem = {
   id: number;
@@ -148,6 +149,7 @@ export default function LocalManagement({
   const [modalMode, setModalMode] = useState<"create" | "edit" | "view" | null>(
     null,
   );
+  useEscapeToClose(Boolean(modalMode), () => resetModal());
   const [selectedLocal, setSelectedLocal] = useState<LocalItem | null>(null);
   const [form, setForm] = useState<LocalFormState>(initialForm);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(

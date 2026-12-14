@@ -1,5 +1,13 @@
 import type { ModuleConfig } from '@/components/GenericModuleManagement';
 
+/** Rótulo legível dos códigos de tipo de divergência gravados no banco. */
+const TIPO_DIVERGENCIA_LABEL: Record<string, string> = {
+  NAO_ENCONTRADO: 'Não encontrado',
+  SEM_TOMBO: 'Sem tombo',
+  LOCAL_DIFERENTE: 'Local diferente',
+  RESPONSAVEL_DIFERENTE: 'Responsável diferente',
+};
+
 const filialLookup = {
   key: 'filiais',
   path: 'filiais',
@@ -301,12 +309,12 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       },
       {
         name: 'numero_tombo',
-        label: 'Numero da Plaqueta',
+        label: 'Número da plaqueta',
         type: 'select',
         required: true,
         lookupKey: 'plaquetas_disponiveis',
         lookupValueKey: 'numero_plaqueta',
-        placeholder: 'Selecione a plaqueta disponivel',
+        placeholder: 'Selecione a plaqueta disponível',
         disabled: (form) => !form.filial_id,
         filterOption: (option, form) => {
           const numeroOpcao = String(option.numero_plaqueta ?? option.codigo_plaqueta ?? '');
@@ -744,7 +752,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         render: (item, context) => context.getLookupLabel('filiais', item.filial_id),
       },
       {
-        label: 'Periodo',
+        label: 'Período',
         render: (item) => primaryCell(item.data_inicio ?? 'Sem inicio', item.data_fim ?? 'Sem fim'),
       },
       {
@@ -1046,54 +1054,54 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'empresa_id', label: 'Empresa', type: 'number', hidden: true, valueType: 'number', defaultValue: ({ empresaId }) => String(empresaId ?? '') },
       { name: 'bem_patrimonial_id', label: 'Bem patrimonial', type: 'select', valueType: 'number', lookupKey: 'bens' },
       { name: 'metodo_depreciacao_id', label: 'Método de depreciação', type: 'select', valueType: 'number', lookupKey: 'metodos' },
-      { name: 'valor_aquisicao', label: 'Valor de aquisicao', type: 'number' },
+      { name: 'valor_aquisicao', label: 'Valor de aquisição', type: 'number' },
       { name: 'valor_residual', label: 'Valor residual', type: 'number' },
-      { name: 'vida_util_anos', label: 'Vida util (anos)', type: 'number', valueType: 'number' },
-      { name: 'data_calculo', label: 'Data do calculo', type: 'date' },
+      { name: 'vida_util_anos', label: 'Vida útil (anos)', type: 'number', valueType: 'number' },
+      { name: 'data_calculo', label: 'Data do cálculo', type: 'date' },
     ],
     columns: [
-      { label: 'Depreciacao', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id} | ${item.data_calculo ?? 'Sem data'}`) },
+      { label: 'Depreciação', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id} | ${item.data_calculo ?? 'Sem data'}`) },
       { label: 'Método', render: (item, context) => context.getLookupLabel('metodos', item.metodo_depreciacao_id) },
-      { label: 'Valores', render: (item) => primaryCell(`Contabil ${item.valor_contabil ?? '-'}`, `Acumulado ${item.valor_depreciado_acumulado ?? '-'}`) },
+      { label: 'Valores', render: (item) => primaryCell(`Contábil ${item.valor_contabil ?? '-'}`, `Acumulado ${item.valor_depreciado_acumulado ?? '-'}`) },
       { label: 'Taxa anual', render: (item) => String(item.taxa_anual ?? 'Não calculada') },
     ],
   },
   conciliacoes: {
     key: 'conciliacoes',
-    label: 'Conciliacoes',
-    summary: 'Conciliacao patrimonial do inventario',
+    label: 'Conciliações',
+    summary: 'Conciliação patrimonial do inventário',
     endpoint: 'conciliacoes',
-    createLabel: 'Nova conciliacao',
-    emptyMessage: 'Nenhuma conciliacao cadastrada.',
+    createLabel: 'Nova conciliação',
+    emptyMessage: 'Nenhuma conciliação cadastrada.',
     lookups: [inventarioLookup],
     fields: [
-      { name: 'inventario_id', label: 'Inventario', type: 'select', valueType: 'number', lookupKey: 'inventarios' },
-      { name: 'data_conciliacao', label: 'Data da conciliacao', type: 'date' },
+      { name: 'inventario_id', label: 'Inventário', type: 'select', valueType: 'number', lookupKey: 'inventarios' },
+      { name: 'data_conciliacao', label: 'Data da conciliação', type: 'date' },
     ],
     columns: [
-      { label: 'Conciliacao', render: (item, context) => primaryCell(context.getLookupLabel('inventarios', item.inventario_id), `ID ${item.id}`) },
+      { label: 'Conciliação', render: (item, context) => primaryCell(context.getLookupLabel('inventarios', item.inventario_id), `ID ${item.id}`) },
       { label: 'Sistema / Encontrados', render: (item) => primaryCell(item.total_bens_sistema ?? '-', item.total_bens_encontrados ?? '-') },
-      { label: 'Divergencias', render: (item) => String(item.divergencias ?? '-') },
+      { label: 'Divergências', render: (item) => String(item.divergencias ?? '-') },
       { label: 'Data', render: (item) => String(item.data_conciliacao ?? 'Sem data') },
     ],
   },
   divergencias: {
     key: 'divergencias',
-    label: 'Divergencias',
-    summary: 'Apontamentos de divergencia do inventario',
+    label: 'Divergências',
+    summary: 'Apontamentos de divergência do inventário',
     endpoint: 'divergencias',
-    createLabel: 'Nova divergencia',
-    emptyMessage: 'Nenhuma divergencia cadastrada.',
+    createLabel: 'Nova divergência',
+    emptyMessage: 'Nenhuma divergência cadastrada.',
     lookups: [inventarioLookup, bemLookup],
     fields: [
-      { name: 'inventario_id', label: 'Inventario', type: 'select', valueType: 'number', lookupKey: 'inventarios' },
+      { name: 'inventario_id', label: 'Inventário', type: 'select', valueType: 'number', lookupKey: 'inventarios' },
       { name: 'bem_patrimonial_id', label: 'Bem patrimonial', type: 'select', valueType: 'number', lookupKey: 'bens' },
-      { name: 'tipo_divergencia', label: 'Tipo de divergencia', type: 'select', options: [{ value: 'NAO_ENCONTRADO', label: 'NAO_ENCONTRADO' }, { value: 'SEM_TOMBO', label: 'SEM_TOMBO' }, { value: 'LOCAL_DIFERENTE', label: 'LOCAL_DIFERENTE' }, { value: 'RESPONSAVEL_DIFERENTE', label: 'RESPONSAVEL_DIFERENTE' }] },
+      { name: 'tipo_divergencia', label: 'Tipo de divergência', type: 'select', options: [{ value: 'NAO_ENCONTRADO', label: 'Não encontrado' }, { value: 'SEM_TOMBO', label: 'Sem tombo' }, { value: 'LOCAL_DIFERENTE', label: 'Local diferente' }, { value: 'RESPONSAVEL_DIFERENTE', label: 'Responsável diferente' }] },
       { name: 'descricao', label: 'Descrição', type: 'textarea' },
     ],
     columns: [
-      { label: 'Divergencia', render: (item) => primaryCell(item.tipo_divergencia, `ID ${item.id}`) },
-      { label: 'Inventario', render: (item, context) => context.getLookupLabel('inventarios', item.inventario_id) },
+      { label: 'Divergência', render: (item) => primaryCell(TIPO_DIVERGENCIA_LABEL[String(item.tipo_divergencia)] ?? item.tipo_divergencia, `ID ${item.id}`) },
+      { label: 'Inventário', render: (item, context) => context.getLookupLabel('inventarios', item.inventario_id) },
       { label: 'Bem', render: (item, context) => context.getLookupLabel('bens', item.bem_patrimonial_id) },
       { label: 'Descrição', render: (item) => String(item.descricao ?? 'Sem descrição') },
     ],
@@ -1101,21 +1109,21 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
   auditorias: {
     key: 'auditorias',
     label: 'Auditorias',
-    summary: 'Auditorias patrimoniais vinculadas ao inventario',
+    summary: 'Auditorias patrimoniais vinculadas ao inventário',
     endpoint: 'auditorias',
     createLabel: 'Nova auditoria',
     emptyMessage: 'Nenhuma auditoria cadastrada.',
     lookups: [inventarioLookup],
     fields: [
       { name: 'empresa_id', label: 'Empresa', type: 'number', hidden: true, valueType: 'number', defaultValue: ({ empresaId }) => String(empresaId ?? '') },
-      { name: 'inventario_id', label: 'Inventario', type: 'select', valueType: 'number', lookupKey: 'inventarios' },
+      { name: 'inventario_id', label: 'Inventário', type: 'select', valueType: 'number', lookupKey: 'inventarios' },
       { name: 'data_auditoria', label: 'Data da auditoria', type: 'date' },
       { name: 'auditor', label: 'Auditor', type: 'text' },
       { name: 'observacoes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
       { label: 'Auditoria', render: (item) => primaryCell(item.auditor, `ID ${item.id} | ${item.data_auditoria ?? 'Sem data'}`) },
-      { label: 'Inventario', render: (item, context) => context.getLookupLabel('inventarios', item.inventario_id) },
+      { label: 'Inventário', render: (item, context) => context.getLookupLabel('inventarios', item.inventario_id) },
       { label: 'Observações', render: (item) => String(item.observacoes ?? 'Sem observações') },
       { label: 'Empresa', render: (item) => String(item.empresa_id ?? '-') },
     ],

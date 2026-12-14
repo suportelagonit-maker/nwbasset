@@ -734,7 +734,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
 
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Este navegador nao possui suporte a camera.');
+        throw new Error('Este navegador não tem suporte à câmera.');
       }
 
       try {
@@ -753,7 +753,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
       ).BarcodeDetector;
 
       if (!BarcodeDetectorCtor) {
-        throw new Error('Leitura por camera nao suportada neste navegador. Use Chrome/Edge ou leitor de codigo.');
+        throw new Error('Leitura pela câmera não suportada neste navegador. Use Chrome/Edge ou um leitor de código.');
       }
 
       detectorRef.current = new BarcodeDetectorCtor({
@@ -926,7 +926,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                   <th className="pb-4 pr-4 font-semibold">codigo de barras</th>
                   <th className="pb-4 pr-4 font-semibold">Bem vinculado</th>
                   <th className="pb-4 pr-4 font-semibold">Status</th>
-                  <th className="pb-4 font-semibold text-right">Acoes</th>
+                  <th className="pb-4 font-semibold text-right">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -1153,7 +1153,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                 <p className="modal-kicker">Leitor de codigo de barras</p>
                 <h3 className="modal-title">Escanear etiqueta fisica</h3>
                 <p className="modal-subtitle">
-                  Aponte a camera para o codigo de barras da etiqueta impressa. O campo sera preenchido automaticamente.
+                  Aponte a câmera para o código de barras da etiqueta impressa. O campo será preenchido automaticamente.
                 </p>
               </div>
               <button

@@ -1159,6 +1159,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
                     tickLine={false}
                     axisLine={false}
                     tick={{ fill: '#70757f', fontSize: 11 }}
+                    allowDecimals={metric === 'valor'}
                     tickFormatter={(value) => (metric === 'valor' ? formatCurrency(Number(value)) : String(value))}
                   />
                   <YAxis type="category" dataKey="nome" width={120} tickLine={false} axisLine={false} tick={{ fill: '#3d4450', fontSize: 12 }} />

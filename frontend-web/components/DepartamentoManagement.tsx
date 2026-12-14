@@ -6,6 +6,7 @@ import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 import SystemConfirmDialog from './SystemConfirmDialog';
 import SystemFeedbackStack from './SystemFeedbackStack';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 
 type FilialItem = {
   id: number;
@@ -109,6 +110,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null);
+  useEscapeToClose(Boolean(modalMode), () => resetModal());
   const [selectedDepartamento, setSelectedDepartamento] = useState<DepartamentoItem | null>(null);
   const [form, setForm] = useState<DepartamentoFormState>(initialForm);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);

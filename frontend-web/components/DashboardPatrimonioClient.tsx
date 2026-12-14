@@ -69,7 +69,11 @@ const EMPTY_RESUMO: PatrimonioResumoData = {
   valor_total_patrimonio: 0,
   bens_depreciados: 0,
   bens_sem_plaqueta: 0,
+  bens_depreciacao_em_dia: 0,
+  ultima_competencia_depreciacao: null,
   inventarios_abertos: 0,
+  inventario_itens_total: 0,
+  inventario_itens_encontrados: 0,
   divergencias_abertas: 0,
   total_empresas: 0,
   total_unidades: 0,
@@ -427,12 +431,36 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
   const health = useMemo(() => {
     const total = resumo.total_bens;
     const comPlaqueta = Math.max(0, total - resumo.bens_sem_plaqueta);
+    // Depreciação "em dia" = apurada até o mês anterior. Ter um cálculo antigo
+    // registrado não basta: meses sem apuração deixam o valor contábil errado.
+    const emDia = resumo.bens_depreciacao_em_dia ?? resumo.bens_depreciados;
+    const itensTotal = resumo.inventario_itens_total ?? 0;
+    const itensEncontrados = resumo.inventario_itens_encontrados ?? 0;
+    const cobertura = itensTotal ? percent(itensEncontrados, itensTotal) : 0;
+
+    let conciliacao = 100;
+    if (resumo.divergencias_abertas) {
+      conciliacao = Math.max(0, 100 - percent(resumo.divergencias_abertas, Math.max(total, 1)));
+    } else if (resumo.inventarios_abertos) {
+      // Inventário aberto ainda não concilia nada: a barra mostra quanto já foi contado.
+      conciliacao = cobertura;
+    }
+
     return {
       identificacao: percent(comPlaqueta, total),
       depreciados: percent(resumo.bens_depreciados, total),
-      conciliacao: resumo.inventarios_abertos || resumo.divergencias_abertas ? Math.max(0, 100 - percent(resumo.divergencias_abertas, Math.max(total, 1))) : 100,
+      depreciacaoEmDia: percent(emDia, total),
+      bensAtrasados: Math.max(0, total - emDia),
+      conciliacao,
+      cobertura,
+      itensTotal,
+      itensEncontrados,
     };
   }, [resumo]);
+
+  const ultimaCompetenciaLabel = resumo.ultima_competencia_depreciacao
+    ? formatCompetencia(resumo.ultima_competencia_depreciacao.slice(0, 7))
+    : null;
 
   const evolucaoChart = useMemo(
     () =>
@@ -521,8 +549,14 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
           <Kpi
             label="Divergências"
             value={formatNumber(resumo.divergencias_abertas)}
-            hint={resumo.divergencias_abertas ? 'Pendentes de tratamento' : 'Patrimônio conciliado'}
-            tone={resumo.divergencias_abertas ? 'rose' : 'mint'}
+            hint={
+              resumo.divergencias_abertas
+                ? 'Pendentes de tratamento'
+                : resumo.inventarios_abertos
+                  ? 'Aguardando fim do inventário'
+                  : 'Patrimônio conciliado'
+            }
+            tone={resumo.divergencias_abertas ? 'rose' : resumo.inventarios_abertos ? 'neutral' : 'mint'}
             href="/dashboard/modulos/divergencias"
             loading={loading}
           />
@@ -576,10 +610,14 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
                     tone={health.identificacao >= 90 ? 'mint' : 'accent'}
                   />
                   <HealthBar
-                    label="Depreciação"
-                    value={health.depreciados}
-                    hint={`${formatNumber(resumo.bens_depreciados)} de ${formatNumber(resumo.total_bens)} bens com cálculo registrado`}
-                    tone="blue"
+                    label="Depreciação em dia"
+                    value={health.depreciacaoEmDia}
+                    hint={
+                      health.bensAtrasados
+                        ? `${formatNumber(health.bensAtrasados)} bem(ns) sem apuração até o mês passado${ultimaCompetenciaLabel ? ` · última: ${ultimaCompetenciaLabel}` : ''}`
+                        : `Todos os bens apurados${ultimaCompetenciaLabel ? ` · última: ${ultimaCompetenciaLabel}` : ''}`
+                    }
+                    tone={health.bensAtrasados ? 'accent' : 'blue'}
                   />
                   <HealthBar
                     label="Conciliação"
@@ -588,10 +626,10 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
                       resumo.divergencias_abertas
                         ? `${formatNumber(resumo.divergencias_abertas)} divergência(s) em aberto`
                         : resumo.inventarios_abertos
-                          ? `${formatNumber(resumo.inventarios_abertos)} inventário(s) em andamento`
+                          ? `${formatNumber(resumo.inventarios_abertos)} inventário(s) em andamento · ${formatNumber(health.itensEncontrados)} de ${formatNumber(health.itensTotal)} itens encontrados`
                           : 'Nenhuma pendência de inventário'
                     }
-                    tone={resumo.divergencias_abertas ? 'rose' : 'mint'}
+                    tone={resumo.divergencias_abertas ? 'rose' : resumo.inventarios_abertos ? 'accent' : 'mint'}
                   />
                 </div>
               )}

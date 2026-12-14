@@ -6,6 +6,7 @@ import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 import SystemConfirmDialog from './SystemConfirmDialog';
 import SystemFeedbackStack from './SystemFeedbackStack';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 
 type UsuarioItem = {
   id: number;
@@ -161,6 +162,7 @@ export default function UsersManagement() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
+  useEscapeToClose(Boolean(modalMode), () => resetModal());
   const [selectedUsuario, setSelectedUsuario] = useState<UsuarioItem | null>(null);
   const [form, setForm] = useState<UsuarioFormState>(initialForm);
   const [saving, setSaving] = useState(false);

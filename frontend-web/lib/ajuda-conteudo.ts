@@ -99,7 +99,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         passos: [
           { onde: 'Indicadores (cartões do topo)', acao: 'Veja Bens patrimoniais, Valor patrimonial, Bens depreciados, Sem plaqueta, Inventários abertos e Divergências. Cada cartão é clicável e leva ao módulo correspondente.', porque: 'A cor do texto abaixo do número indica o estado: verde em dia, âmbar atenção, vermelho pendência.' },
           { onde: 'Evolução do patrimônio', acao: 'Acompanhe o valor acumulado mês a mês, calculado pela data de aquisição dos bens.' },
-          { onde: 'Saúde do patrimônio', acao: 'Três barras resumem Identificação (bens com plaqueta), Depreciação (bens com cálculo) e Conciliação (divergências em aberto).' },
+          { onde: 'Saúde do patrimônio', acao: 'Três barras resumem Identificação (bens com plaqueta), Depreciação em dia (bens apurados até o mês anterior) e Conciliação (divergências em aberto ou, com inventário em andamento, quanto dele já foi encontrado).' },
           { onde: 'Bens por local / por departamento', acao: 'Gráficos de onde o patrimônio está alocado.' },
           { onde: 'Atalhos', acao: 'Use os cartões de atalho para ir direto a Bens, Plaquetas, Inventários, Transferências, Depreciações e Relatório BI.' },
         ],

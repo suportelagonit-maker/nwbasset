@@ -39,6 +39,7 @@ export default function GraficoEvolucaoPatrimonio({ data }: GraficoEvolucaoPatri
               tickLine={false}
               axisLine={false}
               tick={{ fill: '#6c6f7c', fontSize: 12 }}
+              allowDecimals={false}
             />
             <Tooltip
               formatter={(value, name) =>

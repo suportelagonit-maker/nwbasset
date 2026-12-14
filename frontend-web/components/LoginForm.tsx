@@ -52,7 +52,7 @@ export default function LoginForm() {
     }
 
     if (!TURNSTILE_SITE_KEY) {
-      setCaptchaError('CAPTCHA nao configurado no frontend.');
+      setCaptchaError('CAPTCHA não configurado no frontend.');
       return;
     }
 
@@ -114,7 +114,7 @@ export default function LoginForm() {
 
     if (CAPTCHA_ENABLED) {
       if (!TURNSTILE_SITE_KEY) {
-        setError('CAPTCHA nao configurado no sistema.');
+        setError('CAPTCHA não configurado no sistema.');
         return;
       }
 

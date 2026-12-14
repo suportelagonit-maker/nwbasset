@@ -27,7 +27,7 @@ function formatMetodo(regra: RegraDepreciacaoTipoBem, metodoLabelMap: Map<number
   const fromMap = metodoLabelMap.get(regra.metodo_depreciacao_id);
   if (fromMap) return fromMap;
   if (regra.metodo_depreciacao) return regra.metodo_depreciacao;
-  return `Metodo #${regra.metodo_depreciacao_id}`;
+  return `Método #${regra.metodo_depreciacao_id}`;
 }
 
 export default function DepreciacaoRulesTable({ loading, regras, metodos, onEdit, onDelete }: DepreciacaoRulesTableProps) {
@@ -41,14 +41,14 @@ export default function DepreciacaoRulesTable({ loading, regras, metodos, onEdit
             <tr className="bg-[var(--nc-surface-elevated)] text-left text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
               <th className="px-4 py-3.5">Tipo de bem</th>
               <th className="px-4 py-3.5">Base</th>
-              <th className="px-4 py-3.5">Metodo</th>
-              <th className="px-4 py-3.5">Vida util</th>
+              <th className="px-4 py-3.5">Método</th>
+              <th className="px-4 py-3.5">Vida útil</th>
               <th className="px-4 py-3.5">Taxa anual</th>
               <th className="px-4 py-3.5">Valor residual</th>
-              <th className="px-4 py-3.5">Depreciavel</th>
-              <th className="px-4 py-3.5">Vigencia</th>
+              <th className="px-4 py-3.5">Depreciável</th>
+              <th className="px-4 py-3.5">Vigência</th>
               <th className="px-4 py-3.5">Ativo</th>
-              <th className="px-4 py-3.5 text-right">Acoes</th>
+              <th className="px-4 py-3.5 text-right">Ações</th>
             </tr>
           </thead>
 
@@ -71,12 +71,12 @@ export default function DepreciacaoRulesTable({ loading, regras, metodos, onEdit
                   <td className="px-4 py-3.5">{regra.tipo_bem}</td>
                   <td className="px-4 py-3.5">{(regra.base_regra || 'fiscal').toUpperCase()}</td>
                   <td className="px-4 py-3.5">{formatMetodo(regra, metodoLabelMap)}</td>
-                  <td className="px-4 py-3.5">{regra.vida_util_anos} anos</td>
+                  <td className="px-4 py-3.5">{regra.vida_util_anos} {Number(regra.vida_util_anos) === 1 ? 'ano' : 'anos'}</td>
                   <td className="px-4 py-3.5">{formatPercent(regra.taxa_anual_percentual ?? regra.taxa_anual)}</td>
                   <td className="px-4 py-3.5">{formatPercent(regra.valor_residual_percentual ?? 0)}</td>
-                  <td className="px-4 py-3.5">{regra.depreciavel === false ? 'Nao' : 'Sim'}</td>
+                  <td className="px-4 py-3.5">{regra.depreciavel === false ? 'Não' : 'Sim'}</td>
                   <td className="px-4 py-3.5">{formatVigencia(regra.data_inicio_vigencia, regra.data_fim_vigencia)}</td>
-                  <td className="px-4 py-3.5">{regra.ativo === false ? 'Nao' : 'Sim'}</td>
+                  <td className="px-4 py-3.5">{regra.ativo === false ? 'Não' : 'Sim'}</td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center justify-end gap-2">
                       <button

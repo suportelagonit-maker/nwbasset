@@ -591,7 +591,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Empresas cadastradas</p>
             <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Base empresarial do NWB Asset</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              Cadastro manual com popup em etapas e consulta sob demanda. Ao criar a empresa, o sistema ja gera automaticamente a filial matriz. A integracao automatica com o NWB System pode ser conectada a esta mesma tela depois.
+              Cadastro manual com popup em etapas e consulta sob demanda. Ao criar a empresa, o sistema já gera automaticamente a filial matriz. A integração automática com o NWB System pode ser conectada a esta mesma tela depois.
             </p>
           </div>
 

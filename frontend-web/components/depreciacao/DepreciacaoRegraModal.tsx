@@ -1,5 +1,7 @@
 'use client';
 
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+
 import type { MetodoDepreciacao, RegraDepreciacaoForm } from './types';
 
 type DepreciacaoRegraModalProps = {
@@ -39,6 +41,8 @@ export default function DepreciacaoRegraModal({
   onTipoBemChange,
   onSubmit,
 }: DepreciacaoRegraModalProps) {
+  useEscapeToClose(open && !saving, onClose);
+
   if (!open) {
     return null;
   }
@@ -101,7 +105,7 @@ export default function DepreciacaoRegraModal({
           </label>
 
           <label className="admin-field">
-            Metodo de depreciacao
+            Método de depreciação
             <select
               value={form.metodoDepreciacaoId}
               onChange={(event) => onChange({ ...form, metodoDepreciacaoId: event.target.value })}
@@ -166,7 +170,7 @@ export default function DepreciacaoRegraModal({
           ) : null}
 
           <label className="admin-field">
-            Vigencia inicial
+            Vigência inicial
             <input
               type="date"
               value={form.dataInicioVigencia}
@@ -177,7 +181,7 @@ export default function DepreciacaoRegraModal({
           </label>
 
           <label className="admin-field">
-            Vigencia final
+            Vigência final
             <input
               type="date"
               value={form.dataFimVigencia}
@@ -188,7 +192,7 @@ export default function DepreciacaoRegraModal({
           </label>
 
           <label className="admin-field">
-            Vida util economica (anos)
+            Vida útil econômica (anos)
             <input
               type="number"
               min={1}
@@ -237,7 +241,7 @@ export default function DepreciacaoRegraModal({
                   }}
                   disabled={saving}
                 />
-                Depreciavel
+                Depreciável
               </label>
               <label className="inline-flex items-center gap-2 text-sm text-[var(--ink)]">
                 <input
@@ -297,7 +301,7 @@ export default function DepreciacaoRegraModal({
             <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-card)] px-3 py-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Tempo de depreciacao</p>
               <p className="mt-1 text-[15px] font-semibold text-[var(--ink)]">
-                {form.depreciavel && Number.isFinite(vidaUtilNumero) && vidaUtilNumero > 0 ? `${vidaUtilNumero} anos` : 'Nao depreciavel'}
+                {form.depreciavel && Number.isFinite(vidaUtilNumero) && vidaUtilNumero > 0 ? `${vidaUtilNumero} anos` : 'Não depreciável'}
               </p>
             </div>
             <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-card)] px-3 py-2">

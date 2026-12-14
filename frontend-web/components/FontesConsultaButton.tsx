@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+
 const FONTES = [
   {
     titulo: 'Receita Federal (Perguntas e Respostas PJ 2023)',
@@ -22,6 +24,7 @@ const FONTES = [
 
 export default function FontesConsultaButton() {
   const [open, setOpen] = useState(false);
+  useEscapeToClose(open, () => setOpen(false));
 
   return (
     <>
