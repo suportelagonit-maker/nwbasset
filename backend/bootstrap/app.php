@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Comandos moram junto do dominio a que pertencem; a descoberta
         // automatica do Laravel so olha app/Console/Commands.
         \App\Domain\Notifications\Console\GerarChavesVapidCommand::class,
+        \App\Domain\Depreciation\Console\ApurarDepreciacaoCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         // Em produção o container só é alcançado pelo proxy reverso (Apache do

@@ -134,6 +134,7 @@ class TrilhaAuditoriaController extends Controller
             'DEPRECIACAO_BEM' => 'Depreciação de bem',
             'DEPRECIACAO_COMPETENCIA_FECHADA' => 'Competência de depreciação fechada',
             'DEPRECIACAO_COMPETENCIA_REABERTA' => 'Competência de depreciação reaberta',
+            'DEPRECIACAO_APURADA_AUTOMATICAMENTE' => 'Depreciação apurada automaticamente',
             'INVENTARIO_CRIADO' => 'Inventário criado',
             'INVENTARIO_CONCILIADO' => 'Inventário conciliado',
             'INVENTARIO_ITEM_ATUALIZADO' => 'Item de inventário atualizado',

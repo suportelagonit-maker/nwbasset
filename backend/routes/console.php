@@ -3,6 +3,21 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
+
+/*
+ * Agendador do sistema. Quem o executa e o servico "scheduler" do
+ * docker-compose (php artisan schedule:work), parte do proprio sistema:
+ * nada fica no crontab do servidor.
+ */
+
+// Depreciacao apurada sozinha todo dia: o mes anterior entra no dia 1 e, se o
+// sistema estiver fora do ar nesse dia, o proximo dia recupera. Rodar de novo
+// so atualiza (idempotente) e nunca toca mes fechado.
+Schedule::command('depreciacao:apurar')
+    ->dailyAt('05:10')
+    ->timezone('America/Sao_Paulo')
+    ->withoutOverlapping(120);
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

@@ -50,17 +50,18 @@ services:
       start_period: 20s
 
   backend:
-    build:
+    build: &backend-build
       context: .
       dockerfile: docker/backend/Dockerfile
       target: production
+    image: nwbasset-backend:latest
     container_name: nwbasset-backend
     restart: unless-stopped
     logging: *default-logging
     depends_on:
       postgres:
         condition: service_healthy
-    environment:
+    environment: &backend-environment
       # Estas variaveis vencem o .env do Laravel: o Dotenv do Laravel e imutavel
       # e nao sobrescreve variaveis reais de ambiente.
       APP_ENV: ${APP_ENV:-local}
@@ -107,6 +108,24 @@ services:
       # Montar o volume nos dois caminhos dispensa o symlink e funciona igual
       # em qualquer sistema operacional.
       - nwbasset-storage:/var/www/html/public/storage
+    networks:
+      - nwbasset-network
+
+  # Rotinas automaticas do sistema (agendador do Laravel, routes/console.php):
+  # hoje, a apuracao diaria da depreciacao. Mesma imagem e mesmo ambiente do
+  # backend; so troca o Apache por "schedule:work". Fica dentro do projeto —
+  # nada no crontab do servidor.
+  scheduler:
+    build: *backend-build
+    image: nwbasset-backend:latest
+    container_name: nwbasset-scheduler
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *backend-environment
+    command: ["php", "artisan", "schedule:work"]
     networks:
       - nwbasset-network
 

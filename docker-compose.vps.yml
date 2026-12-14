@@ -29,6 +29,15 @@ services:
       - 9.9.9.9
       - 208.67.222.222
 
+  # Mesma imagem do backend: o build precisa da rede do host (item 1) e,
+  # em execucao, do mesmo DNS (item 5).
+  scheduler:
+    build:
+      network: host
+    dns:
+      - 9.9.9.9
+      - 208.67.222.222
+
   frontend:
     build:
       context: ./.build/frontend

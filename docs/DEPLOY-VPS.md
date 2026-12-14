@@ -258,7 +258,8 @@ abaixo na ordem em que travam o go-live.
 | Item | Como ficou |
 |---|---|
 | Código | `/opt/nwbasset` (clone do GitHub, branch `main`) |
-| Containers | `nwbasset-postgres`, `nwbasset-backend` (`127.0.0.1:6201`), `nwbasset-frontend` (`127.0.0.1:6200`), rede isolada `nwbasset-network` |
+| Containers | `nwbasset-postgres`, `nwbasset-backend` (`127.0.0.1:6201`), `nwbasset-frontend` (`127.0.0.1:6200`), `nwbasset-scheduler` (rotinas automáticas, sem porta), rede isolada `nwbasset-network` |
+| Rotinas | Agendador do próprio sistema (`backend/routes/console.php`, executado pelo `nwbasset-scheduler`): apuração diária da depreciação às 05:10. Nada no crontab do servidor além do backup |
 | Subida | `./docker/frontend/build-vps.sh && docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build` |
 | Dados | Dump do ambiente local restaurado (3 empresas, 3 filiais, 3 bens, 1 usuário) + uploads (7 arquivos) |
 | TLS | Let's Encrypt via `acme.sh` (webroot `/opt/nwbasset/acme`), instalado em `/etc/ssl/nwbasset/`, renovação pelo cron do acme.sh, `systemctl reload httpd` |

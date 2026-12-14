@@ -84,6 +84,27 @@ depreciava como automóvel.
 - **Reabrir exige motivo** (mínimo de 10 caracteres) e fica registrado com
   quem reabriu.
 
+### Apuração automática
+
+A apuração não depende de operador. O agendador do próprio sistema
+(`backend/routes/console.php`) roda `php artisan depreciacao:apurar` **todo dia
+às 05:10** (horário de Brasília): para cada empresa com bens, e cada base com
+regra (fiscal sempre; societária se houver regra ativa), apura tudo o que
+falta **até o mês anterior** — o mês corrente ainda não terminou.
+
+- Diário, e não só no dia 1º: um bem cadastrado com data antiga entra no dia
+  seguinte, e se o sistema estiver fora do ar no dia 1º o dia seguinte recupera.
+- É o mesmo cálculo do botão "Apurar": idempotente e nunca toca mês fechado.
+- **Fechar o mês continua manual** — é a conferência da contabilidade.
+- Quando entram lançamentos novos, a Trilha de eventos registra
+  "Depreciação apurada automaticamente". Falha vai para o log do container.
+- Quem executa o agendador é o serviço `scheduler` do `docker-compose.yml`
+  (`nwbasset-scheduler`, mesma imagem do backend rodando `schedule:work`).
+  Nada fica no crontab do servidor.
+- Rodar na mão: `docker compose exec backend php artisan depreciacao:apurar`
+  (opções `--ate=AAAA-MM` e `--empresa=ID`).
+- Alarme: se a rotina parar, o painel mostra "Depreciação em dia" abaixo de 100%.
+
 ## 5. Tabela da Receita como ponto de partida
 
 `TabelaPadraoDepreciacaoService` carrega o Anexo III nas duas bases. A
@@ -116,6 +137,7 @@ cliente** — só grava o que falta.
 | Qual regra se aplica | `.../Services/RegraDepreciacaoEfetivaResolverService.php` |
 | Tabela da Receita | `.../Services/TabelaPadraoDepreciacaoService.php` e `.../Support/TabelaReceitaFederal.php` |
 | API das operações | `.../Controllers/DepreciacaoOperacaoController.php` |
+| Apuração automática | `.../Console/ApurarDepreciacaoCommand.php` e `backend/routes/console.php` |
 | Tela de apuração | `frontend-web/components/ApuracaoDepreciacao.tsx` |
 | Memória de cálculo | `frontend-web/components/MemoriaCalculoDepreciacao.tsx` |
 | Testes | `backend/tests/Feature/DepreciacaoMensalTest.php` e `DepreciacaoApiTest.php` |

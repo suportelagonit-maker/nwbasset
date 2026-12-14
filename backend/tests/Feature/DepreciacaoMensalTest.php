@@ -17,6 +17,7 @@ use App\Domain\Organization\Models\Empresa;
 use App\Domain\Organization\Models\Filial;
 use App\Domain\Organization\Models\Local;
 use App\Domain\Organization\Models\UnidadeAdministrativa;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -277,6 +278,55 @@ class DepreciacaoMensalTest extends TestCase
         $this->assertSame(1200.00, $resultado['valor_total']);
         $this->assertSame(6, DepreciacaoBem::query()->count());
         $this->assertSame('1200.00', DepreciacaoBem::query()->orderByDesc('competencia')->value('valor_depreciado_acumulado'));
+    }
+
+    public function test_apuracao_automatica_vai_ate_o_mes_anterior_e_registra_na_trilha(): void
+    {
+        $this->travelTo(Carbon::parse('2026-07-15 05:10:00'));
+        $this->regra('Informatica', 5, 20.0);
+        $this->bem('Informatica', '2026-01-01', 12000.00);
+
+        $this->artisan('depreciacao:apurar')->assertExitCode(0);
+
+        // Jan a jun: julho ainda nao terminou.
+        $this->assertSame(6, DepreciacaoBem::query()->count());
+        $this->assertSame('2026-06-01', substr((string) DepreciacaoBem::query()->max('competencia'), 0, 10));
+        $this->assertSame(1, \App\Domain\Audit\Models\LogOperacaoPatrimonial::query()
+            ->where('operacao', 'DEPRECIACAO_APURADA_AUTOMATICAMENTE')->count());
+
+        // Rodar de novo no mesmo dia nao duplica nem gera novo evento.
+        $this->artisan('depreciacao:apurar')->assertExitCode(0);
+        $this->assertSame(6, DepreciacaoBem::query()->count());
+        $this->assertSame(1, \App\Domain\Audit\Models\LogOperacaoPatrimonial::query()
+            ->where('operacao', 'DEPRECIACAO_APURADA_AUTOMATICAMENTE')->count());
+    }
+
+    public function test_apuracao_automatica_respeita_mes_fechado(): void
+    {
+        $this->travelTo(Carbon::parse('2026-04-02 05:10:00'));
+        $this->regra('Informatica', 5, 20.0);
+        $bem = $this->bem('Informatica', '2026-01-01', 12000.00);
+
+        $razao = app(RazaoDepreciacaoService::class);
+        $razao->processarAte($this->empresa->id, '2026-02-28', 'fiscal');
+        $razao->fechar($this->empresa->id, '2026-02-01', 'fiscal');
+        $fechadaAntes = DepreciacaoBem::query()->whereDate('competencia', '2026-02-01')->value('valor_contabil');
+
+        // Valor do bem muda depois do fechamento: fevereiro nao pode mudar.
+        $bem->update(['valor_aquisicao' => 24000.00]);
+        $this->artisan('depreciacao:apurar')->assertExitCode(0);
+
+        $this->assertSame($fechadaAntes, DepreciacaoBem::query()->whereDate('competencia', '2026-02-01')->value('valor_contabil'));
+        $this->assertSame('2026-03-01', substr((string) DepreciacaoBem::query()->max('competencia'), 0, 10));
+    }
+
+    public function test_agendador_do_sistema_roda_a_apuracao_todo_dia(): void
+    {
+        $evento = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->first(fn ($e) => str_contains((string) $e->command, 'depreciacao:apurar'));
+
+        $this->assertNotNull($evento, 'depreciacao:apurar precisa estar no agendador (routes/console.php).');
+        $this->assertSame('10 5 * * *', $evento->expression);
     }
 
     public function test_relatorio_de_depreciacao_traz_so_a_ultima_competencia_de_cada_bem(): void
