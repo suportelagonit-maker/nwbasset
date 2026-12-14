@@ -279,6 +279,26 @@ class DepreciacaoMensalTest extends TestCase
         $this->assertSame('1200.00', DepreciacaoBem::query()->orderByDesc('competencia')->value('valor_depreciado_acumulado'));
     }
 
+    public function test_relatorio_de_depreciacao_traz_so_a_ultima_competencia_de_cada_bem(): void
+    {
+        // Com uma linha por mes, somar todas as linhas multiplicaria o
+        // acumulado (o Relatorio BI chegou a mostrar ~12x o valor real).
+        $this->regra('Informatica', 5, 20.0);
+        $this->bem('Informatica', '2026-01-01', 12000.00, 'TOMBO-1');
+        $this->bem('Informatica', '2026-01-01', 6000.00, 'TOMBO-2');
+
+        app(RazaoDepreciacaoService::class)->processarAte($this->empresa->id, '2026-06-30', 'fiscal');
+        $this->assertSame(12, DepreciacaoBem::query()->count());
+
+        $linhas = app(\App\Domain\Reports\Services\RelatorioPatrimonialService::class)
+            ->relatorioDepreciacao($this->empresa->id);
+
+        $this->assertCount(2, $linhas);
+        $this->assertSame(1800.0, round($linhas->sum('valor_depreciado_acumulado'), 2));
+        $this->assertSame(16200.0, round($linhas->sum('valor_contabil'), 2));
+        $this->assertSame(['2026-06-01'], $linhas->pluck('competencia')->unique()->values()->all());
+    }
+
     public function test_competencia_fechada_nao_e_recalculada(): void
     {
         $this->regra('Informatica', 5, 20.0);

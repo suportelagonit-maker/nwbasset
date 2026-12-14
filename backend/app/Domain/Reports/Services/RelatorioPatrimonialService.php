@@ -9,6 +9,7 @@ use App\Domain\Inventory\Models\DivergenciaInventario;
 use App\Domain\Inventory\Models\Inventario;
 use App\Domain\MultiCompany\Services\EmpresaContextService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class RelatorioPatrimonialService
 {
@@ -72,8 +73,22 @@ class RelatorioPatrimonialService
     public function relatorioDepreciacao(?int $empresaId = null): Collection
     {
         $empresaId ??= $this->empresaContextService->getEmpresaAtual();
+
+        // depreciacoes_bens tem uma linha por bem, base e MES, cada uma com o
+        // acumulado ate aquele mes. A posicao do bem e a ultima competencia
+        // apurada: somar todas as linhas multiplicaria o acumulado.
+        $ultimasPorBem = DB::table('depreciacoes_bens')
+            ->selectRaw('DISTINCT ON (bem_patrimonial_id) id')
+            ->whereRaw("COALESCE(base_regra, 'fiscal') = 'fiscal'")
+            ->when($empresaId !== null, fn ($q) => $q->where('empresa_id', $empresaId))
+            ->orderBy('bem_patrimonial_id')
+            ->orderByRaw('competencia DESC NULLS LAST')
+            ->orderByDesc('data_calculo')
+            ->orderByDesc('id');
+
         $query = DepreciacaoBem::query()
             ->with(['bemPatrimonial:id,numero_tombo,descricao', 'metodoDepreciacao:id,nome,codigo'])
+            ->whereIn('id', $ultimasPorBem)
             ->orderByDesc('data_calculo')
             ->orderByDesc('id');
 
@@ -91,6 +106,7 @@ class RelatorioPatrimonialService
             'valor_depreciado_acumulado' => (float) $depreciacao->valor_depreciado_acumulado,
             'valor_contabil' => (float) $depreciacao->valor_contabil,
             'data_calculo' => $depreciacao->data_calculo?->toDateString(),
+            'competencia' => $depreciacao->competencia ? substr((string) $depreciacao->competencia, 0, 10) : null,
         ]);
     }
 
