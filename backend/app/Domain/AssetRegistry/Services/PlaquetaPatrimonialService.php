@@ -43,7 +43,7 @@ class PlaquetaPatrimonialService
     {
         return sprintf(
             '%s/patrimonio/consulta?codigo=%s',
-            rtrim(config('app.frontend_url', env('FRONTEND_PUBLIC_URL', 'http://localhost:5001')), '/'),
+            rtrim((string) (config('app.frontend_url') ?: config('app.url')), '/'),
             urlencode($codigoBarrasConteudo),
         );
     }

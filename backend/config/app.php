@@ -55,6 +55,15 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Endereço público do painel (Next). É o que vai no QR Code e no código de
+    | barras das etiquetas impressas, então precisa abrir no celular. Em
+    | produção painel e API dividem o domínio, por isso o padrão é o APP_URL;
+    | sem isto o Laravel caía em http://localhost:3000 e toda etiqueta
+    | impressa apontava para lugar nenhum.
+    */
+    'frontend_url' => env('FRONTEND_URL') ?: env('APP_URL', 'http://localhost:5001'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

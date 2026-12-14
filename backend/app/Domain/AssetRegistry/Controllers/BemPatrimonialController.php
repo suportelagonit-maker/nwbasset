@@ -4,6 +4,8 @@ namespace App\Domain\AssetRegistry\Controllers;
 
 use App\Domain\Audit\Services\LogOperacaoPatrimonialService;
 use App\Domain\AssetRegistry\Models\BemPatrimonial;
+use App\Domain\AssetRegistry\Models\PlaquetaPatrimonial;
+use App\Domain\AssetRegistry\Services\PlaquetaPatrimonialService;
 use App\Domain\AssetRegistry\Requests\StoreBemPatrimonialRequest;
 use App\Domain\AssetRegistry\Requests\UpdateBemPatrimonialRequest;
 use App\Domain\AssetRegistry\Resources\BemPatrimonialResource;
@@ -11,12 +13,14 @@ use App\Domain\Depreciation\Services\DepreciacaoService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BemPatrimonialController extends Controller
 {
     public function __construct(
         private readonly LogOperacaoPatrimonialService $logOperacaoPatrimonialService,
         private readonly DepreciacaoService $depreciacaoService,
+        private readonly PlaquetaPatrimonialService $plaquetaService,
     ) {
     }
 
@@ -54,14 +58,20 @@ class BemPatrimonialController extends Controller
             ? (int) $dados['vida_util_anos']
             : null;
 
-        $bem = BemPatrimonial::query()->create([
-            ...$dados,
-            'valor_aquisicao' => $valorAquisicao,
-            'valor_residual' => $valorResidualInformado ? (float) $dados['valor_residual'] : $valorResidualPadrao,
-            'vida_util_anos' => $vidaUtilInformada ?? $regraDepreciacao?->vida_util_anos,
-            'status_bem' => $dados['status_bem'] ?? 'ativo',
-            'estado_conservacao' => $dados['estado_conservacao'] ?? 'bom',
-        ]);
+        $bem = DB::transaction(function () use ($dados, $valorAquisicao, $valorResidualInformado, $valorResidualPadrao, $vidaUtilInformada, $regraDepreciacao): BemPatrimonial {
+            $bem = BemPatrimonial::query()->create([
+                ...$dados,
+                'valor_aquisicao' => $valorAquisicao,
+                'valor_residual' => $valorResidualInformado ? (float) $dados['valor_residual'] : $valorResidualPadrao,
+                'vida_util_anos' => $vidaUtilInformada ?? $regraDepreciacao?->vida_util_anos,
+                'status_bem' => $dados['status_bem'] ?? 'ativo',
+                'estado_conservacao' => $dados['estado_conservacao'] ?? 'bom',
+            ]);
+
+            $this->vincularPlaquetaDoTombo($bem);
+
+            return $bem;
+        });
 
         $usuarioId = $request->user()?->id ? (int) $request->user()->id : null;
         $this->depreciacaoService->herdarRegraDepreciacaoParaBem($bem, $usuarioId);
@@ -87,9 +97,51 @@ class BemPatrimonialController extends Controller
     public function update(UpdateBemPatrimonialRequest $request, BemPatrimonial $bem): BemPatrimonialResource
     {
         $this->empresaContext()->garantirModelDaEmpresa($bem);
-        $bem->update($request->validated());
+
+        DB::transaction(function () use ($bem, $request): void {
+            $bem->update($request->validated());
+
+            if ($bem->wasChanged('numero_tombo')) {
+                $this->vincularPlaquetaDoTombo($bem);
+            }
+        });
 
         return new BemPatrimonialResource($bem->fresh()->load(['imagens', 'documentos']));
+    }
+
+    /**
+     * O formulário do bem escolhe a plaqueta "disponível" e grava o número dela
+     * em numero_tombo. Sem isto a plaqueta ficava EM_ESTOQUE, sem bem: a
+     * etiqueta não abria o bem na consulta e a contagem do inventário não a
+     * reconhecia pelo código de barras.
+     *
+     * Só vincula plaqueta livre (ou já deste bem); tombo digitado que não
+     * corresponde a plaqueta nenhuma segue valendo, como antes.
+     */
+    private function vincularPlaquetaDoTombo(BemPatrimonial $bem): void
+    {
+        $tombo = trim((string) $bem->numero_tombo);
+
+        if ($tombo === '') {
+            return;
+        }
+
+        $plaqueta = PlaquetaPatrimonial::query()
+            ->where('empresa_id', $bem->empresa_id)
+            ->where(fn ($q) => $q->where('numero_plaqueta', $tombo)->orWhere('codigo_plaqueta', $tombo))
+            ->where(fn ($q) => $q->whereNull('bem_patrimonial_id')->orWhere('bem_patrimonial_id', $bem->id))
+            ->orderBy('id')
+            ->first();
+
+        if ($plaqueta === null) {
+            return;
+        }
+
+        $this->plaquetaService->vincularPlaquetaExistente([
+            'empresa_id' => $bem->empresa_id,
+            'bem_patrimonial_id' => $bem->id,
+            'plaqueta_id' => $plaqueta->id,
+        ]);
     }
 
     public function destroy(BemPatrimonial $bem): JsonResponse

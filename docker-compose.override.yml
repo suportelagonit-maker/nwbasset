@@ -29,6 +29,9 @@ services:
       # "migrate:fresh", que DERRUBA TODAS AS TABELAS do banco conectado —
       # por isso o alvo precisa ser explicito e nunca o banco da aplicacao.
       DB_TEST_DATABASE: nwbasset_testing
+      # Em desenvolvimento o painel (5001) e a API (5000) tem portas diferentes:
+      # o link das etiquetas precisa apontar para o painel.
+      FRONTEND_URL: http://localhost:5001
 
   # O agendador roda o mesmo codigo que o backend em desenvolvimento.
   scheduler:
