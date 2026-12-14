@@ -177,7 +177,7 @@ export default function LoginForm() {
           Acesso ao painel patrimonial
         </h1>
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-          Informe e-mail e senha. O sistema identifica automaticamente o usuario e a empresa vinculada ao acesso.
+          Informe e-mail e senha. O sistema identifica automaticamente o usuário e a empresa vinculada ao acesso.
         </p>
       </div>
 

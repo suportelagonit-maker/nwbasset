@@ -186,7 +186,7 @@ export default function EmpresaModal({
               <div className="flex items-start gap-3">
                 <span className="admin-step-badge">2</span>
                 <div>
-                  <p className="admin-step-title">Endereco</p>
+                  <p className="admin-step-title">Endereço</p>
                   <p className="admin-step-copy">Complemento visual e dados auxiliares.</p>
                 </div>
               </div>
@@ -337,7 +337,7 @@ export default function EmpresaModal({
                   <input type="text" value={enderecoForm.estado} onChange={(event) => onEnderecoChange('estado', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
                 <div className="rounded-[16px] border border-dashed border-[var(--line)] bg-[var(--nc-card)] px-3 py-3 text-[12px] leading-5 text-[var(--muted)] md:col-span-2">
-                  Esta etapa de endereco foi adicionada ao popup conforme o fluxo visual solicitado. O backend atual continua preservado.
+                  Esta etapa de endereço foi adicionada ao popup conforme o fluxo visual solicitado. O backend atual continua preservado.
                 </div>
               </div>
             )}

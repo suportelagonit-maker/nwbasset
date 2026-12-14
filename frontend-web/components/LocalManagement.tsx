@@ -671,7 +671,7 @@ export default function LocalManagement({
                       : "Visualizar local"}
                 </h3>
                 <p className="mt-1.5 max-w-2xl text-[11px] leading-5 text-[var(--muted)]">
-                  O local depende da hierarquia organizacional e usa codigo
+                  O local depende da hierarquia organizacional e usa código
                   gerado automaticamente pelo backend.
                 </p>
               </div>

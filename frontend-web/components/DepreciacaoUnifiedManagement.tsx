@@ -347,7 +347,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
         throw new Error(payload?.message ?? `Falha ao salvar regra: ${response.status}`);
       }
 
-      setMessage(regraEditando ? 'Regra de depreciacao atualizada com sucesso.' : 'Regra de depreciacao criada com sucesso.');
+      setMessage(regraEditando ? 'Regra de depreciação atualizada com sucesso.' : 'Regra de depreciação criada com sucesso.');
       fecharModal();
       await carregarDados();
     } catch (saveError) {
@@ -381,7 +381,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
         throw new Error(payload?.message ?? `Falha ao excluir regra: ${response.status}`);
       }
 
-      setMessage('Regra de depreciacao removida com sucesso.');
+      setMessage('Regra de depreciação removida com sucesso.');
       await carregarDados();
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : 'Nao foi possivel excluir a regra de depreciacao.');
@@ -395,10 +395,10 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
       <section className="panel-surface rounded-[22px] p-4 md:rounded-[28px] md:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Depreciacoes</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Depreciações</p>
             <h2 className="mt-1.5 text-[1.65rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Regras de depreciação por tipo de bem</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              Cada tipo de ativo possui sua regra padrao com base fiscal/contabil, vigencia e comportamento de depreciacao.
+              Cada tipo de ativo possui sua regra padrão com base fiscal/contábil, vigência e comportamento de depreciação.
             </p>
           </div>
 

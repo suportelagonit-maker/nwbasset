@@ -2520,7 +2520,7 @@ export default function GenericModuleManagement({
                               <div className="flex items-center gap-2">
                                 
                                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-                                  Imagens do patrimonio
+                                  Imagens do patrimônio
                                 </p>
                                 {isAssetModule ? (
                                   <span className="rounded-full bg-[rgba(37,99,235,0.08)] px-2 py-0.5 text-[10px] font-semibold text-[var(--blue)]">
@@ -3094,13 +3094,13 @@ export default function GenericModuleManagement({
                         {isTransferenciasBensModule ? (
                           <section className="rounded-[16px] border border-[var(--line)] bg-[var(--nc-card)] px-3 py-2.5">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-                              Contexto do bem para transferencia
+                              Contexto do bem para transferência
                             </p>
                             {transferenciaBemSelecionado ? (
                               <div className="mt-2.5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                                 <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-2.5 py-2">
                                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                                    Responsavel atual
+                                    Responsável atual
                                   </p>
                                   <p className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
                                     {transferenciaBemSelecionado.responsavel_id
@@ -3147,7 +3147,7 @@ export default function GenericModuleManagement({
                               </div>
                             ) : (
                               <p className="mt-2 text-[12px] text-[var(--muted)]">
-                                Selecione um bem patrimonial para visualizar o responsavel e a estrutura atual antes da transferencia.
+                                Selecione um bem patrimonial para visualizar o responsável e a estrutura atual antes da transferência.
                               </p>
                             )}
                           </section>

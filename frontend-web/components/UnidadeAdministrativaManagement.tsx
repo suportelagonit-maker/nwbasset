@@ -315,7 +315,7 @@ export default function UnidadeAdministrativaManagement(_: { empresaId: number |
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Unidades Administrativas</p>
             <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Estrutura administrativa por filial</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              As unidades administrativas organizam a gestao interna abaixo da filial. Exemplo: Administrativo, Patrimonio, Financeiro, Operacoes.
+              As unidades administrativas organizam a gestão interna abaixo da filial. Exemplo: Administrativo, Patrimônio, Financeiro, Operações.
             </p>
           </div>
 
@@ -431,7 +431,7 @@ export default function UnidadeAdministrativaManagement(_: { empresaId: number |
                   {modalMode === 'create' ? 'Nova unidade administrativa' : modalMode === 'edit' ? 'Editar unidade administrativa' : 'Visualizar unidade administrativa'}
                 </h3>
                 <p className="admin-modal-copy">
-                  A unidade administrativa organiza a gestao abaixo da filial e pode representar setores como Administrativo, Patrimonio ou Operacoes.
+                  A unidade administrativa organiza a gestão abaixo da filial e pode representar setores como Administrativo, Patrimônio ou Operações.
                 </p>
               </div>
 

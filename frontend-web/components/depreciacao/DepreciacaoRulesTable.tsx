@@ -56,7 +56,7 @@ export default function DepreciacaoRulesTable({ loading, regras, metodos, onEdit
             {loading ? (
               <tr>
                 <td colSpan={10} className="px-4 py-8 text-center text-sm text-[var(--muted)]">
-                  Carregando regras de depreciacao...
+                  Carregando regras de depreciação...
                 </td>
               </tr>
             ) : regras.length === 0 ? (

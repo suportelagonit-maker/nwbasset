@@ -59,9 +59,9 @@ export default function DepreciacaoRegraModal({
       <div className="panel-surface admin-modal-shell admin-modal-shell--md rounded-[24px] p-3 md:p-3.5 shadow-[0_24px_70px_rgba(15,23,42,0.16)]">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-2.5">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Depreciacoes</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Depreciações</p>
             <h3 className="mt-1 text-[1.2rem] font-semibold tracking-[-0.04em] text-[var(--ink)]">{title}</h3>
-            <p className="mt-1 text-[12px] leading-5 text-[var(--muted)]">Configure a regra contabil por tipo de bem.</p>
+            <p className="mt-1 text-[12px] leading-5 text-[var(--muted)]">Configure a regra contábil por tipo de bem.</p>
           </div>
 
           <button
@@ -100,7 +100,7 @@ export default function DepreciacaoRegraModal({
               disabled={saving}
             >
               <option value="fiscal">Fiscal</option>
-              <option value="contabil">Contabil</option>
+              <option value="contabil">Contábil</option>
             </select>
           </label>
 
@@ -112,7 +112,7 @@ export default function DepreciacaoRegraModal({
               className="admin-input"
               disabled={saving}
             >
-              <option value="">Selecione o metodo</option>
+              <option value="">Selecione o método</option>
               {methods.map((method) => (
                 <option key={method.id} value={method.id}>
                   {method.nome}
@@ -287,19 +287,19 @@ export default function DepreciacaoRegraModal({
 
         {vidaUtilMuitoBaixa && form.depreciavel ? (
           <div className="mt-3 rounded-[14px] border border-[rgba(217,119,6,0.28)] bg-[rgba(245,158,11,0.12)] px-3 py-2 text-[12px] text-[#92400e]">
-            Atencao: vida util inferior a 2 anos pode gerar distorcao contabil.
+            Atenção: vida útil inferior a 2 anos pode gerar distorção contábil.
           </div>
         ) : null}
 
         <section className="mt-3 rounded-[16px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Preview da regra contabil</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Preview da regra contábil</p>
           <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
             <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-card)] px-3 py-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Taxa anual</p>
               <p className="mt-1 text-[15px] font-semibold text-[var(--ink)]">{formatarTaxaPreview(form.depreciavel ? taxaPreview : '0')}</p>
             </div>
             <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-card)] px-3 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Tempo de depreciacao</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Tempo de depreciação</p>
               <p className="mt-1 text-[15px] font-semibold text-[var(--ink)]">
                 {form.depreciavel && Number.isFinite(vidaUtilNumero) && vidaUtilNumero > 0 ? `${vidaUtilNumero} anos` : 'Não depreciável'}
               </p>

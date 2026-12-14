@@ -103,7 +103,7 @@ export default async function PatrimonioConsultaPage({
         ) : (
           <section className="space-y-5">
             <div className="rounded-[26px] border border-[var(--line)] bg-[var(--nc-card)] p-6">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[var(--muted)]">Patrimonio</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[var(--muted)]">Patrimônio</p>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">{payload.data.bem.descricao}</h1>
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-[20px] border border-[var(--line)] bg-[#fffaf2] p-4">

@@ -14,10 +14,10 @@ export default function GraficoEvolucaoPatrimonio({ data }: GraficoEvolucaoPatri
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--blue-deep)]">Linha</p>
-          <h2 className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-semibold">Evolucao do patrimonio</h2>
+          <h2 className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-semibold">Evolução do patrimônio</h2>
         </div>
         <p className="max-w-xl text-sm text-[var(--muted)]">
-          Acumulo mensal de bens e valor patrimonial com base na data de aquisicao dos ativos.
+          Acúmulo mensal de bens e valor patrimonial com base na data de aquisição dos ativos.
         </p>
       </div>
 

@@ -848,7 +848,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                 Controle de etiquetas patrimoniais
               </h2>
               <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--muted)]">
-                Cadastre ou importe as etiquetas ja impressas pela grafica e vincule cada codigo de barras ao bem patrimonial correto.
+                Cadastre ou importe as etiquetas já impressas pela gráfica e vincule cada código de barras ao bem patrimonial correto.
               </p>
             </div>
 
@@ -886,7 +886,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             <div>
               <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Modelo da etiqueta patrimonial</p>
               <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                O mesmo codigo impresso na grafica pode ser lido pelo celular para localizar o bem no inventario.
+                O mesmo código impresso na gráfica pode ser lido pelo celular para localizar o bem no inventário.
               </p>
             </div>
             <p className="text-xs font-medium text-[var(--muted)]">Exemplo visual</p>
@@ -923,7 +923,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
               <thead>
                 <tr className="border-b border-[var(--line)] text-left text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
                   <th className="pb-4 pr-4 font-semibold">Plaqueta</th>
-                  <th className="pb-4 pr-4 font-semibold">codigo de barras</th>
+                  <th className="pb-4 pr-4 font-semibold">código de barras</th>
                   <th className="pb-4 pr-4 font-semibold">Bem vinculado</th>
                   <th className="pb-4 pr-4 font-semibold">Status</th>
                   <th className="pb-4 font-semibold text-right">Ações</th>
@@ -973,7 +973,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                             </p>
                           </>
                         ) : (
-                          <p className="text-sm text-[var(--muted)]">Disponivel para vinculo</p>
+                          <p className="text-sm text-[var(--muted)]">Disponível para vínculo</p>
                         )}
                       </td>
                       <td className="py-4 pr-4">
@@ -1037,7 +1037,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
               <div>
                 <p className="modal-kicker">Plaquetas</p>
                 <h3 className="modal-title">Nova etiqueta impressa</h3>
-                <p className="modal-subtitle">Cadastre a numeracao e o codigo de barras exatamente como vieram da grafica.</p>
+                <p className="modal-subtitle">Cadastre a numeração e o código de barras exatamente como vieram da gráfica.</p>
               </div>
               <button type="button" className="admin-btn-secondary" onClick={() => setShowCreateModal(false)}>
                 Fechar
@@ -1047,7 +1047,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             <div className="modal-body space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="admin-field">
-                  <span className="admin-field-label">numero visivel da plaqueta</span>
+                  <span className="admin-field-label">número visível da plaqueta</span>
                   <input
                     className="admin-input"
                     value={createForm.numero_plaqueta}
@@ -1056,7 +1056,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                   />
                 </label>
                 <label className="admin-field">
-                  <span className="admin-field-label">codigo de barras impresso</span>
+                  <span className="admin-field-label">código de barras impresso</span>
                   <input
                     className="admin-input"
                     value={createForm.codigo_barras_conteudo}
@@ -1079,7 +1079,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                 </button>
               </div>
               <label className="admin-field">
-                <span className="admin-field-label">Observacoes</span>
+                <span className="admin-field-label">Observações</span>
                 <textarea
                   className="admin-textarea"
                   rows={4}
@@ -1109,7 +1109,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
               <div>
                 <p className="modal-kicker">Plaquetas</p>
                 <h3 className="modal-title">Importar etiquetas impressas</h3>
-                <p className="modal-subtitle">A planilha deve conter as colunas numero da plaqueta e codigo de barras.</p>
+                <p className="modal-subtitle">A planilha deve conter as colunas número da plaqueta e código de barras.</p>
               </div>
               <button type="button" className="admin-btn-secondary" onClick={() => setShowImportModal(false)}>
                 Fechar
@@ -1118,7 +1118,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
 
             <div className="modal-body space-y-4">
               <div className="rounded-2xl border border-dashed border-[var(--line)] bg-[rgba(248,250,252,0.8)] p-4 text-sm leading-7 text-[var(--muted)]">
-                <p>Colunas aceitas: <strong>numero_plaqueta</strong>, <strong>numero</strong>, <strong>plaqueta</strong>, <strong>codigo_barras_conteudo</strong>, <strong>codigo_barras</strong>, <strong>barcode</strong>, <strong>codigo</strong> e <strong>observacoes</strong>.</p>
+                <p>Colunas aceitas: <strong>numero_plaqueta</strong>, <strong>numero</strong>, <strong>plaqueta</strong>, <strong>codigo_barras_conteudo</strong>, <strong>codigo_barras</strong>, <strong>barcode</strong>, <strong>código</strong> e <strong>observações</strong>.</p>
                 <p className="mt-2">Formatos aceitos: CSV e XLSX.</p>
               </div>
 
@@ -1150,7 +1150,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
           <div className="modal-card max-w-xl">
             <div className="modal-header">
               <div>
-                <p className="modal-kicker">Leitor de codigo de barras</p>
+                <p className="modal-kicker">Leitor de código de barras</p>
                 <h3 className="modal-title">Escanear etiqueta fisica</h3>
                 <p className="modal-subtitle">
                   Aponte a câmera para o código de barras da etiqueta impressa. O campo será preenchido automaticamente.
@@ -1172,11 +1172,11 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
               {scanCandidate ? (
                 <div className="space-y-3 rounded-2xl border border-[var(--line)] bg-[rgba(248,250,252,0.9)] p-4">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">codigo lido</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">código lido</p>
                     <p className="mt-1 text-base font-semibold text-[var(--ink)]">{scanCandidate.rawValue}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">numero da plaqueta identificado</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">número da plaqueta identificado</p>
                     <p className="mt-1 text-base font-semibold text-[var(--ink)]">{scanCandidate.numeroPlaqueta}</p>
                   </div>
                 </div>
@@ -1231,7 +1231,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
               <div>
                 <p className="modal-kicker">Plaquetas</p>
                 <h3 className="modal-title">Vincular etiqueta ao bem</h3>
-                <p className="modal-subtitle">Use a plaqueta ja impressa e associe ao bem patrimonial correto da empresa.</p>
+                <p className="modal-subtitle">Use a plaqueta já impressa e associe ao bem patrimonial correto da empresa.</p>
               </div>
               <button type="button" className="admin-btn-secondary" onClick={() => setBindPlaqueta(null)}>
                 Fechar

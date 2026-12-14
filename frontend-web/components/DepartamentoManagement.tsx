@@ -370,7 +370,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Departamentos</p>
             <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Estrutura departamental por unidade</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              O departamento fica abaixo da unidade administrativa e ajuda a separar a gestao patrimonial por area funcional.
+              O departamento fica abaixo da unidade administrativa e ajuda a separar a gestão patrimonial por área funcional.
             </p>
           </div>
 
@@ -470,7 +470,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
                   {modalMode === 'create' ? 'Novo departamento' : modalMode === 'edit' ? 'Editar departamento' : 'Visualizar departamento'}
                 </h3>
                 <p className="admin-modal-copy">
-                  O departamento fica abaixo da unidade administrativa e usa codigo gerado automaticamente.
+                  O departamento fica abaixo da unidade administrativa e usa código gerado automaticamente.
                 </p>
               </div>
 
