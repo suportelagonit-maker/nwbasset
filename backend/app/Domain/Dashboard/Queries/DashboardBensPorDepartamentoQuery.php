@@ -10,6 +10,8 @@ class DashboardBensPorDepartamentoQuery
     public function run(?array $empresaIds = null, ?int $filialId = null): Collection
     {
         return DB::table('bens_patrimoniais as bp')
+            // Bem baixado saiu do patrimonio: nao conta nem soma.
+            ->whereRaw("COALESCE(bp.status_bem, '') <> 'baixado'")
             ->join('departamentos as d', 'd.id', '=', 'bp.departamento_id')
             ->selectRaw('bp.departamento_id')
             ->selectRaw('d.nome as departamento_nome')

@@ -13,6 +13,8 @@ class DashboardResumoQuery
         $inicioMesAnterior = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
 
         $query = DB::table('bens_patrimoniais as bp')
+            // Bem baixado saiu do patrimonio: nao conta nem soma.
+            ->whereRaw("COALESCE(bp.status_bem, '') <> 'baixado'")
             ->selectRaw('COUNT(*)::int as total_bens')
             ->selectRaw('COALESCE(SUM(bp.valor_aquisicao), 0)::numeric(15,2) as valor_total_patrimonio')
             ->selectRaw("COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM depreciacoes_bens db WHERE db.bem_patrimonial_id = bp.id))::int as bens_depreciados")

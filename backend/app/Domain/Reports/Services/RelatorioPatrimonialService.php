@@ -24,6 +24,7 @@ class RelatorioPatrimonialService
         $query = BemPatrimonial::query()
             ->selectRaw('local_id, count(*) as total_bens, sum(valor_aquisicao) as valor_total')
             ->with('local:id,nome,codigo')
+            ->whereRaw("COALESCE(status_bem, '') <> 'baixado'")
             ->groupBy('local_id')
             ->orderBy('local_id');
 
@@ -50,6 +51,7 @@ class RelatorioPatrimonialService
         $query = BemPatrimonial::query()
             ->selectRaw('responsavel_id, count(*) as total_bens, sum(valor_aquisicao) as valor_total')
             ->with('responsavel:id,nome,matricula')
+            ->whereRaw("COALESCE(status_bem, '') <> 'baixado'")
             ->groupBy('responsavel_id')
             ->orderBy('responsavel_id');
 
@@ -89,6 +91,7 @@ class RelatorioPatrimonialService
         $query = DepreciacaoBem::query()
             ->with(['bemPatrimonial:id,numero_tombo,descricao', 'metodoDepreciacao:id,nome,codigo'])
             ->whereIn('id', $ultimasPorBem)
+            ->whereHas('bemPatrimonial', fn ($q) => $q->whereRaw("COALESCE(status_bem, '') <> 'baixado'"))
             ->orderByDesc('data_calculo')
             ->orderByDesc('id');
 
@@ -96,7 +99,7 @@ class RelatorioPatrimonialService
             $query->where('empresa_id', $empresaId);
         }
 
-        return $query->get()->map(fn (DepreciacaoBem $depreciacao) => [
+        $calculados = $query->get()->map(fn (DepreciacaoBem $depreciacao) => [
             'id' => $depreciacao->id,
             'bem_patrimonial_id' => $depreciacao->bem_patrimonial_id,
             'numero_tombo' => $depreciacao->bemPatrimonial?->numero_tombo,
@@ -108,6 +111,30 @@ class RelatorioPatrimonialService
             'data_calculo' => $depreciacao->data_calculo?->toDateString(),
             'competencia' => $depreciacao->competencia ? substr((string) $depreciacao->competencia, 0, 10) : null,
         ]);
+
+        // Bem ainda sem apuracao (comprado neste mes) ou que nao deprecia
+        // (terreno) vale o que custou. Fora da lista, o valor contabil total
+        // do BI ficava menor que o real.
+        $semCalculo = BemPatrimonial::query()
+            ->whereRaw("COALESCE(status_bem, '') <> 'baixado'")
+            ->when($empresaId !== null, fn ($q) => $q->where('empresa_id', $empresaId))
+            ->whereNotIn('id', $calculados->pluck('bem_patrimonial_id')->all())
+            ->orderBy('numero_tombo')
+            ->get()
+            ->map(fn (BemPatrimonial $bem) => [
+                'id' => null,
+                'bem_patrimonial_id' => $bem->id,
+                'numero_tombo' => $bem->numero_tombo,
+                'descricao' => $bem->descricao,
+                'metodo' => null,
+                'taxa_anual' => 0.0,
+                'valor_depreciado_acumulado' => 0.0,
+                'valor_contabil' => (float) $bem->valor_aquisicao,
+                'data_calculo' => null,
+                'competencia' => null,
+            ]);
+
+        return $calculados->toBase()->concat($semCalculo)->values();
     }
 
     public function relatorioInventario(?int $empresaId = null): Collection

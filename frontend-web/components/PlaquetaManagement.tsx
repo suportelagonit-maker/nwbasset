@@ -350,21 +350,31 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
       });
 
       if (!response.ok) {
-        const message = await response.text();
-        if (handleUnauthorizedClientResponse(response.status, message)) {
+        const texto = await response.text();
+        if (handleUnauthorizedClientResponse(response.status, texto)) {
           return;
         }
-        throw new Error(message || 'Nao foi possivel importar as plaquetas.');
+        let detalhe = '';
+        try {
+          detalhe = (JSON.parse(texto) as { message?: string }).message ?? '';
+        } catch {
+          // Resposta que nao e JSON (ex.: erro do proxy) nao vai para a tela.
+        }
+        throw new Error(
+          response.status >= 500 || !detalhe
+            ? 'Não foi possível importar as plaquetas. Confira o arquivo e tente de novo.'
+            : detalhe,
+        );
       }
 
       const payload = (await response.json()) as {
-        data?: { importadas?: number; atualizadas?: number; ignoradas?: number };
+        data?: { importadas?: number; atualizadas?: number; ignoradas?: number; erros?: string[] };
       };
       const resumo = payload.data;
       setShowImportModal(false);
       setImportFile(null);
       setMessage(
-        `Importacao concluida. Importadas: ${resumo?.importadas ?? 0}. Atualizadas: ${resumo?.atualizadas ?? 0}. Ignoradas: ${resumo?.ignoradas ?? 0}.`,
+        `Importação concluída. Importadas: ${resumo?.importadas ?? 0}. Atualizadas: ${resumo?.atualizadas ?? 0}. Ignoradas: ${resumo?.ignoradas ?? 0}.${resumo?.erros?.length ? ` ${resumo.erros.slice(0, 3).join(' ')}` : ''}`,
       );
       setError(null);
       await loadData();
@@ -1123,7 +1133,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
               </div>
 
               <label className="admin-field">
-                <span className="admin-field-label">Arquivo da importacao</span>
+                <span className="admin-field-label">Arquivo da importação</span>
                 <input
                   type="file"
                   className="admin-input file:mr-3 file:rounded-full file:border-0 file:bg-[rgba(var(--accent-rgb),0.14)] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[var(--accent-deep)]"

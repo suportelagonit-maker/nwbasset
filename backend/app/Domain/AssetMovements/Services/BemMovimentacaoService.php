@@ -61,6 +61,7 @@ class BemMovimentacaoService
 
             $transferencia = TransferenciaBem::query()->create($data);
 
+            $this->garantirHistoricoDaOrigem($bem, $data['data_transferencia']);
             $this->encerrarHistoricoAtual($bem, $data['data_transferencia']);
             $this->criarHistoricoDestino($transferencia);
             $this->aplicarResponsavelDestinoNoBem($bem, $data);
@@ -102,7 +103,11 @@ class BemMovimentacaoService
                 ...$data,
             ];
             $payload = $this->resolverResponsaveisDaTransferencia($bem, $payload);
-            $this->assertOrigemAtual($bem, $payload);
+            // Depois de transferido o bem ja esta no destino: comparar a origem
+            // com o local atual recusava qualquer edicao. Aqui a origem so nao
+            // pode mudar em relacao ao que foi registrado.
+            $this->assertOrigemRegistrada($transferencia, $payload);
+            $this->assertDestinoDiferente($payload);
 
             $transferencia->update($payload);
 
@@ -132,9 +137,20 @@ class BemMovimentacaoService
         DB::transaction(function () use ($transferencia): void {
             $bem = $transferencia->bemPatrimonial()->firstOrFail();
             $historicoRelacionado = $this->encontrarHistoricoDaTransferencia($transferencia);
+            $ultimaId = TransferenciaBem::query()
+                ->where('bem_patrimonial_id', $bem->id)
+                ->orderByDesc('data_transferencia')
+                ->orderByDesc('id')
+                ->value('id');
+            $desfazer = (int) $ultimaId === (int) $transferencia->id
+                && (int) $bem->local_id === (int) $transferencia->destino_local_id;
 
             if ($historicoRelacionado) {
                 $historicoRelacionado->delete();
+            }
+
+            if ($desfazer) {
+                $this->devolverBemParaOrigem($bem, $transferencia);
             }
 
             $transferencia->delete();
@@ -324,6 +340,80 @@ class BemMovimentacaoService
             ]);
         }
 
+        $this->assertDestinoDiferente($data);
+
+        if (isset($data['origem_responsavel_id']) && $data['origem_responsavel_id'] !== null) {
+            if ((int) $data['origem_responsavel_id'] !== (int) ($bem->responsavel_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'origem_responsavel_id' => 'O responsavel de origem deve corresponder ao responsavel atual do bem.',
+                ]);
+            }
+        }
+    }
+
+    protected function assertOrigemRegistrada(TransferenciaBem $transferencia, array $data): void
+    {
+        foreach (['origem_unidade_administrativa_id', 'origem_departamento_id', 'origem_local_id'] as $campo) {
+            if ((int) $data[$campo] !== (int) $transferencia->{$campo}) {
+                throw ValidationException::withMessages([
+                    $campo => 'A origem de uma transferência já registrada não pode ser alterada.',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Bem cadastrado direto no local nao tem historico. Sem registrar a origem
+     * na primeira transferencia, o periodo anterior sumia da rastreabilidade.
+     */
+    protected function garantirHistoricoDaOrigem(BemPatrimonial $bem, string $dataTransferencia): void
+    {
+        if ($bem->local_id === null || HistoricoLocalizacaoBem::query()->where('bem_patrimonial_id', $bem->id)->exists()) {
+            return;
+        }
+
+        $limite = Carbon::parse($dataTransferencia)->toDateString();
+        $inicio = Carbon::parse($bem->data_inicio_uso ?? $bem->data_aquisicao ?? $bem->created_at)->toDateString();
+
+        HistoricoLocalizacaoBem::query()->create([
+            'bem_patrimonial_id' => $bem->id,
+            'empresa_id' => $bem->empresa_id,
+            'filial_id' => $bem->filial_id,
+            'unidade_administrativa_id' => $bem->unidade_administrativa_id,
+            'departamento_id' => $bem->departamento_id,
+            'local_id' => $bem->local_id,
+            'data_inicio' => min($inicio, $limite),
+            'observacoes' => 'Localização do cadastro do bem.',
+        ]);
+    }
+
+    /** Excluir a ultima transferencia desfaz o movimento: local, responsavel e historico. */
+    protected function devolverBemParaOrigem(BemPatrimonial $bem, TransferenciaBem $transferencia): void
+    {
+        HistoricoLocalizacaoBem::query()
+            ->where('bem_patrimonial_id', $bem->id)
+            ->where('local_id', $transferencia->origem_local_id)
+            ->whereDate('data_fim', $transferencia->data_transferencia)
+            ->orderByDesc('id')
+            ->first()
+            ?->update(['data_fim' => null]);
+
+        $dados = [
+            'unidade_administrativa_id' => $transferencia->origem_unidade_administrativa_id,
+            'departamento_id' => $transferencia->origem_departamento_id,
+            'local_id' => $transferencia->origem_local_id,
+        ];
+
+        if ($transferencia->destino_responsavel_id !== null
+            && (int) $bem->responsavel_id === (int) $transferencia->destino_responsavel_id) {
+            $dados['responsavel_id'] = $transferencia->origem_responsavel_id;
+        }
+
+        $bem->update($dados);
+    }
+
+    protected function assertDestinoDiferente(array $data): void
+    {
         $destinoDiferente = $data['origem_unidade_administrativa_id'] !== $data['destino_unidade_administrativa_id']
             || $data['origem_departamento_id'] !== $data['destino_departamento_id']
             || $data['origem_local_id'] !== $data['destino_local_id'];
@@ -332,14 +422,6 @@ class BemMovimentacaoService
             throw ValidationException::withMessages([
                 'destino_local_id' => 'Origem e destino da transferencia nao podem ser iguais.',
             ]);
-        }
-
-        if (isset($data['origem_responsavel_id']) && $data['origem_responsavel_id'] !== null) {
-            if ((int) $data['origem_responsavel_id'] !== (int) ($bem->responsavel_id ?? 0)) {
-                throw ValidationException::withMessages([
-                    'origem_responsavel_id' => 'O responsavel de origem deve corresponder ao responsavel atual do bem.',
-                ]);
-            }
         }
     }
 

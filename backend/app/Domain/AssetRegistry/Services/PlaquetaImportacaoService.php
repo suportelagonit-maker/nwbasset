@@ -6,6 +6,7 @@ use App\Domain\AssetRegistry\Enums\PlaquetaStatusEnum;
 use App\Domain\AssetRegistry\Models\PlaquetaPatrimonial;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use OpenSpout\Reader\CSV\Options as CsvOptions;
 use OpenSpout\Reader\CSV\Reader as CsvReader;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use RuntimeException;
@@ -33,8 +34,8 @@ class PlaquetaImportacaoService
             foreach ($sheet->getRowIterator() as $row) {
                 $linhaAtual++;
                 $valores = array_map(
-                    fn ($cell) => $this->normalizeCellValue($cell->getValue()),
-                    $row->getCells()
+                    fn (mixed $valor) => $this->normalizeCellValue($valor),
+                    $row->toArray()
                 );
 
                 if ($linhaAtual === 1) {
@@ -101,10 +102,32 @@ class PlaquetaImportacaoService
         $extension = strtolower((string) $arquivo->getClientOriginalExtension());
 
         return match ($extension) {
-            'csv', 'txt' => new CsvReader(),
+            'csv', 'txt' => new CsvReader($this->opcoesCsv($arquivo)),
             'xlsx' => new XlsxReader(),
             default => throw new RuntimeException('Formato de arquivo não suportado para importação de plaquetas.'),
         };
+    }
+
+    /**
+     * O Excel em portugues salva CSV com ponto e virgula e em Windows-1252;
+     * o padrao da biblioteca e virgula e UTF-8. Descobre pelo proprio arquivo.
+     */
+    private function opcoesCsv(UploadedFile $arquivo): CsvOptions
+    {
+        $conteudo = (string) file_get_contents($arquivo->getRealPath());
+        $cabecalho = strtok($conteudo, "\r\n") ?: '';
+        $separador = ',';
+
+        foreach ([';', "\t"] as $candidato) {
+            if (substr_count($cabecalho, $candidato) > substr_count($cabecalho, $separador)) {
+                $separador = $candidato;
+            }
+        }
+
+        return new CsvOptions(
+            FIELD_DELIMITER: $separador,
+            ENCODING: mb_check_encoding($conteudo, 'UTF-8') ? 'UTF-8' : 'Windows-1252',
+        );
     }
 
     private function normalizeCellValue(mixed $value): ?string
@@ -113,12 +136,20 @@ class PlaquetaImportacaoService
             return null;
         }
 
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+
+        if (! is_scalar($value)) {
+            return null;
+        }
+
         return trim((string) $value);
     }
 
     private function normalizeHeader(?string $value): string
     {
-        $normalized = strtolower((string) $value);
+        $normalized = mb_strtolower(trim((string) $value));
         $normalized = str_replace(['ã', 'á', 'à', 'â', 'é', 'ê', 'í', 'ó', 'ô', 'õ', 'ú', 'ç', ' '], ['a', 'a', 'a', 'a', 'e', 'e', 'i', 'o', 'o', 'o', 'u', 'c', '_'], $normalized);
 
         return preg_replace('/[^a-z0-9_]/', '', $normalized) ?? '';

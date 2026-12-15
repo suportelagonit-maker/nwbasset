@@ -194,8 +194,10 @@ function normalizeFieldValue(field: ModuleFieldConfig, rawValue: unknown) {
   if (rawValue === null || rawValue === undefined) {
     return "";
   }
-  if (field.type === "select" || field.type === "number") {
-    return String(rawValue);
+  // O campo de data do navegador so aceita AAAA-MM-DD; com o horario da API
+  // (2026-12-01T03:00:00.000000Z) ele aparecia vazio na edicao.
+  if (field.type === "date") {
+    return String(rawValue).slice(0, 10);
   }
   return String(rawValue);
 }
@@ -215,7 +217,7 @@ function getDefaultValue(field: ModuleFieldConfig, empresaId: number | null) {
  */
 function candidatosDaEtiqueta(codigo: string) {
   const bruto = codigo.trim();
-  const digitos = bruto.replace(/D/g, "");
+  const digitos = bruto.replace(/\D/g, "");
   const lista = [bruto, digitos, digitos.length > 6 ? digitos.slice(-6) : ""];
   return Array.from(new Set(lista.filter((item) => item.length > 0)));
 }
@@ -2430,7 +2432,7 @@ export default function GenericModuleManagement({
                 </h3>
                 <p className="mt-1 max-w-2xl text-[12px] leading-5 text-[var(--muted)]">
                   
-                  Formulario conectado diretamente ao endpoint `
+                  Formulário conectado diretamente ao endpoint `
                   {config.endpoint}` da API REST do NWB Asset.
                 </p>
               </div>
@@ -3291,6 +3293,17 @@ export default function GenericModuleManagement({
                               }
                             }
                             const options = Array.from(optionMap.values());
+                            // Na edicao, a plaqueta do proprio bem ja esta vinculada e
+                            // nao vem na lista de disponiveis: sem isto o campo ficava vazio.
+                            const valorAtual = form[field.name] ?? "";
+                            if (
+                              field.lookupValueKey &&
+                              modalMode !== "create" &&
+                              valorAtual !== "" &&
+                              !options.some((option) => option.value === valorAtual)
+                            ) {
+                              options.unshift({ value: valorAtual, label: valorAtual });
+                            }
                             return (
                               <label key={field.name} className="admin-field">
                                 

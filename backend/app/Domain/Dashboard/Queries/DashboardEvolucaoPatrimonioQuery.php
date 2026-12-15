@@ -10,6 +10,8 @@ class DashboardEvolucaoPatrimonioQuery
     public function run(?array $empresaIds = null, ?int $filialId = null): Collection
     {
         $rows = DB::table('bens_patrimoniais as bp')
+            // Bem baixado saiu do patrimonio: nao conta nem soma.
+            ->whereRaw("COALESCE(bp.status_bem, '') <> 'baixado'")
             ->selectRaw("TO_CHAR(DATE_TRUNC('month', bp.data_aquisicao), 'YYYY-MM') as competencia")
             ->selectRaw('COUNT(*)::int as total_bens')
             ->selectRaw('COALESCE(SUM(bp.valor_aquisicao), 0)::numeric(15,2) as valor_mes')

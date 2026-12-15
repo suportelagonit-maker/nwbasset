@@ -41,7 +41,7 @@ type BensPorResponsavelRow = {
 };
 
 type DepreciacaoRow = {
-  id: number;
+  id: number | null;
   bem_patrimonial_id: number;
   numero_tombo: string | null;
   descricao: string | null;
@@ -932,7 +932,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
           { label: 'Bens patrimoniais', value: formatNumber(kpis.totalBens), hint: `${formatNumber(data.local.length)} local(is)` },
           { label: 'Valor de aquisição', value: formatCurrency(kpis.valorAquisicao), hint: 'Soma dos bens do recorte' },
           { label: 'Valor contábil líquido', value: formatCurrency(kpis.valorContabil), hint: `${formatPercent(kpis.percentualDepreciado)} depreciado` },
-          { label: 'Depreciação acumulada', value: formatCurrency(kpis.depreciacaoAcumulada), hint: `${formatNumber(data.depreciacao.length)} cálculo(s)` },
+          { label: 'Depreciação acumulada', value: formatCurrency(kpis.depreciacaoAcumulada), hint: `${formatNumber(data.depreciacao.filter((row) => row.data_calculo).length)} cálculo(s)` },
           {
             label: 'Inventários abertos',
             value: `${formatNumber(kpis.inventariosAbertos)} / ${formatNumber(kpis.totalInventarios)}`,
@@ -1133,7 +1133,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
         <KpiTile label="Bens patrimoniais" value={formatNumber(kpis.totalBens)} hint={`${formatNumber(data.local.length)} local(is)`} tone="accent" />
         <KpiTile label="Valor de aquisição" value={formatCurrency(kpis.valorAquisicao)} hint="Soma dos bens do recorte" tone="mint" />
         <KpiTile label="Valor contábil líquido" value={formatCurrency(kpis.valorContabil)} hint={`${formatPercent(kpis.percentualDepreciado)} depreciado`} tone="blue" />
-        <KpiTile label="Depreciação acumulada" value={formatCurrency(kpis.depreciacaoAcumulada)} hint={`${formatNumber(data.depreciacao.length)} cálculo(s)`} />
+        <KpiTile label="Depreciação acumulada" value={formatCurrency(kpis.depreciacaoAcumulada)} hint={`${formatNumber(data.depreciacao.filter((row) => row.data_calculo).length)} cálculo(s)`} />
         <KpiTile
           label="Inventários abertos"
           value={`${formatNumber(kpis.inventariosAbertos)} / ${formatNumber(kpis.totalInventarios)}`}
@@ -1345,7 +1345,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
           <SortableTable rows={data.responsavel.map((row) => ({ ...row, key: String(row.responsavel_id ?? 'null') }))} columns={responsavelColumns} emptyText="Nenhum bem no recorte selecionado." />
         ) : null}
         {tab === 'depreciacao' ? (
-          <SortableTable rows={data.depreciacao.map((row) => ({ ...row, key: row.id }))} columns={depreciacaoColumns} emptyText="Nenhum cálculo de depreciação registrado." />
+          <SortableTable rows={data.depreciacao.map((row) => ({ ...row, key: row.bem_patrimonial_id }))} columns={depreciacaoColumns} emptyText="Nenhum cálculo de depreciação registrado." />
         ) : null}
         {tab === 'inventario' ? (
           <SortableTable rows={data.inventario.map((row) => ({ ...row, key: row.id }))} columns={inventarioColumns} emptyText="Nenhum inventário cadastrado." />

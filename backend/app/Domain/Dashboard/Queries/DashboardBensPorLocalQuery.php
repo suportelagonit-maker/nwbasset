@@ -10,6 +10,8 @@ class DashboardBensPorLocalQuery
     public function run(?array $empresaIds = null, ?int $filialId = null): Collection
     {
         return DB::table('bens_patrimoniais as bp')
+            // Bem baixado saiu do patrimonio: nao conta nem soma.
+            ->whereRaw("COALESCE(bp.status_bem, '') <> 'baixado'")
             ->join('locais as l', 'l.id', '=', 'bp.local_id')
             ->selectRaw('bp.local_id')
             ->selectRaw('l.nome as local_nome')
