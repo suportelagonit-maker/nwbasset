@@ -71,7 +71,11 @@ export default async function PatrimonioEtiquetaPage({
     );
   }
 
-  const barcodeValue = payload.data.plaqueta.link_consulta || payload.data.plaqueta.codigo_barras_conteudo;
+  // O código de barras leva só o código curto, como nas demais telas. O link
+  // inteiro (~75 caracteres) virava ~1.000 barras num espaço de 2,5 cm:
+  // impresso, nenhum leitor conseguia ler. A consulta e a contagem do
+  // inventário aceitam o código e acham o bem por ele.
+  const barcodeValue = payload.data.plaqueta.codigo_barras_conteudo || payload.data.plaqueta.link_consulta;
   const empresaLogoSrc = payload.data.empresa.logo_url;
 
   return (

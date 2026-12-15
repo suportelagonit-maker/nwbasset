@@ -18,6 +18,7 @@ import {
 import { generateBiReportPdf, type BiPdfChart, type BiPdfTable } from '@/lib/bi-report-pdf';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { toFriendlyError } from '@/lib/feedback-message';
+import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 /* ------------------------------------------------------------------ */
 /* Tipos dos relatórios (espelham RelatorioPatrimonialService no backend) */
@@ -470,6 +471,11 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
 
           if (!response.ok) {
             const message = (payload as { message?: string } | null)?.message;
+            // Sessão expirada: volta ao login, como as demais telas. Antes o BI
+            // zerava tudo e mostrava "Sem bens no recorte" — informação falsa.
+            if (handleUnauthorizedClientResponse(response.status, message)) {
+              throw new Error('Sessão expirada. Redirecionando para o login…');
+            }
             throw new Error(message ?? `Falha ao consultar o relatório (${response.status}).`);
           }
 

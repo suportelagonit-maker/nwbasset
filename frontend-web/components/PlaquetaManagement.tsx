@@ -1075,7 +1075,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                     setShowScannerModal(true);
                   }}
                 >
-                  Ler codigo (camera)
+                  Ler código (câmera)
                 </button>
               </div>
               <label className="admin-field">
@@ -1085,7 +1085,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                   rows={4}
                   value={createForm.observacoes}
                   onChange={(event) => setCreateForm((current) => ({ ...current, observacoes: event.target.value }))}
-                  placeholder="Lote impresso, fornecedor da grafica ou observacoes internas."
+                  placeholder="Lote impresso, fornecedor da gráfica ou observações internas."
                 />
               </label>
             </div>

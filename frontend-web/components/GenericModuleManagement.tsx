@@ -1426,12 +1426,14 @@ export default function GenericModuleManagement({
       return null;
     }
     setMessageTitle(
-      modalMode === "edit" ? "Alteracao salva" : "Cadastro concluido",
+      modalMode === "edit" ? "Alteração salva" : "Cadastro concluído",
     );
+    // O rótulo do módulo é plural ("Bens Patrimoniais", "Inventários"):
+    // "Bens Patrimoniais cadastrado" não concordava.
     setMessage(
       modalMode === "edit"
-        ? `${config.label} atualizado com sucesso.`
-        : `${config.label} cadastrado com sucesso.`,
+        ? `${config.label}: alterações salvas com sucesso.`
+        : `${config.label}: cadastro salvo com sucesso.`,
     );
     if (modalMode === "create") {
       clearDraft();

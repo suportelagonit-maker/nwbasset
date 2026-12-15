@@ -621,9 +621,10 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
                   <p className="text-sm font-semibold text-[var(--ink)]">
                     {leitura.bem?.numero_tombo ?? leitura.codigo}
                   </p>
-                  <p className="mt-0.5 truncate text-[12px] text-[var(--muted)]">
-                    {leitura.bem?.descricao ?? leitura.mensagem}
-                  </p>
+                  {/* Sem bem, a mensagem já está no selo ao lado: não repetir. */}
+                  {leitura.bem?.descricao ? (
+                    <p className="mt-0.5 truncate text-[12px] text-[var(--muted)]">{leitura.bem.descricao}</p>
+                  ) : null}
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${CORES[leitura.resultado] ?? ''}`}>
                   {leitura.mensagem}

@@ -82,6 +82,20 @@ const tiposProdutoLookup = {
   label: (item: Record<string, unknown>) => String(item.nome ?? `Produto #${item.id ?? ''}`),
 } as const;
 
+/**
+ * Data da API ("2026-12-14" ou "2026-12-14T03:00:00.000000Z") para dd/mm/aaaa.
+ * Usa só a parte da data, sem passar por Date: converter o fuso fazia a data
+ * voltar um dia. Vazio devolve null, para o "?? 'Sem data'" continuar valendo.
+ */
+function formatDate(value: unknown): string | null {
+  const texto = String(value ?? '').trim();
+  const partes = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (partes) {
+    return `${partes[3]}/${partes[2]}/${partes[1]}`;
+  }
+  return texto === '' ? null : texto;
+}
+
 function primaryCell(title: unknown, subtitle: unknown) {
   return (
     <div>
@@ -722,7 +736,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       },
       {
         label: 'Status',
-        render: (item) => primaryCell(item.status, item.data_aplicacao ?? item.data_geracao ?? 'Sem datas'),
+        render: (item) => primaryCell(item.status, formatDate(item.data_aplicacao) ?? formatDate(item.data_geracao) ?? 'Sem datas'),
       },
     ],
   },
@@ -753,7 +767,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       },
       {
         label: 'Período',
-        render: (item) => primaryCell(item.data_inicio ?? 'Sem inicio', item.data_fim ?? 'Sem fim'),
+        render: (item) => primaryCell(formatDate(item.data_inicio) ?? 'Sem início', formatDate(item.data_fim) ?? 'Sem fim'),
       },
       {
         label: 'Status',
@@ -816,7 +830,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'observacoes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
-      { label: 'Transferência', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id} | ${item.data_transferencia ?? 'Sem data'}`) },
+      { label: 'Transferência', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id} | ${formatDate(item.data_transferencia) ?? 'Sem data'}`) },
       { label: 'Origem', render: (item, context) => primaryCell(context.getLookupLabel('unidades', item.origem_unidade_administrativa_id), `${context.getLookupLabel('departamentos', item.origem_departamento_id)} / ${context.getLookupLabel('locais', item.origem_local_id)} • ${context.getLookupLabel('responsaveis', item.origem_responsavel_id)}`) },
       { label: 'Destino', render: (item, context) => primaryCell(context.getLookupLabel('unidades', item.destino_unidade_administrativa_id), `${context.getLookupLabel('departamentos', item.destino_departamento_id)} / ${context.getLookupLabel('locais', item.destino_local_id)} • ${item.destino_responsavel_id ? context.getLookupLabel('responsaveis', item.destino_responsavel_id) : 'Sem responsável'}`) },
       { label: 'Motivo', render: (item) => primaryCell(item.motivo, item.observacoes ?? 'Sem observações') },
@@ -924,7 +938,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'observacoes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
-      { label: 'Baixa', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id} | ${item.data_baixa ?? 'Sem data'}`) },
+      { label: 'Baixa', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id} | ${formatDate(item.data_baixa) ?? 'Sem data'}`) },
       { label: 'Filial', render: (item, context) => context.getLookupLabel('filiais', item.filial_id) },
       { label: 'Motivo', render: (item) => primaryCell(getBaixaMotivoLabel(item.motivo_baixa), item.valor_baixa ? `Valor ${formatCurrency(item.valor_baixa)}` : 'Sem valor informado') },
       { label: 'Observações', render: (item) => String(item.observacoes ?? 'Sem observações') },
@@ -972,7 +986,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
     columns: [
       { label: 'Bem', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id}`) },
       { label: 'Responsável', render: (item, context) => context.getLookupLabel('responsaveis', item.responsavel_id) },
-      { label: 'Período', render: (item) => primaryCell(item.data_inicio ?? 'Sem início', item.data_fim ?? 'Em aberto') },
+      { label: 'Período', render: (item) => primaryCell(formatDate(item.data_inicio) ?? 'Sem início', formatDate(item.data_fim) ?? 'Em aberto') },
       { label: 'Observações', render: (item) => String(item.observacoes ?? 'Sem observações') },
     ],
   },
@@ -998,7 +1012,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
     columns: [
       { label: 'Bem', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id}`) },
       { label: 'Estrutura', render: (item, context) => primaryCell(context.getLookupLabel('unidades', item.unidade_administrativa_id), `${context.getLookupLabel('departamentos', item.departamento_id)} / ${context.getLookupLabel('locais', item.local_id)}`) },
-      { label: 'Período', render: (item) => primaryCell(item.data_inicio ?? 'Sem início', item.data_fim ?? 'Atual') },
+      { label: 'Período', render: (item) => primaryCell(formatDate(item.data_inicio) ?? 'Sem início', formatDate(item.data_fim) ?? 'Atual') },
       { label: 'Observações', render: (item) => String(item.observacoes ?? 'Sem observações') },
     ],
   },
@@ -1060,7 +1074,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'data_calculo', label: 'Data do cálculo', type: 'date' },
     ],
     columns: [
-      { label: 'Depreciação', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id} | ${item.data_calculo ?? 'Sem data'}`) },
+      { label: 'Depreciação', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), `ID ${item.id} | ${formatDate(item.data_calculo) ?? 'Sem data'}`) },
       { label: 'Método', render: (item, context) => context.getLookupLabel('metodos', item.metodo_depreciacao_id) },
       { label: 'Valores', render: (item) => primaryCell(`Contábil ${item.valor_contabil ?? '-'}`, `Acumulado ${item.valor_depreciado_acumulado ?? '-'}`) },
       { label: 'Taxa anual', render: (item) => String(item.taxa_anual ?? 'Não calculada') },
@@ -1082,7 +1096,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { label: 'Conciliação', render: (item, context) => primaryCell(context.getLookupLabel('inventarios', item.inventario_id), `ID ${item.id}`) },
       { label: 'Sistema / Encontrados', render: (item) => primaryCell(item.total_bens_sistema ?? '-', item.total_bens_encontrados ?? '-') },
       { label: 'Divergências', render: (item) => String(item.divergencias ?? '-') },
-      { label: 'Data', render: (item) => String(item.data_conciliacao ?? 'Sem data') },
+      { label: 'Data', render: (item) => String(formatDate(item.data_conciliacao) ?? 'Sem data') },
     ],
   },
   divergencias: {
@@ -1122,7 +1136,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'observacoes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
-      { label: 'Auditoria', render: (item) => primaryCell(item.auditor, `ID ${item.id} | ${item.data_auditoria ?? 'Sem data'}`) },
+      { label: 'Auditoria', render: (item) => primaryCell(item.auditor, `ID ${item.id} | ${formatDate(item.data_auditoria) ?? 'Sem data'}`) },
       { label: 'Inventário', render: (item, context) => context.getLookupLabel('inventarios', item.inventario_id) },
       { label: 'Observações', render: (item) => String(item.observacoes ?? 'Sem observações') },
       { label: 'Empresa', render: (item) => String(item.empresa_id ?? '-') },
