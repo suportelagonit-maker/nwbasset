@@ -296,6 +296,14 @@ export default function CentralAjuda() {
           <p className="mt-2 max-w-3xl text-[14px] leading-6 text-[var(--muted)]">
             Cada tópico mostra a tela do sistema e o caminho exato — onde clicar, o que preencher e por quê. Use a busca para encontrar um assunto ou abra as seções abaixo.
           </p>
+          <a
+            href="/ajuda/guia-do-operador.pdf"
+            target="_blank"
+            rel="noreferrer"
+            className="admin-btn-primary mt-4 !h-11 !px-5 !text-[14px]"
+          >
+            Abrir o guia do operador (PDF)
+          </a>
           <div className="mt-5 flex flex-wrap gap-2">
             {AJUDA_SECOES.map((secao) => (
               <a
