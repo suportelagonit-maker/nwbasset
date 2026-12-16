@@ -1,5 +1,6 @@
 'use client';
 
+import { BotaoPermitido } from '@/components/Permissoes';
 import { useEffect, useMemo, useState } from 'react';
 
 import { buscarTudo } from '@/lib/buscar-tudo';
@@ -367,13 +368,13 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <BotaoPermitido exige="bens.criar"
               type="button"
               onClick={openCreateModal}
               className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--accent)] px-4.5 text-[13px] font-semibold text-white transition hover:opacity-90"
             >
               Novo departamento
-            </button>
+            </BotaoPermitido>
             <button
               type="button"
               onClick={() => void Promise.all([loadDepartamentos(), loadFiliais(), loadUnidades()])}
@@ -435,12 +436,12 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
                           <button type="button" onClick={() => openViewModal(departamento)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]" aria-label="Visualizar departamento" title="Visualizar departamento">
                             <EyeIcon />
                           </button>
-                          <button type="button" onClick={() => openEditModal(departamento)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]" aria-label="Editar departamento" title="Editar departamento">
+                          <BotaoPermitido exige="bens.atualizar" type="button" onClick={() => openEditModal(departamento)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]" aria-label="Editar departamento" title="Editar departamento">
                             <PencilIcon />
-                          </button>
-                          <button type="button" onClick={() => void handleDelete(departamento)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(190,18,60,0.15)] bg-[var(--nc-card)] text-[var(--rose)] transition hover:border-[rgba(190,18,60,0.35)] hover:bg-[rgba(190,18,60,0.06)]" aria-label="Excluir departamento" title="Excluir departamento">
+                          </BotaoPermitido>
+                          <BotaoPermitido exige="bens.excluir" type="button" onClick={() => void handleDelete(departamento)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(190,18,60,0.15)] bg-[var(--nc-card)] text-[var(--rose)] transition hover:border-[rgba(190,18,60,0.35)] hover:bg-[rgba(190,18,60,0.06)]" aria-label="Excluir departamento" title="Excluir departamento">
                             <TrashIcon />
-                          </button>
+                          </BotaoPermitido>
                         </div>
                       </td>
                     </tr>

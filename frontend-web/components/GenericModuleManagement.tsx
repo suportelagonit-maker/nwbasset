@@ -1,9 +1,11 @@
 "use client";
+import { BotaoPermitido } from "@/components/Permissoes";
 import type { ChangeEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 import LeitorCodigo from "@/components/LeitorCodigo";
+import { PERMISSAO_DO_ITEM } from "@/lib/admin-navigation";
 import { getCrudModuleConfig } from "@/lib/module-crud-config";
 import PatrimonioEtiquetaCard from "./PatrimonioEtiquetaCard";
 import SystemConfirmDialog from "./SystemConfirmDialog";
@@ -766,6 +768,7 @@ export default function GenericModuleManagement({
   const [draftSnapshot, setDraftSnapshot] =
     useState<AssetDraftPayload | null>(null);
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const moduloPermissao = PERMISSAO_DO_ITEM[config.key] ?? "bens";
   const isReadOnly = modalMode === "view";
   const isPlaquetasModule = config.key === "plaquetas";
   const plaquetaPreviewItems = useMemo(
@@ -2234,7 +2237,7 @@ export default function GenericModuleManagement({
               {config.summary}
             </h2>
             {!isCompactHeader ? (
-              <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
+              <p className="mt-2.5 hidden max-w-3xl text-[13px] md:block leading-6 text-[var(--muted)]">
                 
                 Tela operacional vinculada à tabela real do sistema,
                 respeitando a empresa ativa e a estrutura multiempresa.
@@ -2243,13 +2246,13 @@ export default function GenericModuleManagement({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {config.allowCreate !== false ? (
-              <button
+              <BotaoPermitido exige={`${moduloPermissao}.criar`}
                 type="button"
                 onClick={openCreateModal}
                 className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--accent)] px-4.5 text-[13px] font-semibold text-white transition hover:opacity-90"
               >
                 {config.createLabel}
-              </button>
+              </BotaoPermitido>
             ) : null}
             {isTipoProdutoModule ? (
               <select
@@ -2387,13 +2390,13 @@ export default function GenericModuleManagement({
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
-                              <button
+                              <BotaoPermitido exige={`${moduloPermissao}.criar`}
                                 type="button"
                                 onClick={openCreateModal}
                                 className="inline-flex h-8 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
                               >
                                 Continuar rascunho
-                              </button>
+                              </BotaoPermitido>
                               <button
                                 type="button"
                                 onClick={requestDiscardDraft}
@@ -2455,7 +2458,7 @@ export default function GenericModuleManagement({
                                   
                                   <EyeIcon />
                                 </button>
-                                <button
+                                <BotaoPermitido exige={`${moduloPermissao}.atualizar`}
                                   type="button"
                                   onClick={() => openEditModal(record)}
                                   className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
@@ -2464,8 +2467,8 @@ export default function GenericModuleManagement({
                                 >
                                   
                                   <PencilIcon />
-                                </button>
-                                <button
+                                </BotaoPermitido>
+                                <BotaoPermitido exige={`${moduloPermissao}.excluir`}
                                   type="button"
                                   onClick={() => void handleDelete(record)}
                                   className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[rgba(190,18,60,0.15)] bg-[var(--nc-card)] text-[var(--rose)] transition hover:border-[rgba(190,18,60,0.35)] hover:bg-[rgba(190,18,60,0.06)]"
@@ -2474,7 +2477,7 @@ export default function GenericModuleManagement({
                                 >
                                   
                                   <TrashIcon />
-                                </button>
+                                </BotaoPermitido>
                               </div>
                             </td>
                           </tr>
@@ -2534,8 +2537,7 @@ export default function GenericModuleManagement({
                 </h3>
                 <p className="mt-1 max-w-2xl text-[12px] leading-5 text-[var(--muted)]">
                   
-                  Formulário conectado diretamente ao endpoint `
-                  {config.endpoint}` da API REST do NWB Asset.
+                  {isReadOnly ? 'Somente consulta.' : 'Preencha os dados e salve.'}
                 </p>
               </div>
               <button

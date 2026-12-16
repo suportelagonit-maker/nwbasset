@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import LeitorCodigo from '@/components/LeitorCodigo';
+import { usePode } from '@/components/Permissoes';
 import { buscarTudo } from '@/lib/buscar-tudo';
+import { esquecerInventario, guardarInventario } from '@/lib/inventarios-offline';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 import { ouvirNfc, suportaNfc } from '@/lib/leitura-nfc';
 import {
@@ -518,6 +520,17 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
   }
 
   const finalizado = resumo?.status === 'FINALIZADO';
+  const podeContar = usePode()('inventarios.atualizar');
+  const contando = !finalizado && podeContar;
+
+  // Para continuar contando se o aplicativo for fechado e reaberto sem rede.
+  useEffect(() => {
+    if (finalizado) {
+      esquecerInventario(inventarioId);
+    } else if (nome && resumo) {
+      guardarInventario({ id: inventarioId, nome, locais: locais.map(({ id, nome: local }) => ({ id, nome: local })) });
+    }
+  }, [finalizado, inventarioId, locais, nome, resumo]);
 
   return (
     <div className="grid gap-4">
@@ -606,7 +619,11 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
           </span>
         </label>
 
-        {!finalizado ? (
+        {!finalizado && !podeContar ? (
+          <p className="mt-4 rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3.5 text-[13px] text-[var(--muted)]">
+            Seu perfil acompanha a contagem, mas não registra leituras.
+          </p>
+        ) : !finalizado ? (
           <button
             type="button"
             onClick={() => setLeitorAberto(true)}
@@ -627,7 +644,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
           </p>
         )}
 
-        {!finalizado ? (
+        {contando ? (
           <form
             className="mt-3 flex gap-2"
             onSubmit={(evento) => {
@@ -651,7 +668,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
           </form>
         ) : null}
 
-        {!finalizado && suportaNfc() ? (
+        {contando && suportaNfc() ? (
           <button
             type="button"
             onClick={() => void alternarNfc()}
@@ -670,7 +687,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
 
         {erro ? <p className="mt-3 text-[13px] font-medium text-[var(--rose)]">{erro}</p> : null}
 
-        {!finalizado && resumo && resumo.encontrados === 0 && locais.length > 0 ? (
+        {contando && resumo && resumo.encontrados === 0 && locais.length > 0 ? (
           <details className="mt-4 rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3">
             <summary className="cursor-pointer text-[13px] font-semibold text-[var(--ink)]">
               Contar só alguns locais {tipo === 'ROTATIVO' ? '(rotativo ativo)' : '(inventário rotativo)'}
@@ -774,7 +791,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
         </section>
       ) : null}
 
-      {!finalizado ? (
+      {contando ? (
         <button
           type="button"
           onClick={() => void finalizar()}

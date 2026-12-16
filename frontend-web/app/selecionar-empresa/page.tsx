@@ -3,14 +3,17 @@ import { redirect } from 'next/navigation';
 import EmpresaSelectionForm from '@/components/EmpresaSelectionForm';
 import { getAuthSession } from '@/lib/auth-session';
 
-export default async function SelecionarEmpresaPage() {
+export default async function SelecionarEmpresaPage({ searchParams }: { searchParams: Promise<{ trocar?: string }> }) {
   const session = await getAuthSession();
+  const { trocar } = await searchParams;
 
   if (!session.token) {
     redirect('/login');
   }
 
-  if (session.empresaId) {
+  // "Trocar de empresa" chega com uma empresa ativa: sem o ?trocar, voltava
+  // direto para o painel e ninguém conseguia trocar.
+  if (session.empresaId && !trocar) {
     redirect(`/dashboard/patrimonio?empresa_id=${session.empresaId}`);
   }
 

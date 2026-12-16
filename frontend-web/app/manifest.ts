@@ -29,10 +29,10 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Ler etiqueta', short_name: 'Ler etiqueta', description: 'Abrir a câmera e ler a plaqueta de um bem', url: '/patrimonio/consulta?ler=1' },
+      { name: 'Ler etiqueta', short_name: 'Ler etiqueta', description: 'Abrir a câmera e ler a plaqueta de um bem', url: '/dashboard/ler' },
+      { name: 'Contar sem internet', short_name: 'Contagem', description: 'Continuar a contagem do inventário sem rede', url: '/contagem-offline' },
       { name: 'Bens patrimoniais', short_name: 'Bens', url: '/dashboard/modulos/bens' },
       { name: 'Inventários', short_name: 'Inventários', url: '/dashboard/modulos/inventarios' },
-      { name: 'Relatório BI', short_name: 'Relatórios', url: '/dashboard/modulos/relatorios' },
     ],
   };
 }

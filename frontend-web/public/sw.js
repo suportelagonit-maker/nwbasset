@@ -10,9 +10,79 @@
  *    sem rede, mostramos a pagina /offline.html (HTML puro, sem depender
  *    dos scripts do Next, que tambem nao carregariam).
  */
-const VERSAO = 'nwbasset-v3';
+const VERSAO = 'nwbasset-v4';
 const CACHE_ESTATICO = `${VERSAO}-estatico`;
 const PAGINA_OFFLINE = '/offline.html';
+/*
+ * Contagem sem internet: a unica pagina do sistema guardada no aparelho. Ela e
+ * estatica e nao contem dado nenhum (os da contagem ficam na fila local), por
+ * isso nao fere a regra acima.
+ */
+const CONTAGEM_OFFLINE = '/contagem-offline';
+const CACHE_CONTAGEM = `${VERSAO}-contagem`;
+const MARCA_VERSAO = '/__contagem-offline-versao';
+
+async function guardarContagemOffline(versao) {
+  const cache = await caches.open(CACHE_CONTAGEM);
+  const marca = await cache.match(MARCA_VERSAO);
+
+  if (marca && (await marca.text()) === versao) {
+    return;
+  }
+
+  const resposta = await fetch(CONTAGEM_OFFLINE, { cache: 'no-store', credentials: 'omit' });
+
+  if (!resposta.ok || resposta.redirected) {
+    return;
+  }
+
+  const html = await resposta.clone().text();
+  // Os arquivos aparecem em <script>/<link> e tambem, sem o prefixo, nos
+  // dados que o Next embute na pagina.
+  const arquivos = new Set();
+  for (const achado of html.matchAll(/static\/(?:chunks|css|media)\/[^"'\\\s<>)]+?\.(?:js|css|woff2)/g)) {
+    arquivos.add('/_next/' + achado[0]);
+  }
+
+  // Primeiro os arquivos, por ultimo a pagina e a marca: se a rede cair no
+  // meio, fica valendo o que ja estava guardado.
+  const baixados = await Promise.all(
+    [...arquivos].map(async (arquivo) => {
+      const item = await fetch(arquivo);
+      if (!item.ok) throw new Error(arquivo);
+      return [arquivo, item];
+    }),
+  );
+
+  for (const antigo of await cache.keys()) {
+    await cache.delete(antigo);
+  }
+  for (const [arquivo, item] of baixados) {
+    await cache.put(arquivo, item);
+  }
+  await cache.put(CONTAGEM_OFFLINE, resposta);
+  await cache.put(MARCA_VERSAO, new Response(versao));
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.tipo === 'guardar-contagem-offline') {
+    event.waitUntil(guardarContagemOffline(String(event.data.versao)).catch(() => undefined));
+  }
+});
+
+/** Sem rede: a contagem continua; as demais telas explicam o que houve. */
+async function navegacaoSemRede(url) {
+  const contagem = await caches.match(CONTAGEM_OFFLINE, { ignoreSearch: true });
+  const inventario = url.pathname.match(/^\/dashboard\/inventario\/(\d+)\/contagem/);
+
+  if (contagem && inventario) {
+    return Response.redirect(`${CONTAGEM_OFFLINE}?inventario=${inventario[1]}`, 302);
+  }
+  if (contagem && url.pathname === CONTAGEM_OFFLINE) {
+    return contagem;
+  }
+  return (await caches.match(PAGINA_OFFLINE)) ?? Response.error();
+}
 
 const ESSENCIAIS = [
   PAGINA_OFFLINE,
@@ -66,7 +136,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () => (await caches.match(PAGINA_OFFLINE)) ?? Response.error()),
+      fetch(request).catch(() => navegacaoSemRede(url)),
     );
     return;
   }

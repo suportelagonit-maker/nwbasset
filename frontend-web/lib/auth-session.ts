@@ -118,6 +118,42 @@ export async function getAuthSession(): Promise<AuthSession> {
   };
 }
 
+export type Acesso = { permissoes: string[] | null; verComo: string | null; podeVerComo: boolean };
+
+/** Permissões em vigor na empresa ativa e o estado do "Ver como". */
+export async function getAcesso(): Promise<Acesso | null> {
+  const session = await getAuthSession();
+
+  if (!session.token) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${session.token}`,
+        ...(session.empresaId ? { 'X-Empresa-Id': String(session.empresaId) } : {}),
+      },
+      cache: 'no-store',
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const body = (await response.json()) as { permissoes?: string[]; ver_como?: string | null; pode_ver_como?: boolean };
+
+    return {
+      permissoes: body.permissoes ?? null,
+      verComo: body.ver_como ?? null,
+      podeVerComo: body.pode_ver_como === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getAuthMeData(empresaIdOverride?: number | null): Promise<AuthMeData | null> {
   const session = await getAuthSession();
 

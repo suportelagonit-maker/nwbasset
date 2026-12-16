@@ -2,7 +2,6 @@
 
 namespace App\Domain\Inventory\Services;
 
-use App\Domain\AssetRegistry\Models\BemPatrimonial;
 use App\Domain\AssetRegistry\Services\PlaquetaPatrimonialService;
 use App\Domain\Auth\Models\Usuario;
 use App\Domain\Inventory\Enums\InventarioStatusEnum;
@@ -114,7 +113,7 @@ class ContagemInventarioService
             }
         }
 
-        $bem = $this->localizarBem($codigo, $inventario->empresa_id);
+        $bem = $this->plaquetaService->localizarBemDaEmpresa($codigo, (int) $inventario->empresa_id);
         $resultado = ResultadoLeituraEnum::NAO_IDENTIFICADO;
         $item = null;
 
@@ -173,34 +172,6 @@ class ContagemInventarioService
         ]);
 
         return $this->descreverLeitura($registro->load('bemPatrimonial'), false);
-    }
-
-    /**
-     * Acha o bem pelo que foi lido: primeiro pela plaqueta (código de
-     * barras, QR ou link de consulta), depois pelo número do tombo digitado
-     * à mão.
-     */
-    private function localizarBem(string $codigo, int $empresaId): ?BemPatrimonial
-    {
-        if ($codigo === '') {
-            return null;
-        }
-
-        $plaqueta = $this->plaquetaService->localizarPorCodigo($codigo);
-
-        if ($plaqueta?->bemPatrimonial && (int) $plaqueta->bemPatrimonial->empresa_id === $empresaId) {
-            return $plaqueta->bemPatrimonial;
-        }
-
-        $normalizado = $this->plaquetaService->normalizarCodigo($codigo);
-
-        return BemPatrimonial::query()
-            ->where('empresa_id', $empresaId)
-            ->where(function ($consulta) use ($normalizado): void {
-                $consulta->where('numero_tombo', $normalizado)
-                    ->orWhere('numero_serie', $normalizado);
-            })
-            ->first();
     }
 
     /** @return array<string, mixed> */

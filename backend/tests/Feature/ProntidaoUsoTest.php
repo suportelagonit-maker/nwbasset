@@ -247,6 +247,58 @@ class ProntidaoUsoTest extends TestCase
         }
     }
 
+    public function test_ver_como_aplica_as_permissoes_do_perfil_e_volta(): void
+    {
+        $super = $this->usuario(RoleEnum::SUPER_ADMIN, 'super@teste.local');
+        $this->actingAsComTermo($super);
+        $this->app['auth']->forgetGuards();
+        $token = $super->createToken('nwbasset-nwbid')->plainTextToken;
+        $a = $this->a['empresa']->id;
+        $b = $this->b['empresa']->id;
+        $chamar = function (string $metodo, string $rota, array $dados = [], ?int $empresa = null) use ($token, $a) {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($token)->withHeader('X-Empresa-Id', (string) ($empresa ?? $a))->json($metodo, '/api/v1/'.$rota, $dados);
+        };
+
+        $chamar('GET', 'usuarios')->assertOk();
+        $chamar('GET', 'auth/ver-como')->assertOk()->assertJsonCount(4, 'data.perfis');
+        $chamar('POST', 'auth/ver-como', ['perfil' => 'SUPER_ADMIN', 'empresa_id' => $a])->assertStatus(422);
+        $chamar('POST', 'auth/ver-como', ['perfil' => 'OPERADOR_INVENTARIO', 'empresa_id' => $a])->assertOk();
+
+        $chamar('GET', 'auth/me')->assertOk()->assertJsonPath('ver_como', 'OPERADOR_INVENTARIO')
+            ->assertJsonPath('pode_ver_como', true)->assertJsonPath('data.is_super_admin', false)->assertJsonCount(1, 'data.empresas');
+        $chamar('GET', 'bens')->assertOk();
+        $chamar('GET', 'usuarios')->assertForbidden();
+        $chamar('POST', 'bens')->assertForbidden();
+        $chamar('GET', 'bens', [], $b)->assertForbidden();
+        $chamar('DELETE', "empresas/{$b}")->assertForbidden();
+
+        // Vale so nesta sessao.
+        $outro = $super->createToken('outro')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($outro)->getJson('/api/v1/usuarios')->assertOk();
+
+        $chamar('DELETE', 'auth/ver-como')->assertOk();
+        $chamar('GET', 'usuarios')->assertOk();
+        $this->assertSame(2, DB::table('auditoria_eventos')->where('entidade_tipo', 'auth.ver_como')->count());
+        $this->assertSame('SUPER_ADMIN', $super->fresh()->role);
+    }
+
+    public function test_so_super_admin_usa_o_ver_como(): void
+    {
+        $this->entrar(RoleEnum::ADMIN_EMPRESA);
+        $this->getJson('/api/v1/auth/ver-como')->assertForbidden();
+        $this->postJson('/api/v1/auth/ver-como', ['perfil' => 'AUDITOR', 'empresa_id' => $this->a['empresa']->id])->assertForbidden();
+    }
+
+    public function test_etiqueta_lida_abre_o_bem_da_empresa_ativa(): void
+    {
+        $this->entrar(RoleEnum::OPERADOR_INVENTARIO);
+        $this->getJson('/api/v1/bens/por-etiqueta?codigo=TOMBO-A')->assertOk()->assertJsonPath('data.local', 'LocalA');
+        $this->getJson('/api/v1/bens/por-etiqueta?codigo=TOMBO-B')->assertNotFound();
+    }
+
     private function entrar(RoleEnum $perfil): Usuario
     {
         $usuario = $this->usuario($perfil, strtolower($perfil->value).'@teste.local');

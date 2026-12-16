@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { BotaoPermitido } from '@/components/Permissoes';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
@@ -67,13 +68,14 @@ export default function TratarDivergencia({ divergencia, onMudou }: Props) {
           {divergencia.tratada_por_nome ? ` (${String(divergencia.tratada_por_nome)})` : ''}
         </p>
       ) : null}
-      <button
+      <BotaoPermitido
+        exige="inventarios.atualizar"
         type="button"
         onClick={() => setAberto(true)}
-        className="text-[12px] font-semibold text-[var(--accent-deep)] underline underline-offset-2"
+        className="min-h-[32px] text-left text-[12px] font-semibold text-[var(--accent-deep)] underline underline-offset-2"
       >
         {tratada ? 'Reabrir' : 'Marcar como tratada'}
-      </button>
+      </BotaoPermitido>
 
       {aberto ? (
         <div className="admin-dialog-overlay">

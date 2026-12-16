@@ -94,6 +94,34 @@ class BemPatrimonialController extends Controller
         return new BemPatrimonialResource($bem->load(['imagens', 'documentos']));
     }
 
+    /** Ficha do bem a partir da etiqueta lida pela camera. */
+    public function porEtiqueta(Request $request): JsonResponse
+    {
+        $dados = $request->validate(['codigo' => ['required', 'string', 'max:255']]);
+        $bem = $this->plaquetaService->localizarBemDaEmpresa($dados['codigo'], (int) $request->attributes->get('empresa_id'));
+
+        abort_if($bem === null, 404, 'Nenhum bem desta empresa corresponde a esta etiqueta.');
+
+        $bem->load(['imagens', 'local:id,nome', 'departamento:id,nome', 'filial:id,nome', 'responsavel:id,nome']);
+
+        return response()->json(['data' => [
+            'id' => $bem->id,
+            'numero_tombo' => $bem->numero_tombo,
+            'numero_serie' => $bem->numero_serie,
+            'descricao' => $bem->descricao,
+            'categoria' => $bem->categoria,
+            'marca' => $bem->marca,
+            'modelo' => $bem->modelo,
+            'status_bem' => $bem->status_bem,
+            'estado_conservacao' => $bem->estado_conservacao,
+            'local' => $bem->local?->nome,
+            'departamento' => $bem->departamento?->nome,
+            'filial' => $bem->filial?->nome,
+            'responsavel' => $bem->responsavel?->nome,
+            'imagem_url' => $bem->imagens->first()?->url,
+        ]]);
+    }
+
     public function update(UpdateBemPatrimonialRequest $request, BemPatrimonial $bem): BemPatrimonialResource
     {
         $this->empresaContext()->garantirModelDaEmpresa($bem);

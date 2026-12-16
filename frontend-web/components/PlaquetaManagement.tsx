@@ -5,6 +5,7 @@ import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { buscarTudo } from '@/lib/buscar-tudo';
+import { BotaoPermitido } from '@/components/Permissoes';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 import PatrimonioEtiquetaCard from './PatrimonioEtiquetaCard';
@@ -855,7 +856,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <button
+              <BotaoPermitido exige="bens.criar"
                 type="button"
                 className="admin-btn-secondary"
                 onClick={() => {
@@ -866,8 +867,8 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                 }}
               >
                 Importar planilha
-              </button>
-              <button
+              </BotaoPermitido>
+              <BotaoPermitido exige="bens.criar"
                 type="button"
                 className="admin-btn-primary"
                 onClick={() => {
@@ -878,7 +879,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                 }}
               >
                 Nova etiqueta
-              </button>
+              </BotaoPermitido>
             </div>
           </div>
         </div>
@@ -995,16 +996,16 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                             <EyeIcon />
                           </a>
                           {!plaqueta.bem_patrimonial_id && (
-                            <button
+                            <BotaoPermitido exige="bens.criar"
                               type="button"
                               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)]"
                               title="Vincular ao bem"
                               onClick={() => openBindModal(plaqueta)}
                             >
                               <LinkIcon />
-                            </button>
+                            </BotaoPermitido>
                           )}
-                          <button
+                          <BotaoPermitido exige="bens.excluir"
                             type="button"
                             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(239,68,68,0.2)] bg-[var(--nc-card)] text-[#ef4444]"
                             title="Excluir"
@@ -1020,7 +1021,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                             }
                           >
                             <TrashIcon />
-                          </button>
+                          </BotaoPermitido>
                         </div>
                       </td>
                     </tr>

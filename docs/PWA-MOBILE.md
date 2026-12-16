@@ -86,9 +86,36 @@ usa um `<input type="file" accept="image/*" capture="environment">`, que abre a
 câmera traseira direto. O botão **Adicionar** continua levando à galeria e aos
 arquivos, no celular e no computador.
 
-## 4. O que ficou de fora
+## 4. Navegação no celular
 
-**Trabalho offline de verdade** (fila de contagem de inventário gravada no
-aparelho e enviada quando a rede voltar) não foi feito — é etapa própria,
-porque exige decidir conflito de dados, identidade do operador e o que fazer
-com leituras repetidas. Hoje, sem rede, o sistema avisa e não deixa registrar.
+- `BarraInferior.tsx`: Início, Bens, **Ler** (câmera), Inventário e Mais. Só
+  abaixo de 768px e só com o que a pessoa pode abrir. "Mais" traz todas as
+  telas, o convite de instalação, "Ver como" e a conta.
+- `/dashboard/ler`: lê a etiqueta e mostra a ficha do bem (`GET
+  bens/por-etiqueta?codigo=`, sempre na empresa ativa).
+- Tabelas de cadastro viram cartões: `TabelasNoCelular.tsx` copia o título da
+  coluna para `data-rotulo`, e o CSS (`.tabela-cartoes`) faz o resto. Tabela
+  com largura mínima própria (memória de cálculo, CIAP) continua rolando.
+- `Permissoes.tsx`: `usePode()` e `<BotaoPermitido exige="bens.criar">` para
+  não oferecer o que a API recusaria. Quem decide é sempre a API.
+
+## 5. Contagem sem internet
+
+`/contagem-offline` é a **única página guardada no aparelho**: estática e sem
+dado nenhum. O service worker a baixa (com os scripts) na primeira visita e de
+novo a cada versão; sem rede, abrir a contagem de um inventário leva a ela.
+
+- As leituras entram na mesma fila da tela normal (`lib/fila-contagem.ts`) e
+  sobem quando o inventário é aberto com rede.
+- `lib/inventarios-offline.ts` guarda o nome dos últimos 5 inventários e dos
+  locais. É apagado na tela de login; leitura não enviada fica.
+- O inventário precisa ter sido aberto com rede ao menos uma vez no aparelho.
+
+## 6. "Ver como"
+
+O super admin usa o sistema com as permissões de outro perfil, em
+`/ver-como`. O perfil simulado fica na sessão (`personal_access_tokens.ver_como`)
+e é aplicado na autenticação (`AppServiceProvider`), então toda checagem do
+servidor responde por ele. Só tira acesso, vale só naquele aparelho e só na
+empresa ativa. O que for gravado é real e fica em nome da pessoa; entrar e sair
+aparece na Trilha de eventos.

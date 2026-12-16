@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import ConviteInstalar from '@/components/ConviteInstalar';
+import { usePode } from '@/components/Permissoes';
 import GraficoBensDepartamento from '@/components/GraficoBensDepartamento';
 import GraficoBensLocal from '@/components/GraficoBensLocal';
 import { renderAdminIcon } from '@/lib/admin-navigation';
@@ -171,7 +173,7 @@ function Kpi({
       {loading ? (
         <span className="mt-2 block h-8 w-20 animate-pulse rounded-lg bg-[rgba(17,24,39,0.06)]" />
       ) : (
-        <p className="mt-1.5 truncate font-[family-name:var(--font-heading)] text-[1.6rem] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[1.75rem]">
+        <p className="mt-1.5 truncate font-[family-name:var(--font-heading)] text-[clamp(1.1rem,5.4vw,1.6rem)] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[1.75rem]">
           {value}
         </p>
       )}
@@ -340,6 +342,7 @@ type DashboardPatrimonioClientProps = {
 };
 
 export default function DashboardPatrimonioClient({ filters, isGeneralView, empresaNome, userName }: DashboardPatrimonioClientProps) {
+  const pode = usePode();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [resumo, setResumo] = useState<PatrimonioResumoData>(EMPTY_RESUMO);
@@ -481,6 +484,7 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
 
   return (
     <div className="space-y-4">
+      <ConviteInstalar />
       {/* Cabeçalho */}
       <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
@@ -492,6 +496,7 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SectionToggle sections={sections} onChange={updateSection} onReset={resetSections} />
+          {pode('relatorios.visualizar') ? (
           <Link
             href="/dashboard/modulos/relatorios"
             prefetch={false}
@@ -499,6 +504,8 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
           >
             Relatório BI
           </Link>
+          ) : null}
+          {pode('bens.criar') ? (
           <Link
             href="/dashboard/modulos/bens"
             prefetch={false}
@@ -506,6 +513,7 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
           >
             + Novo bem
           </Link>
+          ) : null}
         </div>
       </section>
 

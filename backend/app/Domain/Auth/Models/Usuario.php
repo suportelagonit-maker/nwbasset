@@ -22,6 +22,11 @@ class Usuario extends Authenticatable
 
     protected $table = 'usuarios';
 
+    /** Perfil e empresa do "Ver como". Vivem so durante a requisicao. */
+    private ?string $perfilSimulado = null;
+
+    private ?int $empresaSimulada = null;
+
     protected $fillable = [
         'empresa_id',
         'nome',
@@ -70,6 +75,10 @@ class Usuario extends Authenticatable
 
     public function empresaPadrao(): ?Empresa
     {
+        if ($this->empresaSimulada !== null) {
+            return Empresa::query()->find($this->empresaSimulada);
+        }
+
         if ($this->canAccessAllEmpresas()) {
             return Empresa::query()->orderBy('nome_fantasia')->first();
         }
@@ -81,8 +90,39 @@ class Usuario extends Authenticatable
         return $this->relationLoaded('empresas') ? $this->empresas->first() : $this->empresas()->first();
     }
 
+    public function simularPerfil(string $perfil, int $empresaId): void
+    {
+        // A simulacao so tira acesso: quem nao e super admin nunca a recebe.
+        if (! $this->superAdminDeFato() || $perfil === RoleEnum::SUPER_ADMIN->value) {
+            return;
+        }
+
+        $this->perfilSimulado = $this->normalizeRole($perfil);
+        $this->empresaSimulada = $empresaId;
+    }
+
+    public function perfilSimulado(): ?string
+    {
+        return $this->perfilSimulado;
+    }
+
+    public function empresaSimulada(): ?int
+    {
+        return $this->empresaSimulada;
+    }
+
+    /** O que a conta e, ignorando o "Ver como". */
+    public function superAdminDeFato(): bool
+    {
+        return $this->normalizeRole($this->role ?: RoleEnum::OPERADOR_INVENTARIO->value) === RoleEnum::SUPER_ADMIN->value;
+    }
+
     public function isSuperAdmin(): bool
     {
+        if ($this->perfilSimulado !== null) {
+            return false;
+        }
+
         return $this->normalizeRole($this->role ?: RoleEnum::OPERADOR_INVENTARIO->value) === RoleEnum::SUPER_ADMIN->value;
     }
 
@@ -113,6 +153,10 @@ class Usuario extends Authenticatable
 
     public function empresasAcessiveisQuery(): Builder
     {
+        if ($this->empresaSimulada !== null) {
+            return Empresa::query()->whereKey($this->empresaSimulada);
+        }
+
         if ($this->canAccessAllEmpresas()) {
             return Empresa::query()->orderBy('nome_fantasia');
         }
@@ -122,7 +166,7 @@ class Usuario extends Authenticatable
 
     public function empresasAcessiveis(): EloquentCollection
     {
-        if ($this->relationLoaded('empresas') && ! $this->isSuperAdmin()) {
+        if ($this->empresaSimulada === null && $this->relationLoaded('empresas') && ! $this->isSuperAdmin()) {
             /** @var EloquentCollection $empresas */
             $empresas = $this->empresas->sortBy('nome_fantasia')->values();
 
@@ -134,6 +178,10 @@ class Usuario extends Authenticatable
 
     public function roleForEmpresa(?int $empresaId = null): string
     {
+        if ($this->perfilSimulado !== null) {
+            return $this->perfilSimulado;
+        }
+
         if ($this->isSuperAdmin()) {
             return RoleEnum::SUPER_ADMIN->value;
         }
@@ -157,6 +205,10 @@ class Usuario extends Authenticatable
 
     public function pertenceAEmpresa(int $empresaId): bool
     {
+        if ($this->empresaSimulada !== null) {
+            return $empresaId === $this->empresaSimulada;
+        }
+
         if ($this->canAccessAllEmpresas()) {
             return Empresa::query()->whereKey($empresaId)->exists();
         }
@@ -214,6 +266,11 @@ class Usuario extends Authenticatable
 
     public function permissoesDiretasLista(?int $empresaId = null): array
     {
+        // Simulando, valem as permissoes padrao do perfil.
+        if ($this->perfilSimulado !== null) {
+            return [];
+        }
+
         $empresaId ??= $this->empresaPadrao()?->id;
 
         if ($empresaId === null) {

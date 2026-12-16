@@ -93,6 +93,7 @@ class NwbAssetAuthSeeder extends Seeder
                 'auditoria.visualizar',
             ],
             RoleEnum::AUDITOR->value => [
+                'filiais.visualizar',
                 'bens.visualizar',
                 'movimentacoes.visualizar',
                 'inventarios.visualizar',
@@ -103,6 +104,7 @@ class NwbAssetAuthSeeder extends Seeder
                 'permissoes.visualizar',
             ],
             RoleEnum::OPERADOR_INVENTARIO->value => [
+                'filiais.visualizar',
                 'bens.visualizar',
                 'inventarios.visualizar',
                 'inventarios.atualizar',

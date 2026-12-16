@@ -208,6 +208,7 @@ export default function CascaNwbAsset({
   empresaNome,
   podeTrocarEmpresa,
   podePermissoes,
+  podeVerComo,
   permissoes = null,
   children,
 }: {
@@ -218,6 +219,7 @@ export default function CascaNwbAsset({
   empresaNome?: string | null;
   podeTrocarEmpresa?: boolean;
   podePermissoes?: boolean;
+  podeVerComo?: boolean;
   permissoes?: string[] | null;
   children: ReactNode;
 }) {
@@ -270,8 +272,16 @@ export default function CascaNwbAsset({
               Permissões
             </a>
           ) : null}
+          {podeVerComo ? (
+            <a href="/ver-como" className="rounded-lg px-2 py-1.5 hover:bg-[var(--nc-surface-interactive)]">
+              Ver como outro perfil
+            </a>
+          ) : null}
+          <a href="/ajuda" className="rounded-lg px-2 py-1.5 hover:bg-[var(--nc-surface-interactive)]">
+            Central de Ajuda
+          </a>
           {podeTrocarEmpresa ? (
-            <a href="/selecionar-empresa" className="rounded-lg px-2 py-1.5 hover:bg-[var(--nc-surface-interactive)]">
+            <a href="/selecionar-empresa?trocar=1" className="rounded-lg px-2 py-1.5 hover:bg-[var(--nc-surface-interactive)]">
               Trocar de empresa
             </a>
           ) : null}

@@ -1,5 +1,6 @@
 'use client';
 
+import { BotaoPermitido } from '@/components/Permissoes';
 import type { MetodoDepreciacao, RegraDepreciacaoTipoBem } from './types';
 
 type DepreciacaoRulesTableProps = {
@@ -79,20 +80,20 @@ export default function DepreciacaoRulesTable({ loading, regras, metodos, onEdit
                   <td className="px-4 py-3.5">{regra.ativo === false ? 'Não' : 'Sim'}</td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center justify-end gap-2">
-                      <button
+                      <BotaoPermitido exige="depreciacoes.atualizar"
                         type="button"
                         onClick={() => onEdit(regra)}
                         className="inline-flex h-8.5 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
                       >
                         Editar
-                      </button>
-                      <button
+                      </BotaoPermitido>
+                      <BotaoPermitido exige="depreciacoes.excluir"
                         type="button"
                         onClick={() => onDelete(regra)}
                         className="inline-flex h-8.5 items-center justify-center rounded-full border border-[rgba(190,18,60,0.2)] bg-[var(--nc-card)] px-3 text-[12px] font-semibold text-[var(--rose)] transition hover:border-[rgba(190,18,60,0.4)] hover:bg-[rgba(190,18,60,0.06)]"
                       >
                         Excluir
-                      </button>
+                      </BotaoPermitido>
                     </div>
                   </td>
                 </tr>

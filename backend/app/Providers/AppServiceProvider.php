@@ -52,7 +52,21 @@ class AppServiceProvider extends ServiceProvider
 
         // Usuario inativado perde o acesso na hora, e nao so quando o token vence.
         Sanctum::authenticateAccessTokensUsing(
-            static fn ($token, bool $valido): bool => $valido && (bool) ($token->tokenable?->ativo ?? false),
+            static function ($token, bool $valido): bool {
+                $usuario = $token->tokenable;
+
+                if (! $valido || ! ($usuario?->ativo ?? false)) {
+                    return false;
+                }
+
+                // "Ver como": daqui em diante a requisicao inteira responde
+                // pelas permissoes do perfil simulado.
+                if ($usuario instanceof Usuario && $token->ver_como && $token->ver_como_empresa_id) {
+                    $usuario->simularPerfil((string) $token->ver_como, (int) $token->ver_como_empresa_id);
+                }
+
+                return true;
+            },
         );
 
         // Freio contra força bruta no login: por IP e por par e-mail+IP.

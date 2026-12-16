@@ -1,5 +1,6 @@
 'use client';
 
+import { BotaoPermitido } from '@/components/Permissoes';
 import { useCallback, useEffect, useState } from 'react';
 
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
@@ -175,14 +176,14 @@ export default function ApuracaoDepreciacao({ empresaId }: { empresaId: number |
           </p>
         </div>
 
-        <button
+        <BotaoPermitido exige="depreciacoes.criar"
           type="button"
           onClick={() => void aplicarTabela()}
           disabled={ocupado}
           className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)] disabled:opacity-60"
         >
           Carregar tabela da Receita
-        </button>
+        </BotaoPermitido>
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -208,22 +209,22 @@ export default function ApuracaoDepreciacao({ empresaId }: { empresaId: number |
         </label>
 
         <div className="flex items-end gap-2 sm:col-span-2">
-          <button
+          <BotaoPermitido exige="depreciacoes.criar"
             type="button"
             onClick={() => void apurar()}
             disabled={ocupado}
             className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
           >
             {ocupado ? 'Processando…' : 'Apurar até esta competência'}
-          </button>
-          <button
+          </BotaoPermitido>
+          <BotaoPermitido exige="depreciacoes.criar"
             type="button"
             onClick={() => void fechar()}
             disabled={ocupado}
             className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)] disabled:opacity-60"
           >
             Fechar mês
-          </button>
+          </BotaoPermitido>
         </div>
       </div>
 
@@ -251,14 +252,14 @@ export default function ApuracaoDepreciacao({ empresaId }: { empresaId: number |
                     {formatarMoeda(Number(item.valor_total))}
                   </p>
                 </div>
-                <button
+                <BotaoPermitido exige="depreciacoes.criar"
                   type="button"
                   onClick={() => void reabrir(item)}
                   disabled={ocupado}
                   className="inline-flex h-8 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)] disabled:opacity-60"
                 >
                   Reabrir
-                </button>
+                </BotaoPermitido>
               </div>
             ))}
           </div>

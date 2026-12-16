@@ -18,7 +18,8 @@ export default function InstalarApp({ className = '' }: { className?: string }) 
   const [prompt, setPrompt] = useState<PromptInstalacao | null>(null);
   const [instalado, setInstalado] = useState(false);
   const [ios, setIos] = useState(false);
-  const [ajudaIos, setAjudaIos] = useState(false);
+  const [ajuda, setAjuda] = useState(false);
+  const [celular, setCelular] = useState(false);
 
   useEffect(() => {
     const jaInstalado =
@@ -26,6 +27,7 @@ export default function InstalarApp({ className = '' }: { className?: string }) 
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
     setInstalado(jaInstalado);
     setIos(/iphone|ipad|ipod/i.test(window.navigator.userAgent));
+    setCelular(/android|iphone|ipad|ipod/i.test(window.navigator.userAgent));
 
     /* O evento costuma chegar antes deste componente montar; o script do
        layout o guarda em window.__nwbInstalacao e avisa por "nwb:instalacao". */
@@ -54,7 +56,7 @@ export default function InstalarApp({ className = '' }: { className?: string }) 
     };
   }, []);
 
-  if (instalado || (!prompt && !ios)) {
+  if (instalado || (!prompt && !celular)) {
     return null;
   }
 
@@ -73,21 +75,31 @@ export default function InstalarApp({ className = '' }: { className?: string }) 
             (window as Window & { __nwbInstalacao?: PromptInstalacao | null }).__nwbInstalacao = null;
             return;
           }
-          setAjudaIos((atual) => !atual);
+          setAjuda((atual) => !atual);
         }}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-[var(--ink)]"
+        aria-expanded={prompt ? undefined : ajuda}
+        className="flex min-h-[48px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-[var(--ink)]"
       >
         <svg aria-hidden="true" className="h-5 w-5 text-[var(--accent-deep)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
           <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
           <path d="M12 7v7M9 11.5l3 3 3-3" />
         </svg>
-        Instalar aplicativo
+        Instalar o aplicativo
       </button>
 
-      {ajudaIos ? (
-        <p className="px-4 pb-3 text-[12px] leading-5 text-[var(--muted)]">
-          No iPhone: toque em <strong>Compartilhar</strong> (o quadrado com a seta, na barra do Safari) e escolha{' '}
-          <strong>Adicionar à Tela de Início</strong>.
+      {ajuda ? (
+        <p className="px-4 pb-3 text-[13px] leading-5 text-[var(--muted)]">
+          {ios ? (
+            <>
+              No iPhone, abra pelo Safari, toque em <strong>Compartilhar</strong> (o quadrado com a seta) e escolha{' '}
+              <strong>Adicionar à Tela de Início</strong>.
+            </>
+          ) : (
+            <>
+              No Chrome, toque nos <strong>três pontos</strong> no alto da tela e escolha <strong>Instalar aplicativo</strong> ou{' '}
+              <strong>Adicionar à tela inicial</strong>.
+            </>
+          )}
         </p>
       ) : null}
     </div>

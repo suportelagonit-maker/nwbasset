@@ -100,6 +100,8 @@ class AuthController extends Controller
 
         return response()->json([
             'data' => new UsuarioResource($usuario),
+            'ver_como' => $usuario->perfilSimulado(),
+            'pode_ver_como' => $usuario->superAdminDeFato(),
             'permissoes' => $authService->listarPermissoes($usuario, $empresaId > 0 ? $empresaId : null),
             'termo_pendente' => $termoUsoService->pendente($usuario),
             'termo_aceite' => $termoUsoService->resumoAceite($termoUsoService->aceiteAtual($usuario)),

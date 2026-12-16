@@ -1,5 +1,6 @@
 'use client';
 
+import { BotaoPermitido } from '@/components/Permissoes';
 import { useEffect, useMemo, useState } from 'react';
 
 import { buscarTudo } from '@/lib/buscar-tudo';
@@ -482,9 +483,9 @@ export default function UsersManagement() {
             <button type="button" onClick={() => void loadUsuarios()} className="admin-btn-secondary">
               Atualizar
             </button>
-            <button type="button" onClick={openCreateModal} disabled={!catalogo} className="admin-btn-primary">
+            <BotaoPermitido exige="usuarios.criar" type="button" onClick={openCreateModal} disabled={!catalogo} className="admin-btn-primary">
               Novo usuário
-            </button>
+            </BotaoPermitido>
           </div>
         </div>
 
@@ -572,7 +573,7 @@ export default function UsersManagement() {
                           >
                             <EyeIcon />
                           </button>
-                          <button
+                          <BotaoPermitido exige="usuarios.atualizar"
                             type="button"
                             onClick={() => openEditModal(usuario)}
                             disabled={!canManage}
@@ -589,8 +590,8 @@ export default function UsersManagement() {
                             }
                           >
                             <PencilIcon />
-                          </button>
-                          <button
+                          </BotaoPermitido>
+                          <BotaoPermitido exige="usuarios.excluir"
                             type="button"
                             onClick={() => handleDelete(usuario)}
                             disabled={!canManage}
@@ -607,7 +608,7 @@ export default function UsersManagement() {
                             }
                           >
                             <TrashIcon />
-                          </button>
+                          </BotaoPermitido>
                         </div>
                       </td>
                     </tr>

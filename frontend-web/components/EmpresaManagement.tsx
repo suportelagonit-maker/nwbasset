@@ -1,5 +1,6 @@
 'use client';
 
+import { BotaoPermitido } from '@/components/Permissoes';
 import { useEffect, useState, useTransition } from 'react';
 
 import type { EmpresaItem } from '@/lib/admin-api';
@@ -596,9 +597,9 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={openCreateModal} className="inline-flex h-11 items-center justify-center rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:opacity-90">
+            <BotaoPermitido exige="empresas.criar" type="button" onClick={openCreateModal} className="inline-flex h-11 items-center justify-center rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:opacity-90">
               Cadastro Empresa
-            </button>
+            </BotaoPermitido>
             <button
               type="button"
               onClick={handleConsultarEmpresas}
@@ -647,9 +648,9 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
                         <button type="button" onClick={() => openViewModal(empresa)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]" aria-label="Visualizar empresa" title="Visualizar empresa">
                           <EyeIcon />
                         </button>
-                        <button type="button" onClick={() => openEditModal(empresa)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]" aria-label="Editar empresa" title="Editar empresa">
+                        <BotaoPermitido exige="empresas.atualizar" type="button" onClick={() => openEditModal(empresa)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]" aria-label="Editar empresa" title="Editar empresa">
                           <PencilIcon />
-                        </button>
+                        </BotaoPermitido>
                         <button type="button" onClick={() => handleDeleteEmpresa(empresa)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(190,18,60,0.15)] bg-[var(--nc-card)] text-[var(--rose)] transition hover:border-[rgba(190,18,60,0.35)] hover:bg-[rgba(190,18,60,0.06)]" aria-label="Excluir empresa" title="Excluir empresa">
                           <TrashIcon />
                         </button>

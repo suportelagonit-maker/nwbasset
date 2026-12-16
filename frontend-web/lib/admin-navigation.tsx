@@ -232,7 +232,7 @@ export const adminNavigation: AdminNavSection[] = [
 ];
 
 /** Módulo de permissão que cada item do menu exige para abrir. */
-const PERMISSAO_DO_ITEM: Record<string, string> = {
+export const PERMISSAO_DO_ITEM: Record<string, string> = {
   dashboard: 'dashboard',
   empresas: 'empresas',
   filiais: 'filiais',

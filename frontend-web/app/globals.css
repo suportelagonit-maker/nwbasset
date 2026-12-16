@@ -120,9 +120,13 @@ body {
   }
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+/* Na camada base: fora dela esta regra vencia as classes de cor (text-white...)
+   e deixava escuro o texto dos botoes que sao links. */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 .panel-surface {
@@ -799,5 +803,195 @@ pre {
 
   .termo-carimbo {
     transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Aplicativo no celular: barra inferior, cartões e "Ver como"          */
+/* ------------------------------------------------------------------ */
+
+.faixa-ver-como {
+  position: sticky;
+  top: 56px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 16px;
+  background: #3b2a1a;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.faixa-ver-como button {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #3b2a1a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.barra-inferior {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 70;
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--line);
+  background: var(--nc-card);
+  padding: 0 4px env(safe-area-inset-bottom);
+}
+
+.barra-inferior__item,
+.barra-inferior__ler {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 60px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.barra-inferior__item > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.barra-inferior__item--ativo {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.barra-inferior__ler {
+  justify-content: flex-end;
+  padding-bottom: 7px;
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.barra-inferior__ler-botao {
+  display: flex;
+  width: 56px;
+  height: 56px;
+  margin-top: -26px;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid var(--nc-card);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+@media (max-width: 767px) {
+  /* O fim da página não pode ficar atrás da barra. */
+  .conteudo-com-barra {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .app-update-bar {
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Cada registro vira um cartão: nada de rolar a tabela de lado. */
+  .overflow-x-auto > table.tabela-cartoes {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tabela-cartoes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabela-cartoes tbody,
+  .tabela-cartoes tbody > tr,
+  .tabela-cartoes tbody > tr > td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabela-cartoes tbody > tr {
+    padding: 12px 14px;
+  }
+
+  .tabela-cartoes tbody > tr + tr {
+    border-top: 1px solid var(--line);
+  }
+
+  .tabela-cartoes tbody > tr > td {
+    padding: 6px 0;
+    text-align: left;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo]:not([data-rotulo='']):not(:first-child) {
+    display: grid;
+    grid-template-columns: minmax(88px, 32%) minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo]:not([data-rotulo='']):not(:first-child)::before {
+    content: attr(data-rotulo);
+    font-size: 12px;
+    line-height: 20px;
+    color: var(--muted);
+  }
+
+  /* O primeiro campo identifica o registro: é o título do cartão. */
+  .tabela-cartoes tbody > tr > td:first-child {
+    font-size: 15px;
+  }
+
+  /* Ações ocupam a linha toda, com alvo de toque confortável. */
+  .tabela-cartoes tbody > tr > td[data-rotulo='Ações'] {
+    display: block !important;
+    padding-top: 10px;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo='Ações']::before {
+    content: none !important;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo='Ações'] > div {
+    justify-content: flex-start;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo='Ações'] button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media print {
+  .barra-inferior,
+  .faixa-ver-como {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .conteudo-com-barra {
+    padding-inline: 12px;
+    padding-top: 12px;
+  }
+
+  .faixa-ver-como {
+    margin: 8px 12px 0;
   }
 }

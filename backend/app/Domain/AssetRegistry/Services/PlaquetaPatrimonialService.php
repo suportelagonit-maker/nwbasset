@@ -305,7 +305,33 @@ class PlaquetaPatrimonialService
         return $codigoNormalizado;
     }
 
-    public function localizarPorCodigo(string $codigo): ?PlaquetaPatrimonial
+    /**
+     * O bem a que a etiqueta pertence, dentro da empresa. Aceita tambem o
+     * numero do tombo ou de serie digitado a mao.
+     */
+    public function localizarBemDaEmpresa(string $codigo, int $empresaId): ?BemPatrimonial
+    {
+        if (trim($codigo) === '') {
+            return null;
+        }
+
+        $bem = $this->localizarPorCodigo($codigo, $empresaId)?->bemPatrimonial;
+
+        if ($bem && (int) $bem->empresa_id === $empresaId) {
+            return $bem;
+        }
+
+        $normalizado = $this->normalizarCodigo($codigo);
+
+        return BemPatrimonial::query()
+            ->where('empresa_id', $empresaId)
+            ->where(fn ($consulta) => $consulta
+                ->where('numero_tombo', $normalizado)
+                ->orWhere('numero_serie', $normalizado))
+            ->first();
+    }
+
+    public function localizarPorCodigo(string $codigo, ?int $empresaId = null): ?PlaquetaPatrimonial
     {
         $codigoNormalizado = $this->normalizarCodigo($codigo);
 
@@ -320,11 +346,15 @@ class PlaquetaPatrimonialService
                 'bemPatrimonial.filial',
                 'bemPatrimonial.empresa',
             ])
-            ->where('codigo_plaqueta', $codigoNormalizado)
-            ->orWhere('numero_plaqueta', $codigoNormalizado)
-            ->orWhere('codigo_barras_conteudo', $codigoNormalizado)
-            ->orWhere('qr_code_conteudo', $codigoNormalizado)
-            ->orWhere('link_consulta', $codigoNormalizado)
+            // Duas empresas podem ter a plaqueta 0001: sem filtrar, vinha a
+            // de qualquer uma delas.
+            ->when($empresaId !== null, fn ($consulta) => $consulta->where('empresa_id', $empresaId))
+            ->where(fn ($consulta) => $consulta
+                ->where('codigo_plaqueta', $codigoNormalizado)
+                ->orWhere('numero_plaqueta', $codigoNormalizado)
+                ->orWhere('codigo_barras_conteudo', $codigoNormalizado)
+                ->orWhere('qr_code_conteudo', $codigoNormalizado)
+                ->orWhere('link_consulta', $codigoNormalizado))
             ->first();
     }
 }

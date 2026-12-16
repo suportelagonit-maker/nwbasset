@@ -15,6 +15,7 @@ use App\Domain\Auth\Controllers\AuthController;
 use App\Domain\Auth\Controllers\RolePermissaoController;
 use App\Domain\Auth\Controllers\TermoUsoController;
 use App\Domain\Auth\Controllers\UsuarioController;
+use App\Domain\Auth\Controllers\VerComoController;
 use App\Domain\Dashboard\Controllers\DashboardPatrimonialController;
 use App\Domain\Depreciation\Controllers\DepreciacaoBemController;
 use App\Domain\Depreciation\Controllers\MetodoDepreciacaoController;
@@ -57,6 +58,10 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        // "Ver como": testar o sistema com as permissoes de outro perfil.
+        Route::get('auth/ver-como', [VerComoController::class, 'show']);
+        Route::post('auth/ver-como', [VerComoController::class, 'entrar']);
+        Route::delete('auth/ver-como', [VerComoController::class, 'sair']);
         // Avisos push do proprio usuario (nao dependem de empresa ativa).
         Route::get('push', [PushController::class, 'show']);
         Route::post('push/assinaturas', [PushController::class, 'assinar']);
@@ -86,6 +91,8 @@ Route::prefix('v1')->group(function (): void {
         });
 
         Route::middleware(['empresa.context', 'role.permission:bens'])->group(function (): void {
+            // Antes do resource: "por-etiqueta" nao e o id de um bem.
+            Route::get('bens/por-etiqueta', [BemPatrimonialController::class, 'porEtiqueta']);
             Route::apiResource('bens', BemPatrimonialController::class)
                 ->parameters(['bens' => 'bem']);
             Route::post('bens/{bem}/imagens', [BemPatrimonialImagemController::class, 'store']);
