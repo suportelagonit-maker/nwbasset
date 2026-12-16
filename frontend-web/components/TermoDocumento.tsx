@@ -1,10 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 
 import CarimboAceite from '@/components/CarimboAceite';
 
 import { formatarData, formatarDataHora, type TermoAceite, type TermoUsoData } from '@/lib/termo-uso';
+import LogoNwbAsset from '@/components/LogoNwbAsset';
 
 export { CarimboAceite };
 
@@ -17,7 +17,7 @@ export default function TermoDocumento({ termo, aceite }: { termo: TermoUsoData;
     <article className="termo-documento rounded-[20px] border border-[var(--line)] bg-[var(--nc-card)]">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] px-5 py-5 md:px-8">
         <div className="min-w-0">
-          <Image src="/logoasset.png" alt="NWB Asset" width={150} height={40} className="h-auto w-[120px] object-contain" />
+          <LogoNwbAsset altura={32} />
           <h1 className="mt-3 font-[family-name:var(--font-heading)] text-[1.25rem] font-semibold leading-tight tracking-[-0.03em] text-[var(--ink)] md:text-[1.5rem]">
             {termo.titulo}
           </h1>

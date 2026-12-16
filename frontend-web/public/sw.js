@@ -10,7 +10,7 @@
  *    sem rede, mostramos a pagina /offline.html (HTML puro, sem depender
  *    dos scripts do Next, que tambem nao carregariam).
  */
-const VERSAO = 'nwbasset-v4';
+const VERSAO = 'nwbasset-v5';
 const CACHE_ESTATICO = `${VERSAO}-estatico`;
 const PAGINA_OFFLINE = '/offline.html';
 /*
@@ -86,10 +86,11 @@ async function navegacaoSemRede(url) {
 
 const ESSENCIAIS = [
   PAGINA_OFFLINE,
-  '/logoasset.png',
+  '/nwb-asset.svg?v=2',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',
+  '/icon-aviso.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -208,7 +209,7 @@ self.addEventListener('push', (event) => {
       // Mesmo assunto substitui o anterior em vez de empilhar.
       tag: aviso.tag,
       icon: '/icon-192.png',
-      badge: '/icon-192.png',
+      badge: '/icon-aviso.png',
       lang: 'pt-BR',
       data: { url: aviso.url },
     }),

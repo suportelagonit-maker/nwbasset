@@ -66,6 +66,13 @@ body {
     linear-gradient(180deg, #fffaf2 0%, #fff7eb 100%);
 }
 
+/* Sem isto o texto claro do tema escuro ficava ilegivel sobre o fundo creme. */
+:root.dark .auth-art-page {
+  background:
+    radial-gradient(circle at 18% 24%, rgba(var(--accent-rgb), 0.16), transparent 26%),
+    var(--bg);
+}
+
 .auth-art-mesh {
   position: absolute;
   inset: 0 auto 0 0;

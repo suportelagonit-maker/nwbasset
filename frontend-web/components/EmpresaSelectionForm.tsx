@@ -1,10 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toFriendlyError } from '@/lib/feedback-message';
+import LogoNwbAsset from '@/components/LogoNwbAsset';
 
 type EmpresaOption = {
   id: number;
@@ -146,14 +146,7 @@ export default function EmpresaSelectionForm() {
 
       <div>
         <div className="mb-4">
-          <Image
-            src="/logoasset.png"
-            alt="NWB Asset"
-            width={202}
-            height={65}
-            priority
-            className="h-auto w-[168px] object-contain"
-          />
+          <LogoNwbAsset altura={44} />
         </div>
         <span className="inline-flex rounded-full border border-[rgba(var(--accent-rgb),0.22)] bg-[var(--nc-card)]/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-deep)]">
           Selecionar empresa

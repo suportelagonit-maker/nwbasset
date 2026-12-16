@@ -67,7 +67,7 @@ export default function ActiveEmpresaLogoPanel({
       empresaNome,
     });
   }, [empresaId, empresaNome, previewUrl]);
-  const currentLogoSrc = useResolvedLogoSrc(logoCandidates, '/logoasset.png');
+  const currentLogoSrc = useResolvedLogoSrc(logoCandidates, '/nwb-asset.svg?v=2');
 
   useEffect(() => {
     return () => {

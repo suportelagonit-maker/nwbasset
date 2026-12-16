@@ -1,11 +1,11 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 import { getAdminNavGroup, isAdminNavItemActive, renderAdminIcon, resolveAdminNavItems } from '@/lib/admin-navigation';
+import LogoNwbAsset from '@/components/LogoNwbAsset';
 
 type AdminSidebarProps = {
   collapsed?: boolean;
@@ -533,14 +533,7 @@ export default function AdminSidebar({
 
         {!collapsed ? (
           <div className="min-w-0">
-            <Image
-              src="/logoasset.png"
-              alt="NWB Asset"
-              width={170}
-              height={44}
-              priority
-              className="h-auto w-[150px] object-contain"
-            />
+            <LogoNwbAsset altura={34} />
           </div>
         ) : null}
       </div>

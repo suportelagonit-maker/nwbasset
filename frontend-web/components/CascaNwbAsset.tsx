@@ -239,7 +239,7 @@ export default function CascaNwbAsset({
     name: 'NWB Asset',
     description: 'Controle patrimonial',
     href: '/dashboard/patrimonio',
-    iconSrc: '/logoasset.png',
+    iconSrc: '/nwb-asset.svg?v=2',
     sections: secoes,
   };
   const products = [produto];

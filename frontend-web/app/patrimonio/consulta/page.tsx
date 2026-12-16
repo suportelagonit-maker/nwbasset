@@ -1,10 +1,10 @@
-import Image from 'next/image';
 import Link from 'next/link';
 
 
 import ConsultaPorEtiqueta from '@/components/ConsultaPorEtiqueta';
 import { API_BASE_URL } from '@/lib/api-base';
 import { getAuthSession } from '@/lib/auth-session';
+import LogoNwbAsset from '@/components/LogoNwbAsset';
 type LookupPayload = {
   data: {
     plaqueta: {
@@ -82,7 +82,7 @@ export default async function PatrimonioConsultaPage({
 
       <div className="relative z-[1] w-full max-w-3xl rounded-[32px] border border-[rgba(var(--accent-rgb),0.12)] bg-[var(--nc-card)]/92 p-6 shadow-[0_30px_80px_rgba(15,23,42,0.10)] backdrop-blur">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <Image src="/logoasset.png" alt="NWB Asset" width={180} height={54} className="h-auto w-[140px] object-contain md:w-[180px]" priority />
+          <LogoNwbAsset altura={40} />
           <span className="inline-flex rounded-full border border-[rgba(var(--accent-rgb),0.28)] bg-[#fff8ec] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-deep)]">
             Consulta patrimonial
           </span>

@@ -131,7 +131,7 @@ export async function generateBiReportPdf(input: BiReportPdfInput): Promise<void
   setFill(ACCENT);
   doc.rect(0, 0, PAGE_W, 3, 'F');
 
-  const logo = await loadImageDataUrl('/logoasset.png');
+  const logo = await loadImageDataUrl('/icon-192.png?v=2');
   let headerTextX = MARGIN;
   if (logo) {
     const logoH = 11;

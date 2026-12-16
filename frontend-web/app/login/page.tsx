@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import { redirect } from 'next/navigation';
 
 import LoginForm from '@/components/LoginForm';
@@ -6,6 +5,7 @@ import NwbIdLogin from '@/components/NwbIdLogin';
 import { API_BASE_URL } from '@/lib/api-base';
 import type { NwbIdConfig } from '@/lib/nwbid';
 import { getAuthSession } from '@/lib/auth-session';
+import LogoNwbAsset from '@/components/LogoNwbAsset';
 
 const CONFIG_PADRAO: NwbIdConfig = { habilitado: false, issuer: '', cliente: 'nwb-asset', sistema: 'nwb-asset', login_senha: true };
 
@@ -41,14 +41,7 @@ export default async function LoginPage() {
       <div className="relative z-[1] grid w-full max-w-6xl gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
         <section className="px-2">
           <div className="mb-5">
-            <Image
-              src="/logoasset.png"
-              alt="NWB Asset"
-              width={220}
-              height={72}
-              priority
-              className="h-auto w-[180px] object-contain md:w-[220px]"
-            />
+            <LogoNwbAsset altura={56} />
           </div>
           <span className="inline-flex rounded-full border border-[rgba(var(--accent-rgb),0.22)] bg-[var(--nc-card)]/78 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent-deep)]">
             Controle patrimonial

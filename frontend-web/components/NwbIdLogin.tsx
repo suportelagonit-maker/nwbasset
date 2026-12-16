@@ -163,7 +163,7 @@ function NwbIdLoginContent({ config }: { config: NwbIdConfig }) {
           type="button"
           onClick={() => void entrar()}
           disabled={estado === 'indo'}
-          className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-semibold text-[var(--bg)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
         >
           <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <rect x="5" y="3" width="14" height="18" rx="2" />

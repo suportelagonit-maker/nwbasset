@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { renderAdminIcon } from '@/lib/admin-navigation';
 import { AJUDA_SECOES, listarTopicos, type AjudaTopico } from '@/lib/ajuda-conteudo';
+import LogoNwbAsset from '@/components/LogoNwbAsset';
 
 const INICIO_HREF = '/dashboard/patrimonio';
 
@@ -133,7 +134,7 @@ function Topico({
           <ol className="mt-4 space-y-3">
             {topico.passos.map((passo, indice) => (
               <li key={`${topico.id}-${indice}`} className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-[12px] font-bold text-white">{indice + 1}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-[12px] font-bold text-[var(--bg)]">{indice + 1}</span>
                 <div className="min-w-0 pt-0.5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-deep)]">
                     <Destaque texto={passo.onde} termo={termo} />
@@ -252,7 +253,7 @@ export default function CentralAjuda() {
       <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--bg-panel)] backdrop-blur">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-3 px-4 py-3 md:px-6">
           <Link href={INICIO_HREF} prefetch={false} className="flex shrink-0 items-center gap-3">
-            <Image src="/logoasset.png" alt="NWB Asset" width={150} height={40} priority className="h-auto w-[110px] object-contain md:w-[140px]" />
+            <LogoNwbAsset altura={32} />
             <span className="hidden h-6 w-px bg-[var(--line)] sm:block" aria-hidden="true" />
             <span className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)] sm:block">Central de ajuda</span>
           </Link>

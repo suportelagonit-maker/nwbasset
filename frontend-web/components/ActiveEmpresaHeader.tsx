@@ -37,7 +37,7 @@ export default function ActiveEmpresaHeader({
       }),
     [empresaId, empresaLogoUrl, empresaNome],
   );
-  const currentLogoSrc = useResolvedLogoSrc(logoCandidates, '/logoasset.png');
+  const currentLogoSrc = useResolvedLogoSrc(logoCandidates, '/nwb-asset.svg?v=2');
 
   if (!empresaNome) {
     return null;

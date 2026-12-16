@@ -293,7 +293,7 @@ function MetricToggle({ value, onChange }: { value: Metric; onChange: (next: Met
           aria-pressed={value === option}
           className={[
             'rounded-full px-3 py-1 transition',
-            value === option ? 'bg-[var(--ink)] text-white' : 'text-[var(--muted)] hover:text-[var(--ink)]',
+            value === option ? 'bg-[var(--ink)] text-[var(--bg)]' : 'text-[var(--muted)] hover:text-[var(--ink)]',
           ].join(' ')}
         >
           {option === 'quantidade' ? 'Qtd.' : 'Valor'}
