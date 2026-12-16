@@ -319,6 +319,22 @@ class ProntidaoUsoTest extends TestCase
         $this->getJson('/api/v1/bens/por-etiqueta?codigo=0001')->assertOk()->assertJsonPath('data.descricao', 'Bem A');
     }
 
+    public function test_empresa_nova_deprecia_pela_regra_padrao_mesmo_com_acento(): void
+    {
+        $this->entrar(RoleEnum::GESTOR_PATRIMONIAL);
+        $this->metodo();
+        $this->getJson('/api/v1/tipos-bens-patrimoniais')->assertOk();
+        $this->getJson('/api/v1/regras-depreciacao?per_page=500')->assertOk();
+        $resolver = app(\App\Domain\Depreciation\Services\RegraDepreciacaoEfetivaResolverService::class);
+
+        foreach (['Informática' => 5, 'Informatica' => 5, 'Mobiliário' => 10, 'Veículos' => 5] as $categoria => $anos) {
+            $this->a['bem']->update(['categoria' => $categoria]);
+            $regra = $resolver->resolverRegraEfetivaParaBem($this->a['bem']->fresh());
+            $this->assertSame('regra_padrao', $regra['origem_da_regra'], $categoria);
+            $this->assertSame($anos, (int) $regra['vida_util_anos'], $categoria);
+        }
+    }
+
     public function test_doacao_recebida_soma_no_patrimonio_sem_ser_gasto(): void
     {
         $this->entrar(RoleEnum::GESTOR_PATRIMONIAL);

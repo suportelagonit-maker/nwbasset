@@ -77,6 +77,15 @@ class TiposBensPadraoService
             ->all();
     }
 
+    /**
+     * Comparacao no banco sem diferenciar acento nem maiuscula: a regra
+     * "Informatica" vale para o bem "Informática". Use com normalizar().
+     */
+    public static function semAcento(string $coluna): string
+    {
+        return "translate(LOWER(TRIM({$coluna})), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') = ?";
+    }
+
     public static function normalizar(string $valor): string
     {
         return Str::lower(Str::ascii(trim($valor)));

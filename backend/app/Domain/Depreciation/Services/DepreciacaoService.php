@@ -332,7 +332,7 @@ class DepreciacaoService
         $query = RegraDepreciacaoTipoBem::query()
             ->with('metodoDepreciacao')
             ->where('empresa_id', $empresaId)
-            ->whereRaw('LOWER(tipo_bem) = ?', [mb_strtolower($tipoBemNormalizado)]);
+            ->whereRaw(TiposBensPadraoService::semAcento('tipo_bem'), [TiposBensPadraoService::normalizar($tipoBemNormalizado)]);
 
         if (Schema::hasColumn('regras_depreciacao_tipos_bens', 'base_regra')) {
             $query->where('base_regra', 'fiscal');

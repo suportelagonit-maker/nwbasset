@@ -136,7 +136,7 @@ class RegraDepreciacaoEfetivaResolverService
         if (Schema::hasTable('tipos_bens_patrimoniais') && $tipoBemNome !== '') {
             $tipoBemId = TipoBemPatrimonial::query()
                 ->where('empresa_id', $bem->empresa_id)
-                ->whereRaw('LOWER(nome) = ?', [mb_strtolower($tipoBemNome)])
+                ->whereRaw(TiposBensPadraoService::semAcento('nome'), [TiposBensPadraoService::normalizar($tipoBemNome)])
                 ->value('id');
         }
 
@@ -154,7 +154,7 @@ class RegraDepreciacaoEfetivaResolverService
             }
 
             if ($tipoBemNome !== '') {
-                $inner->orWhereRaw('LOWER(tipo_bem) = ?', [mb_strtolower($tipoBemNome)]);
+                $inner->orWhereRaw(TiposBensPadraoService::semAcento('tipo_bem'), [TiposBensPadraoService::normalizar($tipoBemNome)]);
             }
         });
 
@@ -259,7 +259,7 @@ class RegraDepreciacaoEfetivaResolverService
         $regraLegado = RegraDepreciacaoTipoBem::query()
             ->with('metodoDepreciacao')
             ->where('empresa_id', $bem->empresa_id)
-            ->whereRaw('LOWER(tipo_bem) = ?', [mb_strtolower($categoria)])
+            ->whereRaw(TiposBensPadraoService::semAcento('tipo_bem'), [TiposBensPadraoService::normalizar($categoria)])
             ->orderByDesc('id')
             ->first();
 

@@ -29,14 +29,14 @@ final class TabelaReceitaFederal
     {
         return [
             [
-                'tipo_bem' => 'Edificações',
+                'tipo_bem' => 'Edificacoes',
                 'vida_util_anos' => 25,
                 'taxa' => 4.0,
                 'depreciavel' => true,
                 'observacao' => 'Edificacoes e construcoes: 4% a.a. O TERRENO nao deprecia e deve ser cadastrado a parte.',
             ],
             [
-                'tipo_bem' => 'Imóveis',
+                'tipo_bem' => 'Imoveis',
                 'vida_util_anos' => 25,
                 'taxa' => 4.0,
                 'depreciavel' => true,
@@ -57,28 +57,28 @@ final class TabelaReceitaFederal
                 'observacao' => 'Maquinas, aparelhos e equipamentos em geral: 10% a.a.',
             ],
             [
-                'tipo_bem' => 'Mobiliário',
+                'tipo_bem' => 'Mobiliario',
                 'vida_util_anos' => 10,
                 'taxa' => 10.0,
                 'depreciavel' => true,
                 'observacao' => 'Moveis e utensilios: 10% a.a.',
             ],
             [
-                'tipo_bem' => 'Utensílios',
+                'tipo_bem' => 'Utensilios',
                 'vida_util_anos' => 10,
                 'taxa' => 10.0,
                 'depreciavel' => true,
                 'observacao' => 'Moveis e utensilios: 10% a.a.',
             ],
             [
-                'tipo_bem' => 'Informática',
+                'tipo_bem' => 'Informatica',
                 'vida_util_anos' => 5,
                 'taxa' => 20.0,
                 'depreciavel' => true,
                 'observacao' => 'Computadores e perifericos (NCM 8471): 20% a.a.',
             ],
             [
-                'tipo_bem' => 'Veículos',
+                'tipo_bem' => 'Veiculos',
                 'vida_util_anos' => 5,
                 'taxa' => 20.0,
                 'depreciavel' => true,
@@ -103,42 +103,42 @@ final class TabelaReceitaFederal
     {
         return [
             [
-                'tipo_bem' => 'Veículos',
+                'tipo_bem' => 'Veiculos',
                 'produto' => 'Caminhao',
                 'vida_util_anos' => 4,
                 'taxa' => 25.0,
                 'observacao' => 'Veiculos para transporte de mercadorias (NCM 8704): 25% a.a.',
             ],
             [
-                'tipo_bem' => 'Veículos',
+                'tipo_bem' => 'Veiculos',
                 'produto' => 'Onibus',
                 'vida_util_anos' => 4,
                 'taxa' => 25.0,
                 'observacao' => 'Veiculos para 10 pessoas ou mais (NCM 8702): 25% a.a.',
             ],
             [
-                'tipo_bem' => 'Veículos',
+                'tipo_bem' => 'Veiculos',
                 'produto' => 'Moto',
                 'vida_util_anos' => 4,
                 'taxa' => 25.0,
                 'observacao' => 'Motocicletas (NCM 8711): 25% a.a.',
             ],
             [
-                'tipo_bem' => 'Veículos',
+                'tipo_bem' => 'Veiculos',
                 'produto' => 'Trator',
                 'vida_util_anos' => 4,
                 'taxa' => 25.0,
                 'observacao' => 'Tratores (NCM 8701): 25% a.a.',
             ],
             [
-                'tipo_bem' => 'Veículos',
+                'tipo_bem' => 'Veiculos',
                 'produto' => 'Van',
                 'vida_util_anos' => 4,
                 'taxa' => 25.0,
                 'observacao' => 'Quando usada para carga ou transporte coletivo (NCM 8702/8704): 25% a.a. Para passeio, use a regra do tipo.',
             ],
             [
-                'tipo_bem' => 'Veículos',
+                'tipo_bem' => 'Veiculos',
                 'produto' => 'Carro',
                 'vida_util_anos' => 5,
                 'taxa' => 20.0,
@@ -159,7 +159,7 @@ final class TabelaReceitaFederal
                 'observacao' => 'Ferramentas: 20% a.a. (vida util de 5 anos).',
             ],
             [
-                'tipo_bem' => 'Utensílios',
+                'tipo_bem' => 'Utensilios',
                 'produto' => 'Ferramenta manual',
                 'vida_util_anos' => 5,
                 'taxa' => 20.0,
