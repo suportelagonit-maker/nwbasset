@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from 'react';
 
 import InstalarApp from '@/components/InstalarApp';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
-import { isAdminNavItemActive, navegacaoPermitida, renderAdminIcon } from '@/lib/admin-navigation';
+import { isAdminNavItemActive, navegacaoPermitida } from '@/lib/admin-navigation';
+import { iconeDaTela } from '@/lib/icones-menu';
 
 /**
  * Navegação do celular: os quatro destinos do dia a dia ao alcance do polegar
@@ -23,6 +24,7 @@ type Props = {
   empresaNome?: string | null;
 };
 
+const IconeMais = iconeDaTela('tipos-bens');
 const PRINCIPAIS = ['dashboard', 'bens', 'inventarios'];
 
 function IconeEtiqueta() {
@@ -69,6 +71,7 @@ export default function BarraInferior({ permissoes, podeVerComo, podeTrocarEmpre
       return null;
     }
     const ativo = estaEm(chave) && !aberto;
+    const Icone = iconeDaTela(chave);
     return (
       <Link
         key={chave}
@@ -77,7 +80,7 @@ export default function BarraInferior({ permissoes, podeVerComo, podeTrocarEmpre
         aria-current={ativo ? 'page' : undefined}
         className={`barra-inferior__item ${ativo ? 'barra-inferior__item--ativo' : ''}`}
       >
-        {renderAdminIcon(alvo.icon)}
+        <Icone />
         <span>{rotulo}</span>
       </Link>
     );
@@ -113,7 +116,9 @@ export default function BarraInferior({ permissoes, podeVerComo, podeTrocarEmpre
                 <section key={secao.key}>
                   <p className="px-1 text-[12px] font-semibold text-[var(--muted)]">{secao.label}</p>
                   <div className="mt-2 grid grid-cols-3 gap-2">
-                    {secao.items.map((alvo) => (
+                    {secao.items.map((alvo) => {
+                      const Icone = iconeDaTela(alvo.key);
+                      return (
                       <Link
                         key={alvo.key}
                         href={alvo.href}
@@ -121,10 +126,11 @@ export default function BarraInferior({ permissoes, podeVerComo, podeTrocarEmpre
                         onClick={() => setAberto(false)}
                         className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[18px] border border-[var(--line)] px-1.5 py-2.5 text-center text-[var(--ink)] [&>svg]:h-5 [&>svg]:w-5 [&>svg]:text-[var(--accent-deep)]"
                       >
-                        {renderAdminIcon(alvo.icon)}
+                        <Icone />
                         <span className="line-clamp-2 text-[12px] font-medium leading-[1.2]">{alvo.label}</span>
                       </Link>
-                    ))}
+                      );
+                    })}
                   </div>
                 </section>
               ))}
@@ -179,7 +185,7 @@ export default function BarraInferior({ permissoes, podeVerComo, podeTrocarEmpre
           aria-expanded={aberto}
           className={`barra-inferior__item ${aberto || emMais ? 'barra-inferior__item--ativo' : ''}`}
         >
-          {renderAdminIcon('grid')}
+          <IconeMais />
           <span>Mais</span>
         </button>
       </nav>

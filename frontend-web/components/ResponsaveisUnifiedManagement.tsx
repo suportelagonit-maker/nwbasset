@@ -92,7 +92,7 @@ export default function ResponsaveisUnifiedManagement({
       <section className="panel-surface rounded-[24px] border border-[var(--line)] p-4 md:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Subpáginas do módulo</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Escolha o que ver</p>
             <h2 className="mt-1 text-[1.25rem] font-semibold tracking-[-0.03em] text-[var(--ink)]">Responsáveis</h2>
           </div>
 

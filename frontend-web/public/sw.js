@@ -10,7 +10,7 @@
  *    sem rede, mostramos a pagina /offline.html (HTML puro, sem depender
  *    dos scripts do Next, que tambem nao carregariam).
  */
-const VERSAO = 'nwbasset-v5';
+const VERSAO = 'nwbasset-v6';
 const CACHE_ESTATICO = `${VERSAO}-estatico`;
 const PAGINA_OFFLINE = '/offline.html';
 /*

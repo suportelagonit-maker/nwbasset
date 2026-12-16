@@ -266,7 +266,7 @@ export default function DepreciacaoRegraModal({
                   }}
                   disabled={saving || !form.depreciavel}
                 />
-                Taxa automatica (100 / vida util)
+                Taxa automática (100 ÷ vida útil)
               </label>
             </div>
 
@@ -292,7 +292,7 @@ export default function DepreciacaoRegraModal({
         ) : null}
 
         <section className="mt-3 rounded-[16px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Preview da regra contábil</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Como a regra vai ficar</p>
           <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
             <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-card)] px-3 py-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Taxa anual</p>

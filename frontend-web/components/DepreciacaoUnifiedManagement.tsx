@@ -278,7 +278,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
     }
 
     if (!form.metodoDepreciacaoId) {
-      setError('Selecione o metodo de depreciacao.');
+      setError('Selecione o método de depreciação.');
       return;
     }
 
@@ -441,7 +441,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
 
       <DepreciacaoRegraModal
         open={modalOpen}
-        title={regraEditando ? 'Editar regra de depreciacao' : 'Nova regra de depreciacao'}
+        title={regraEditando ? 'Editar regra de depreciação' : 'Nova regra de depreciação'}
         methods={metodos}
         tiposBem={tiposBemDisponiveis}
         form={form}

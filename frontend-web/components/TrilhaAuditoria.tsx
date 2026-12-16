@@ -39,6 +39,28 @@ function formatar(iso: string) {
   return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+const REGISTROS: Record<string, string> = {
+  AuditoriaPatrimonial: 'Auditoria',
+  BaixaBem: 'Baixa',
+  BemPatrimonial: 'Bem',
+  ConciliacaoPatrimonial: 'Conciliação',
+  DepreciacaoBem: 'Depreciação',
+  DivergenciaInventario: 'Divergência',
+  EventoValorBem: 'Evento de valor',
+  HistoricoLocalizacaoBem: 'Histórico de localização',
+  Inventario: 'Inventário',
+  PlaquetaPatrimonial: 'Plaqueta',
+  ResponsabilidadeBem: 'Responsabilidade',
+  TransferenciaBem: 'Transferência',
+  depreciacao: 'Depreciação',
+};
+
+/** O servidor guarda o nome interno do registro ("App\\...\\BaixaBem"); a pessoa le "Baixa". */
+function nomeDoRegistro(entidade: string | null) {
+  const nome = entidade?.split('\\').pop() ?? null;
+  return nome ? (REGISTROS[nome] ?? nome.replace(/([a-z])([A-Z])/g, '$1 $2')) : null;
+}
+
 export default function TrilhaAuditoria() {
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -171,7 +193,7 @@ export default function TrilhaAuditoria() {
                   </p>
                   <p className="mt-0.5 text-[12px] leading-5 text-[var(--muted)]">
                     {linha.descricao
-                      ?? [linha.entidade, linha.entidade_id ? `#${linha.entidade_id}` : null].filter(Boolean).join(' ')}
+                      ?? [nomeDoRegistro(linha.entidade), linha.entidade_id ? `#${linha.entidade_id}` : null].filter(Boolean).join(' ')}
                   </p>
                   <p className="mt-0.5 text-[11px] text-[var(--muted)]">
                     {linha.usuario?.nome ?? 'Sistema'}

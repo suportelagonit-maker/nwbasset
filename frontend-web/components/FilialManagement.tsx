@@ -445,7 +445,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
                   {modalMode === 'create' ? 'Nova filial' : modalMode === 'edit' ? 'Editar filial' : 'Visualizar filial'}
                 </h3>
                 <p className="admin-modal-copy">
-                  A filial matriz representa a unidade principal da empresa. Novas filiais sao unidades adicionais.
+                  A filial matriz representa a unidade principal da empresa. Novas filiais são unidades adicionais.
                 </p>
               </div>
 
@@ -459,7 +459,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="admin-modal-kicker">Dados do cadastro</p>
-                  <p className="mt-1 text-[12px] text-[var(--muted)]">Estruture a matriz ou filial adicional com o mesmo visual do modulo patrimonial.</p>
+                  <p className="mt-1 text-[12px] text-[var(--muted)]">Informe o nome e o endereço da filial.</p>
                 </div>
                 <p className="text-[13px] font-semibold text-[var(--ink)]">{modalMode === 'create' ? 'Novo cadastro' : modalMode === 'edit' ? 'Edicao' : 'Consulta'}</p>
               </div>

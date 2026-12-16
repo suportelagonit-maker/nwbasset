@@ -45,7 +45,7 @@ export default function ExportacoesModuleManagement(_: { empresaId: number | nul
         <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Exportações</p>
         <h2 className="mt-1.5 text-[1.65rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Central de exportação patrimonial</h2>
         <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-          Download dos arquivos gerados pela API de exportações do NWB Asset, respeitando o contexto da empresa ativa.
+          Baixe as listas da empresa ativa em PDF, Excel ou CSV.
         </p>
       </div>
 
@@ -54,7 +54,6 @@ export default function ExportacoesModuleManagement(_: { empresaId: number | nul
           <article key={item.path} className="rounded-[24px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4.5">
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.format}</p>
             <h3 className="mt-1.5 text-[15px] font-semibold text-[var(--ink)]">{item.label}</h3>
-            <p className="mt-2 font-mono text-xs text-[var(--muted)]">{item.path}</p>
 
             <a
               href={item.path}

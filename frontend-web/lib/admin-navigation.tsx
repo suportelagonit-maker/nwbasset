@@ -265,19 +265,15 @@ export const PERMISSAO_DO_ITEM: Record<string, string> = {
  * continua sendo quem decide.
  */
 export function navegacaoPermitida(permissoes: string[] | null): AdminNavSection[] {
-  if (permissoes === null || permissoes.includes('*')) {
-    return adminNavigation;
-  }
+  const livre = permissoes === null || permissoes.includes('*');
+  const itens = adminNavigation.flatMap((secao) => secao.items).filter((item) => {
+    const modulo = PERMISSAO_DO_ITEM[item.key];
+    return livre || !modulo || permissoes.includes(`${modulo}.visualizar`);
+  });
 
-  return adminNavigation
-    .map((secao) => ({
-      ...secao,
-      items: secao.items.filter((item) => {
-        const modulo = PERMISSAO_DO_ITEM[item.key];
-        return !modulo || permissoes.includes(`${modulo}.visualizar`);
-      }),
-    }))
-    .filter((secao) => secao.items.length > 0);
+  return adminNavGroups
+    .map((grupo) => ({ key: grupo.key, label: grupo.label, items: resolveAdminNavGroupItems(grupo, itens) }))
+    .filter((grupo) => grupo.items.length > 0);
 }
 
 export const adminModules = adminNavigation
@@ -501,6 +497,7 @@ export function renderAdminIcon(icon: string): ReactNode {
 
 
 export type AdminNavGroupKey =
+  | 'inicio'
   | 'corporativo'
   | 'ativos'
   | 'inventario'
@@ -517,11 +514,11 @@ export type AdminNavGroup = {
 };
 
 /**
- * Agrupamento dos itens de navegação. É a mesma estrutura usada pela sidebar
- * (desktop) e pela barra inferior (mobile), para que os dois menus nunca
- * divirjam.
+ * Agrupamento dos itens de navegação: o mesmo no menu do computador, em
+ * "Mais" no celular e na busca, para que nunca divirjam.
  */
 export const adminNavGroups: AdminNavGroup[] = [
+  { key: 'inicio', label: 'Início', icon: 'home', itemKeys: ['dashboard'] },
   {
     key: 'corporativo',
     label: 'Corporativo',

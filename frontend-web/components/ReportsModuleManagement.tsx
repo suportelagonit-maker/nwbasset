@@ -1132,7 +1132,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
               Painel analítico do patrimônio
             </h2>
             <p className="mt-2 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              Indicadores, gráficos e alertas calculados sobre os relatórios da API, com exportação em PDF, Excel e CSV para apoiar a tomada de decisão.
+              Indicadores, gráficos e alertas do patrimônio da empresa ativa. Baixe em PDF, Excel ou CSV.
             </p>
             <p className="mt-1 text-[11px] text-[var(--muted)]">
               {updatedAt ? `Atualizado às ${updatedAt.toLocaleTimeString('pt-BR')}` : 'Carregando dados...'}

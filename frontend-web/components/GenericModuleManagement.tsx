@@ -657,7 +657,7 @@ const ASSET_DETAILS_FIELDS: Array<{ field: string; label: string }> = [
   { field: "sistema_operacional", label: "Sistema operacional" },
   { field: "tamanho_tela", label: "Tamanho da tela" },
   { field: "placa_veiculo", label: "Placa do veiculo" },
-  { field: "ano_fabricacao", label: "Ano de fabricacao" },
+  { field: "ano_fabricacao", label: "Ano de fabricação" },
   { field: "combustivel", label: "Combustivel" },
   { field: "material", label: "Material" },
   { field: "dimensoes", label: "Dimensoes" },
@@ -718,6 +718,20 @@ function hydrateAssetDetailsFromDescription(
   }
   return nextForm;
 }
+/** O que a pessoa faz em cada tela, em uma frase. */
+const DESCRICAO_DA_TELA: Record<string, string> = {
+  bens: "Todos os bens da empresa ativa. Clique no olho para ver a ficha e no lápis para corrigir.",
+  "tipos-bens": "Os grandes grupos de bens. Cada um tem a sua regra de depreciação.",
+  "tipos-produtos": "Os nomes usados no cadastro dos bens, como Notebook ou Cadeira.",
+  inventarios: "Abra um inventário e conte os bens pelo celular, lendo as etiquetas.",
+  divergencias: "O que a contagem encontrou de diferente do cadastro, e o que foi feito.",
+  conciliacoes: "O resultado de cada inventário: quantos bens eram esperados e quantos foram encontrados.",
+  auditorias: "Registro de quem conferiu cada inventário.",
+  "transferencias-bens": "Mudanças de sala, departamento ou responsável.",
+  "baixas-bens": "Bens que saíram do patrimônio, com a data e o motivo.",
+  "historico-localizacao-bens": "Por onde cada bem passou. As transferências entram aqui sozinhas.",
+};
+
 export default function GenericModuleManagement({
   empresaId,
   slug,
@@ -2244,8 +2258,7 @@ export default function GenericModuleManagement({
             {!isCompactHeader ? (
               <p className="mt-2.5 hidden max-w-3xl text-[13px] md:block leading-6 text-[var(--muted)]">
                 
-                Tela operacional vinculada à tabela real do sistema,
-                respeitando a empresa ativa e a estrutura multiempresa.
+                {DESCRICAO_DA_TELA[config.key] ?? "Cadastros da empresa ativa."}
               </p>
             ) : null}
           </div>

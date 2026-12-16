@@ -13,10 +13,10 @@ export default async function EmpresasPage() {
   }
 
   const authMe = await getAuthMeData(session.dashboardScope === 'empresa' ? session.empresaId : null);
+  // Super admin cadastra empresas estando em qualquer uma delas.
   const isMasterContext =
-    session.dashboardScope === 'geral'
-      ? Boolean(authMe?.is_super_admin)
-      : isMasterCompanyName(authMe?.empresa_atual?.nome_fantasia);
+    Boolean(authMe?.is_super_admin) ||
+    (session.dashboardScope !== 'geral' && isMasterCompanyName(authMe?.empresa_atual?.nome_fantasia));
 
   if (!isMasterContext) {
     redirect('/dashboard/modulos/filiais');
