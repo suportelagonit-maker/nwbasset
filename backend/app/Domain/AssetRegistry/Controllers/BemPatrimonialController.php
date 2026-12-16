@@ -118,6 +118,7 @@ class BemPatrimonialController extends Controller
             'departamento' => $bem->departamento?->nome,
             'filial' => $bem->filial?->nome,
             'responsavel' => $bem->responsavel?->nome,
+            'forma_aquisicao' => $bem->forma_aquisicao,
             'imagem_url' => $bem->imagens->first()?->url,
         ]]);
     }

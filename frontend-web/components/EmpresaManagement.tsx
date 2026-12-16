@@ -411,7 +411,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
     const cnpjDigits = empresaForm.cnpj.replace(/\D/g, '');
 
     if (cnpjDigits.length !== 14) {
-      setError('Informe um CNPJ valido para consultar.');
+      setError('Informe um CNPJ válido para consultar.');
       return;
     }
 
@@ -590,15 +590,15 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Empresas cadastradas</p>
-            <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Base empresarial do NWB Asset</h2>
+            <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Empresas da instituição</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              Cadastro manual com popup em etapas e consulta sob demanda. Ao criar a empresa, o sistema já gera automaticamente a filial matriz. A integração automática com o NWB System pode ser conectada a esta mesma tela depois.
+              Cada empresa tem os próprios bens, etiquetas e relatórios. Ao criar uma empresa, a filial matriz é criada junto.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <BotaoPermitido exige="empresas.criar" type="button" onClick={openCreateModal} className="inline-flex h-11 items-center justify-center rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:opacity-90">
-              Cadastro Empresa
+              Nova empresa
             </BotaoPermitido>
             <button
               type="button"
@@ -606,7 +606,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
               disabled={isLoadingEmpresas}
               className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-5 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {isLoadingEmpresas ? 'Consultando...' : 'Consultar empresas'}
+              {isLoadingEmpresas ? 'Consultando...' : 'Atualizar'}
             </button>
           </div>
         </div>

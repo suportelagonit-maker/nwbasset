@@ -529,7 +529,7 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
       {sections.indicadores ? (
         <section className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6" id="bens" aria-busy={loading}>
           <Kpi label="Bens patrimoniais" value={formatNumber(resumo.total_bens)} hint={`${formatNumber(resumo.total_locais ?? 0)} local(is)`} tone="accent" href="/dashboard/modulos/bens" loading={loading} />
-          <Kpi label="Valor patrimonial" value={formatCurrency(resumo.valor_total_patrimonio)} hint="Soma das aquisições" tone="mint" loading={loading} />
+          <Kpi label="Valor patrimonial" value={formatCurrency(resumo.valor_total_patrimonio)} hint={resumo.valor_doado ? `${formatCurrency(resumo.valor_doado)} doados` : 'Soma das aquisições'} tone="mint" loading={loading} />
           <Kpi
             label="Bens depreciados"
             value={formatNumber(resumo.bens_depreciados)}

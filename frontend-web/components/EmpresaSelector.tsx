@@ -74,7 +74,7 @@ export default function EmpresaSelector() {
       const empresasBody = (await empresasResponse.json().catch(() => null)) as EmpresasPayload | null;
 
       if (meResponse.status === 401 || empresasResponse.status === 401) {
-        router.push('/api/auth/logout');
+        window.location.assign('/api/auth/logout');
         return;
       }
 
@@ -137,7 +137,7 @@ export default function EmpresaSelector() {
     }
 
     if (response.status === 401) {
-      router.push('/api/auth/logout');
+      window.location.assign('/api/auth/logout');
       return;
     }
 

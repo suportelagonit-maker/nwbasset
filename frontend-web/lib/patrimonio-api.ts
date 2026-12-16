@@ -15,6 +15,9 @@ export type DashboardQueryFilters = {
 export type PatrimonioResumo = {
   total_bens: number;
   valor_total_patrimonio: number;
+  /** Parte do total que veio de doação: é patrimônio, mas não foi gasto. */
+  valor_doado?: number;
+  bens_doados?: number;
   bens_depreciados: number;
   bens_sem_plaqueta: number;
   /** Bens apurados ate o mes anterior (ou sem mes a apurar / no fim da vida util). */

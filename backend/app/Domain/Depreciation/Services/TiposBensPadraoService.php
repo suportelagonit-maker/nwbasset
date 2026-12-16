@@ -54,6 +54,16 @@ class TiposBensPadraoService
         });
     }
 
+    /** "Informatica" e "Informática" sao o mesmo tipo: nao cria duplicado. */
+    public function localizarOuCriar(int $empresaId, string $nome): TipoBemPatrimonial
+    {
+        return TipoBemPatrimonial::query()
+            ->where('empresa_id', $empresaId)
+            ->get()
+            ->first(fn (TipoBemPatrimonial $tipo): bool => self::normalizar($tipo->nome) === self::normalizar($nome))
+            ?? TipoBemPatrimonial::query()->create(['empresa_id' => $empresaId, 'nome' => $nome]);
+    }
+
     /** @return array<int, string> */
     public function nomes(int $empresaId): array
     {

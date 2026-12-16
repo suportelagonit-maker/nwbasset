@@ -81,7 +81,21 @@ function situacaoDivergencia(row: { situacao?: string; tratativa?: string | null
   return row.situacao === 'TRATADA' ? `Tratada: ${row.tratativa ?? ''}` : 'Pendente';
 }
 
+type OrigemRow = {
+  id: number;
+  numero_tombo: string | null;
+  descricao: string | null;
+  local: string | null;
+  forma_aquisicao: string;
+  doador: string | null;
+  data_aquisicao: string | null;
+  valor: number;
+};
+
+const ORIGEM_LABEL: Record<string, string> = { COMPRA: 'Compra', DOACAO_RECEBIDA: 'Doação recebida' };
+
 type ReportData = {
+  origem: OrigemRow[];
   local: BensPorLocalRow[];
   responsavel: BensPorResponsavelRow[];
   depreciacao: DepreciacaoRow[];
@@ -107,7 +121,7 @@ type Column<T> = {
   sortValue?: (row: T) => number | string;
 };
 
-const EMPTY_DATA: ReportData = { local: [], responsavel: [], depreciacao: [], inventario: [], divergencias: [] };
+const EMPTY_DATA: ReportData = { origem: [], local: [], responsavel: [], depreciacao: [], inventario: [], divergencias: [] };
 
 const PALETTE = ['#374151', '#8b5e34', '#4ade80', '#2563eb', '#9ca3af', '#111827', '#e11d48', '#d1d5db'];
 const DIVERGENCIA_PALETTE = ['#e11d48', '#8b5e34', '#2563eb', '#374151'];
@@ -134,6 +148,7 @@ const INVENTARIO_SERIES_LABEL: Record<string, string> = {
 const TABS: Array<{ key: ReportKey; label: string }> = [
   { key: 'local', label: 'Bens por local' },
   { key: 'responsavel', label: 'Bens por responsável' },
+  { key: 'origem', label: 'Compras e doações' },
   { key: 'depreciacao', label: 'Depreciação' },
   { key: 'inventario', label: 'Inventário' },
   { key: 'divergencias', label: 'Divergências' },
@@ -466,6 +481,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
     const requests: Array<[ReportKey, string]> = [
       ['local', withQuery('/api/admin/relatorios/bens-por-local', scoped)],
       ['responsavel', withQuery('/api/admin/relatorios/bens-por-responsavel', scoped)],
+      ['origem', withQuery('/api/admin/relatorios/origem', scoped)],
       ['depreciacao', '/api/admin/relatorios/depreciacao'],
       ['inventario', '/api/admin/relatorios/inventario'],
       ['divergencias', withQuery('/api/admin/relatorios/divergencias', { inventario_id: inventarioId || undefined })],
@@ -542,6 +558,8 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
   const kpis = useMemo(() => {
     const totalBens = sum(data.local, (row) => row.total_bens);
     const valorAquisicao = sum(data.local, (row) => row.valor_total);
+    const doados = data.origem.filter((row) => row.forma_aquisicao === 'DOACAO_RECEBIDA');
+    const valorDoado = sum(doados, (row) => row.valor);
     const bensSemLocal = sum(data.local.filter((row) => row.local_id === null), (row) => row.total_bens);
     const bensSemResponsavel = sum(data.responsavel.filter((row) => row.responsavel_id === null), (row) => row.total_bens);
     const depreciacaoAcumulada = sum(data.depreciacao, (row) => row.valor_depreciado_acumulado);
@@ -555,6 +573,8 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
     return {
       totalBens,
       valorAquisicao,
+      valorDoado,
+      bensDoados: doados.length,
       bensSemLocal,
       bensSemResponsavel,
       depreciacaoAcumulada,
@@ -767,6 +787,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       { label: 'CSV', href: withQuery('/api/exportacoes/bens-por-local/csv', exportParams) },
     ],
     responsavel: [{ label: 'PDF', href: withQuery('/api/exportacoes/bens-por-responsavel/pdf', exportParams) }],
+    origem: [],
     depreciacao: [{ label: 'PDF', href: '/api/exportacoes/depreciacao/pdf' }],
     inventario: [{ label: 'PDF', href: '/api/exportacoes/inventario/pdf' }],
     divergencias: [{ label: 'PDF', href: withQuery('/api/exportacoes/divergencias/pdf', { inventario_id: inventarioId || undefined }) }],
@@ -788,6 +809,13 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
           `bens-por-responsavel-${stamp}.csv`,
           ['Responsável', 'Matrícula', 'Qtd. bens', 'Valor total', '% do valor'],
           data.responsavel.map((row) => [row.responsavel ?? 'Sem responsável', row.matricula ?? '', row.total_bens, row.valor_total.toFixed(2), percent(row.valor_total, kpis.valorAquisicao)]),
+        );
+        break;
+      case 'origem':
+        downloadCsv(
+          `compras-e-doacoes-${stamp}.csv`,
+          ['Tombo', 'Bem', 'Local', 'Origem', 'Quem doou', 'Data', 'Valor'],
+          data.origem.map((row) => [row.numero_tombo ?? '', row.descricao ?? '', row.local ?? '', ORIGEM_LABEL[row.forma_aquisicao] ?? row.forma_aquisicao, row.doador ?? '', row.data_aquisicao ?? '', row.valor.toFixed(2)]),
         );
         break;
       case 'depreciacao':
@@ -833,6 +861,8 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
 
   /* ------------------------------- Render ------------------------------ */
 
+  // Compra é gasto; doação soma no patrimônio sem ter saído do caixa.
+  const origemResumo = `${formatCurrency(kpis.valorAquisicao - kpis.valorDoado)} comprado · ${formatCurrency(kpis.valorDoado)} doado`;
   const filialNome = filiais.find((filial) => String(filial.id) === filialId)?.nome;
   const inventarioNome = inventarios.find((inventario) => String(inventario.id) === inventarioId)?.nome;
 
@@ -919,6 +949,12 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
           emptyText: 'Nenhum inventário cadastrado.',
         },
         {
+          title: 'Compras e doações recebidas',
+          head: ['Tombo', 'Bem', 'Origem', 'Quem doou', 'Data', 'Valor'],
+          body: data.origem.map((row) => [row.numero_tombo ?? '-', row.descricao ?? '', ORIGEM_LABEL[row.forma_aquisicao] ?? row.forma_aquisicao, row.doador ?? '', formatDate(row.data_aquisicao), formatCurrency(row.valor)]),
+          emptyText: 'Nenhum bem no recorte selecionado.',
+        },
+        {
           title: 'Divergências',
           head: ['Inventário', 'Tombo', 'Bem', 'Tipo', 'Descrição', 'Situação'],
           body: data.divergencias.map((row) => [
@@ -943,7 +979,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
         geradoEm: new Date(),
         kpis: [
           { label: 'Bens patrimoniais', value: formatNumber(kpis.totalBens), hint: `${formatNumber(data.local.length)} local(is)` },
-          { label: 'Valor de aquisição', value: formatCurrency(kpis.valorAquisicao), hint: 'Soma dos bens do recorte' },
+          { label: 'Valor do patrimônio', value: formatCurrency(kpis.valorAquisicao), hint: origemResumo },
           { label: 'Valor contábil líquido', value: formatCurrency(kpis.valorContabil), hint: `${formatPercent(kpis.percentualDepreciado)} depreciado` },
           { label: 'Depreciação acumulada', value: formatCurrency(kpis.depreciacaoAcumulada), hint: `${formatNumber(data.depreciacao.filter((row) => row.data_calculo).length)} cálculo(s)` },
           {
@@ -1028,6 +1064,34 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       render: (row) => <span className={row.divergencias ? 'font-semibold text-[var(--rose)]' : ''}>{formatNumber(row.divergencias)}</span>,
       sortValue: (row) => row.divergencias,
     },
+  ];
+
+  const origemColumns: Array<Column<OrigemRow & { key: number }>> = [
+    {
+      key: 'bem',
+      label: 'Bem',
+      render: (row) => (
+        <span>
+          <span className="font-semibold">{row.descricao ?? 'Sem descrição'}</span>
+          <span className="block text-[12px] text-[var(--muted)]">Tombo {row.numero_tombo ?? '—'}</span>
+        </span>
+      ),
+      sortValue: (row) => row.descricao ?? '',
+    },
+    { key: 'local', label: 'Local', render: (row) => row.local ?? 'Sem local', sortValue: (row) => row.local ?? '' },
+    {
+      key: 'origem',
+      label: 'Origem',
+      render: (row) => (
+        <span>
+          {ORIGEM_LABEL[row.forma_aquisicao] ?? row.forma_aquisicao}
+          {row.doador ? <span className="block text-[12px] text-[var(--muted)]">{row.doador}</span> : null}
+        </span>
+      ),
+      sortValue: (row) => row.forma_aquisicao,
+    },
+    { key: 'data', label: 'Data', render: (row) => formatDate(row.data_aquisicao), sortValue: (row) => row.data_aquisicao ?? '' },
+    { key: 'valor', label: 'Valor', align: 'right', render: (row) => formatCurrency(row.valor), sortValue: (row) => row.valor },
   ];
 
   const divergenciaColumns: Array<Column<DivergenciaRow & { key: number }>> = [
@@ -1145,7 +1209,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       {/* KPIs */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6" aria-busy={loading}>
         <KpiTile label="Bens patrimoniais" value={formatNumber(kpis.totalBens)} hint={`${formatNumber(data.local.length)} local(is)`} tone="accent" />
-        <KpiTile label="Valor de aquisição" value={formatCurrency(kpis.valorAquisicao)} hint="Soma dos bens do recorte" tone="mint" />
+        <KpiTile label="Valor do patrimônio" value={formatCurrency(kpis.valorAquisicao)} hint={origemResumo} tone="mint" />
         <KpiTile label="Valor contábil líquido" value={formatCurrency(kpis.valorContabil)} hint={`${formatPercent(kpis.percentualDepreciado)} depreciado`} tone="blue" />
         <KpiTile label="Depreciação acumulada" value={formatCurrency(kpis.depreciacaoAcumulada)} hint={`${formatNumber(data.depreciacao.filter((row) => row.data_calculo).length)} cálculo(s)`} />
         <KpiTile
@@ -1357,6 +1421,9 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
         ) : null}
         {tab === 'responsavel' ? (
           <SortableTable rows={data.responsavel.map((row) => ({ ...row, key: String(row.responsavel_id ?? 'null') }))} columns={responsavelColumns} emptyText="Nenhum bem no recorte selecionado." />
+        ) : null}
+        {tab === 'origem' ? (
+          <SortableTable rows={data.origem.map((row) => ({ ...row, key: row.id }))} columns={origemColumns} emptyText="Nenhum bem no recorte selecionado." />
         ) : null}
         {tab === 'depreciacao' ? (
           <SortableTable rows={data.depreciacao.map((row) => ({ ...row, key: row.bem_patrimonial_id }))} columns={depreciacaoColumns} emptyText="Nenhum cálculo de depreciação registrado." />

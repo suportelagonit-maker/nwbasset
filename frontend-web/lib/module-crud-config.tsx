@@ -298,8 +298,8 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       {
         key: 'valores',
         label: 'Valores e status',
-        description: 'Informe aquisição, vida útil e situação atual do ativo.',
-        fields: ['data_aquisicao', 'data_inicio_uso', 'valor_aquisicao', 'valor_residual', 'vida_util_anos', 'status_bem', 'estado_conservacao', 'conta_contabil', 'centro_custo'],
+        description: 'Diga se o bem foi comprado ou recebido em doação, quando e quanto vale.',
+        fields: ['forma_aquisicao', 'doador', 'data_aquisicao', 'valor_aquisicao', 'data_inicio_uso', 'valor_residual', 'vida_util_anos', 'status_bem', 'estado_conservacao', 'conta_contabil', 'centro_custo'],
         compactSummary: true,
         formGridClassName: 'sm:grid-cols-2 xl:grid-cols-3',
       },
@@ -606,8 +606,28 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
           return categoria.includes('inform') || categoria.includes('equip') || categoria.includes('utens');
         },
       },
-      { name: 'data_aquisicao', label: 'Data de aquisição', type: 'date' },
-      { name: 'valor_aquisicao', label: 'Valor de aquisição', type: 'number' },
+      {
+        name: 'forma_aquisicao',
+        label: 'Como o bem chegou',
+        type: 'select',
+        defaultValue: 'COMPRA',
+        options: [{ value: 'COMPRA', label: 'Compra' }, { value: 'DOACAO_RECEBIDA', label: 'Doação recebida' }],
+        helpText: 'A doação soma no patrimônio, mas não conta como gasto.',
+      },
+      {
+        name: 'doador',
+        label: 'Quem doou',
+        type: 'text',
+        placeholder: 'Nome da pessoa ou empresa',
+        visibleWhen: (form) => form.forma_aquisicao === 'DOACAO_RECEBIDA',
+      },
+      { name: 'data_aquisicao', label: 'Data de aquisição', type: 'date', helpText: 'Compra: data da nota fiscal. Doação: dia em que recebeu.' },
+      {
+        name: 'valor_aquisicao',
+        label: 'Valor de aquisição',
+        type: 'number',
+        helpText: 'Compra: preço de uma unidade. Doação: quanto custaria comprar um igual, no mesmo estado.',
+      },
       { name: 'valor_residual', label: 'Valor residual (automático)', type: 'number', readOnly: true },
       {
         name: 'data_inicio_uso',
@@ -664,7 +684,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         label: 'Valores do ativo',
         render: (item) =>
           primaryCell(
-            formatCurrency(item.valor_aquisicao),
+            `${formatCurrency(item.valor_aquisicao)}${item.forma_aquisicao === 'DOACAO_RECEBIDA' ? ' (doação)' : ''}`,
             `Residual ${formatCurrency(item.valor_residual)}${item.vida_util_anos ? ` | Vida útil ${item.vida_util_anos} anos` : ''}`,
           ),
       },

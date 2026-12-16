@@ -72,6 +72,31 @@ class RelatorioPatrimonialService
         ]);
     }
 
+    /** Um bem por linha, com a origem: o que foi comprado e o que veio de doacao. */
+    public function relatorioOrigem(?int $empresaId = null, ?int $filialId = null): Collection
+    {
+        $empresaId ??= $this->empresaContextService->getEmpresaAtual();
+
+        return BemPatrimonial::query()
+            ->with('local:id,nome')
+            ->whereRaw("COALESCE(status_bem, '') <> 'baixado'")
+            ->when($empresaId !== null, fn ($q) => $q->where('empresa_id', $empresaId))
+            ->when($filialId !== null, fn ($q) => $q->where('filial_id', $filialId))
+            ->orderBy('numero_tombo')
+            ->get()
+            ->map(fn (BemPatrimonial $bem) => [
+                'id' => $bem->id,
+                'numero_tombo' => $bem->numero_tombo,
+                'descricao' => $bem->descricao,
+                'local' => $bem->local?->nome,
+                'forma_aquisicao' => $bem->forma_aquisicao,
+                'doador' => $bem->doador,
+                'data_aquisicao' => $bem->data_aquisicao?->toDateString(),
+                'valor' => round((float) $bem->valor_aquisicao, 2),
+            ])
+            ->toBase();
+    }
+
     public function relatorioDepreciacao(?int $empresaId = null): Collection
     {
         $empresaId ??= $this->empresaContextService->getEmpresaAtual();

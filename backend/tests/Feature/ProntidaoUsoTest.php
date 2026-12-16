@@ -319,6 +319,27 @@ class ProntidaoUsoTest extends TestCase
         $this->getJson('/api/v1/bens/por-etiqueta?codigo=0001')->assertOk()->assertJsonPath('data.descricao', 'Bem A');
     }
 
+    public function test_doacao_recebida_soma_no_patrimonio_sem_ser_gasto(): void
+    {
+        $this->entrar(RoleEnum::GESTOR_PATRIMONIAL);
+        $this->getJson('/api/v1/tipos-bens-patrimoniais')->assertOk();
+        $dados = $this->a['bem']->only(['filial_id', 'unidade_administrativa_id', 'departamento_id', 'local_id', 'responsavel_id']);
+        $categoria = DB::table('tipos_bens_patrimoniais')->where('empresa_id', $this->a['empresa']->id)->where('nome', 'like', 'Inform%')->value('nome');
+        $base = [...$dados, 'categoria' => $categoria, 'descricao' => 'Projetor', 'data_aquisicao' => '2026-12-01', 'valor_aquisicao' => 2500];
+
+        $this->postJson('/api/v1/bens', [...$base, 'numero_tombo' => '9001', 'forma_aquisicao' => 'DOACAO_RECEBIDA', 'doador' => 'Empresa Parceira'])
+            ->assertSuccessful()->assertJsonPath('data.forma_aquisicao', 'DOACAO_RECEBIDA')->assertJsonPath('data.doador', 'Empresa Parceira');
+        $this->postJson('/api/v1/bens', [...$base, 'numero_tombo' => '9002'])->assertSuccessful()->assertJsonPath('data.forma_aquisicao', 'COMPRA');
+        $this->postJson('/api/v1/bens', [...$base, 'numero_tombo' => '9003', 'forma_aquisicao' => 'OUTRA'])->assertStatus(422);
+
+        \Illuminate\Support\Facades\Cache::flush();
+        $resumo = $this->getJson('/api/v1/dashboard/patrimonio/resumo')->assertOk();
+        $this->assertEquals(6000, $resumo->json('valor_total_patrimonio'));
+        $this->assertEquals(2500, $resumo->json('valor_doado'));
+        $this->assertSame(1, $resumo->json('bens_doados'));
+        $this->assertSame(1, collect($this->getJson('/api/v1/relatorios/origem')->assertOk()->json())->where('forma_aquisicao', 'DOACAO_RECEBIDA')->count());
+    }
+
     public function test_so_super_admin_usa_o_ver_como(): void
     {
         $this->entrar(RoleEnum::ADMIN_EMPRESA);

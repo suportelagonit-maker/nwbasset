@@ -18,7 +18,7 @@ class UpdateBemPatrimonialDocumentoRequest extends FormRequest
             'tipo_documento' => [
                 'required',
                 'string',
-                Rule::in(['NF_E', 'DANFE', 'XML', 'ORCAMENTO', 'GARANTIA']),
+                Rule::in(['NF_E', 'DANFE', 'XML', 'ORCAMENTO', 'GARANTIA', 'TERMO_DOACAO']),
             ],
         ];
     }

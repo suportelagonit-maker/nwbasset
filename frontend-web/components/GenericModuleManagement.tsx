@@ -133,6 +133,7 @@ const documentTypeOptions = [
   { value: "XML", label: "XML" },
   { value: "ORCAMENTO", label: "Orçamento" },
   { value: "GARANTIA", label: "Garantia" },
+  { value: "TERMO_DOACAO", label: "Termo de doação" },
 ] as const;
 function EyeIcon() {
   return (
@@ -2892,11 +2893,11 @@ export default function GenericModuleManagement({
                             <div>
                               
                               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-                                Nota Fiscal
+                                Nota fiscal ou termo de doação
                               </p>
                               <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                                 
-                                PDF ou XML vinculados ao bem.
+                                PDF, XML ou foto do documento.
                               </p>
                             </div>
                             <div className="relative">
@@ -2904,7 +2905,7 @@ export default function GenericModuleManagement({
                               <input
                                 id={documentInputId}
                                 type="file"
-                                accept=".pdf,.xml,application/pdf,text/xml,application/xml"
+                                accept=".pdf,.xml,.jpg,.jpeg,.png,application/pdf,text/xml,application/xml,image/jpeg,image/png"
                                 multiple
                                 className="hidden"
                                 onChange={handleDocumentUpload}
@@ -2920,7 +2921,7 @@ export default function GenericModuleManagement({
                                 
                                 {uploadingDocuments
                                   ? "Enviando..."
-                                  : `Anexar ${getDocumentTypeLabel(uploadDocumentType)}`}
+                                  : "Anexar documento"}
                               </button>
                               {documentTypeMenuOpen && !uploadingDocuments ? (
                                 <div className="absolute right-0 top-11 z-20 min-w-[170px] overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--nc-card)] p-1 shadow-[0_14px_36px_rgba(15,23,42,0.12)]">
@@ -3191,7 +3192,7 @@ export default function GenericModuleManagement({
                             ) : (
                               <div className="rounded-[16px] border border-dashed border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-5 text-sm text-[var(--muted)]">
                                 
-                                Nenhuma Nota Fiscal selecionada.
+                                Nenhum documento selecionado.
                               </div>
                             )}
                           </div>

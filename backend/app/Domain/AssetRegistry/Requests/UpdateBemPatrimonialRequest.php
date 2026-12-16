@@ -2,6 +2,7 @@
 
 namespace App\Domain\AssetRegistry\Requests;
 
+use App\Domain\AssetRegistry\Models\BemPatrimonial;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -95,6 +96,8 @@ class UpdateBemPatrimonialRequest extends FormRequest
             'data_inicio_uso' => ['nullable', 'date'],
             'conta_contabil' => ['nullable', 'string', 'max:40'],
             'centro_custo' => ['nullable', 'string', 'max:60'],
+            'forma_aquisicao' => ['sometimes', 'required', 'string', Rule::in([BemPatrimonial::COMPRA, BemPatrimonial::DOACAO_RECEBIDA])],
+            'doador' => ['nullable', 'string', 'max:180'],
         ];
     }
 

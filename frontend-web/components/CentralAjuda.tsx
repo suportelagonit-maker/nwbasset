@@ -302,7 +302,7 @@ export default function CentralAjuda() {
             rel="noreferrer"
             className="admin-btn-primary mt-4 !h-11 !px-5 !text-[14px]"
           >
-            Abrir o guia do operador (PDF)
+            Abrir o passo a passo com telas (PDF)
           </a>
           <div className="mt-5 flex flex-wrap gap-2">
             {AJUDA_SECOES.map((secao) => (

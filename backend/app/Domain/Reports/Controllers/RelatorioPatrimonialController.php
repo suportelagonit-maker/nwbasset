@@ -29,6 +29,14 @@ class RelatorioPatrimonialController extends Controller
         ));
     }
 
+    public function origem(Request $request): JsonResponse
+    {
+        return response()->json($this->relatorioPatrimonialService->relatorioOrigem(
+            $request->filled('empresa_id') ? $request->integer('empresa_id') : null,
+            $request->filled('filial_id') ? $request->integer('filial_id') : null,
+        ));
+    }
+
     public function depreciacao(Request $request): JsonResponse
     {
         return response()->json($this->relatorioPatrimonialService->relatorioDepreciacao(

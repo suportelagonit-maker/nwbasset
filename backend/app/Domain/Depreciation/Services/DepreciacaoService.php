@@ -20,7 +20,7 @@ class DepreciacaoService
 {
     private const PRESETS_TIPO_BEM = [
         'informatica' => [
-            'nome' => 'Informatica',
+            'nome' => 'Informática',
             'vida_util_anos' => 5,
             'valor_residual_percentual' => 0.0,
         ],
@@ -30,22 +30,22 @@ class DepreciacaoService
             'valor_residual_percentual' => 0.0,
         ],
         'mobiliario' => [
-            'nome' => 'Mobiliario',
+            'nome' => 'Mobiliário',
             'vida_util_anos' => 10,
             'valor_residual_percentual' => 0.0,
         ],
         'veiculos' => [
-            'nome' => 'Veiculos',
+            'nome' => 'Veículos',
             'vida_util_anos' => 5,
             'valor_residual_percentual' => 0.0,
         ],
         'imoveis' => [
-            'nome' => 'Imoveis',
+            'nome' => 'Imóveis',
             'vida_util_anos' => 25,
             'valor_residual_percentual' => 0.0,
         ],
         'utensilios' => [
-            'nome' => 'Utensilios',
+            'nome' => 'Utensílios',
             'vida_util_anos' => 10,
             'valor_residual_percentual' => 0.0,
         ],
@@ -56,7 +56,7 @@ class DepreciacaoService
             'depreciavel' => false,
         ],
         'edificacoes' => [
-            'nome' => 'Edificacoes',
+            'nome' => 'Edificações',
             'vida_util_anos' => 25,
             'valor_residual_percentual' => 0.0,
             'depreciavel' => true,
@@ -388,12 +388,7 @@ class DepreciacaoService
 
             $tipoBemModel = null;
             if (Schema::hasTable('tipos_bens_patrimoniais')) {
-                $tipoBemModel = TipoBemPatrimonial::query()->firstOrCreate(
-                    [
-                        'empresa_id' => $empresaId,
-                        'nome' => $preset['nome_exibicao'],
-                    ],
-                );
+                $tipoBemModel = app(TiposBensPadraoService::class)->localizarOuCriar($empresaId, $preset['nome_exibicao']);
             }
 
             $dadosRegra = [
@@ -451,6 +446,8 @@ class DepreciacaoService
             return 0;
         }
 
+        app(TiposBensPadraoService::class)->sincronizar($empresaId);
+
         $tiposBase = collect(self::PRESETS_TIPO_BEM)
             ->map(fn (array $preset): string => (string) $preset['nome']);
 
@@ -495,10 +492,7 @@ class DepreciacaoService
             $taxaPadrao = $depreciavel ? round(100 / $preset['vida_util_anos'], 4) : 0.0;
             $tipoBemModel = null;
             if (Schema::hasTable('tipos_bens_patrimoniais')) {
-                $tipoBemModel = TipoBemPatrimonial::query()->firstOrCreate([
-                    'empresa_id' => $empresaId,
-                    'nome' => $preset['nome_exibicao'],
-                ]);
+                $tipoBemModel = app(TiposBensPadraoService::class)->localizarOuCriar($empresaId, $preset['nome_exibicao']);
             }
 
             $mapaExistentes->put($chaveTipo, true);

@@ -199,6 +199,7 @@ Route::prefix('v1')->group(function (): void {
             Route::prefix('relatorios')->group(function (): void {
                 Route::get('bens-por-local', [RelatorioPatrimonialController::class, 'bensPorLocal']);
                 Route::get('bens-por-responsavel', [RelatorioPatrimonialController::class, 'bensPorResponsavel']);
+                Route::get('origem', [RelatorioPatrimonialController::class, 'origem']);
                 Route::get('depreciacao', [RelatorioPatrimonialController::class, 'depreciacao']);
                 Route::get('inventario', [RelatorioPatrimonialController::class, 'inventario']);
                 Route::get('divergencias', [RelatorioPatrimonialController::class, 'divergencias']);

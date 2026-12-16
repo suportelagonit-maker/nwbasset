@@ -22,7 +22,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BemPatrimonial extends Model
 {
+    public const COMPRA = 'COMPRA';
+
+    public const DOACAO_RECEBIDA = 'DOACAO_RECEBIDA';
+
     protected $table = 'bens_patrimoniais';
+
+    protected $attributes = [
+        'forma_aquisicao' => self::COMPRA,
+    ];
 
     protected $fillable = [
         'empresa_id',
@@ -49,6 +57,8 @@ class BemPatrimonial extends Model
         'estado_conservacao',
         'conta_contabil',
         'centro_custo',
+        'forma_aquisicao',
+        'doador',
     ];
 
     protected function casts(): array

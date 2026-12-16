@@ -137,8 +137,8 @@ export default function EmpresaModal({
   const title = mode === 'create' ? 'Cadastro de empresa' : mode === 'edit' ? 'Editar empresa' : 'Visualizar empresa';
   const description =
     step === 1
-      ? 'Etapa 1 de 2: dados principais da empresa conforme a tabela atual do sistema.'
-      : 'Etapa 2 de 2: endereco visual para complementar o fluxo de cadastro no popup.';
+      ? 'Etapa 1 de 2: dados da empresa.'
+      : 'Etapa 2 de 2: endereço da empresa.';
   const logoInputId = `empresa-logo-${empresa?.id ?? 'novo'}`;
 
   return (
@@ -166,7 +166,7 @@ export default function EmpresaModal({
             <div>
               <p className="admin-modal-kicker">Etapas do cadastro</p>
               <p className="mt-1 text-[11px] leading-5 text-[var(--muted)]">
-                {step === 1 ? 'Preencha os dados principais da empresa.' : 'Complete o fluxo com o endereco de apoio.'}
+                {step === 1 ? 'Preencha os dados principais da empresa.' : 'Confira o endereço.'}
               </p>
             </div>
             <p className="text-[13px] font-semibold text-[var(--ink)]">Etapa {step} de 2</p>
@@ -178,7 +178,7 @@ export default function EmpresaModal({
                 <span className="admin-step-badge">1</span>
                 <div>
                   <p className="admin-step-title">Dados da empresa</p>
-                  <p className="admin-step-copy">Razao social, contato e status.</p>
+                  <p className="admin-step-copy">Razão social, contato e status.</p>
                 </div>
               </div>
             </div>
@@ -187,7 +187,7 @@ export default function EmpresaModal({
                 <span className="admin-step-badge">2</span>
                 <div>
                   <p className="admin-step-title">Endereço</p>
-                  <p className="admin-step-copy">Complemento visual e dados auxiliares.</p>
+                  <p className="admin-step-copy">CEP, rua, número e cidade.</p>
                 </div>
               </div>
             </div>
@@ -228,7 +228,7 @@ export default function EmpresaModal({
                         onChange={(event) => onLogoChange(event.target.files?.[0] ?? null)}
                       />
                       <label htmlFor={logoInputId} className="admin-btn-secondary cursor-pointer">
-                        {hasLogo ? 'Trocar logo' : 'Upload do logo'}
+                        {hasLogo ? 'Trocar logo' : 'Enviar o logo'}
                       </label>
                       {hasLogo ? (
                         <button type="button" onClick={onRemoveLogo} className="admin-btn-secondary">
@@ -239,7 +239,7 @@ export default function EmpresaModal({
                   ) : null}
                 </div>
                 <label className="admin-field md:col-span-2">
-                  Razao social
+                  Razão social
                   <input type="text" value={empresaForm.razao_social} onChange={(event) => onEmpresaChange('razao_social', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
                 <label className="admin-field md:col-span-2 xl:col-span-2">
@@ -280,7 +280,7 @@ export default function EmpresaModal({
                   </div>
                 </div>
                 <label className="admin-field xl:col-span-2">
-                  Inscricao estadual
+                  Inscrição estadual
                   <input type="text" value={empresaForm.inscricao_estadual} onChange={(event) => onEmpresaChange('inscricao_estadual', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
                 <label className="admin-field xl:col-span-2">
@@ -313,7 +313,7 @@ export default function EmpresaModal({
                   <input type="text" value={enderecoForm.cep} onChange={(event) => onEnderecoChange('cep', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
                 <label className="admin-field">
-                  Numero
+                  Número
                   <input type="text" value={enderecoForm.numero} onChange={(event) => onEnderecoChange('numero', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
                 <label className="admin-field xl:col-span-2">
@@ -321,7 +321,7 @@ export default function EmpresaModal({
                   <input type="text" value={enderecoForm.complemento} onChange={(event) => onEnderecoChange('complemento', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
                 <label className="admin-field md:col-span-2 xl:col-span-4">
-                  Endereco
+                  Endereço
                   <input type="text" value={enderecoForm.endereco} onChange={(event) => onEnderecoChange('endereco', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
                 <label className="admin-field">
@@ -336,9 +336,6 @@ export default function EmpresaModal({
                   Estado
                   <input type="text" value={enderecoForm.estado} onChange={(event) => onEnderecoChange('estado', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
-                <div className="rounded-[16px] border border-dashed border-[var(--line)] bg-[var(--nc-card)] px-3 py-3 text-[12px] leading-5 text-[var(--muted)] md:col-span-2">
-                  Esta etapa de endereço foi adicionada ao popup conforme o fluxo visual solicitado. O backend atual continua preservado.
-                </div>
               </div>
             )}
           </div>

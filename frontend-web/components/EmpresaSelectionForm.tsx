@@ -52,7 +52,7 @@ export default function EmpresaSelectionForm() {
       const payload = (await response.json().catch(() => null)) as AuthMePayload | null;
 
       if (response.status === 401) {
-        router.push('/api/auth/logout');
+        window.location.assign('/api/auth/logout');
         return;
       }
 
@@ -112,7 +112,7 @@ export default function EmpresaSelectionForm() {
     });
 
     if (response.status === 401) {
-      router.push('/api/auth/logout');
+      window.location.assign('/api/auth/logout');
       return;
     }
 
@@ -130,7 +130,9 @@ export default function EmpresaSelectionForm() {
 
   return (
     <form onSubmit={handleSubmit} className="panel-surface relative w-full max-w-md rounded-[28px] p-6 md:p-7">
-      <Link
+      {/* <a>, e nao <Link>: o Next carrega o destino do Link antes do clique, e
+          carregar esta rota encerrava a sessao. */}
+      <a
         href="/api/auth/logout"
         className="absolute right-5 top-5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(var(--accent-rgb),0.18)] bg-[var(--nc-card)] text-[var(--accent-deep)] transition hover:border-[rgba(var(--accent-rgb),0.38)] hover:bg-[rgba(var(--accent-rgb),0.08)]"
         aria-label="Sair do sistema"
@@ -140,7 +142,7 @@ export default function EmpresaSelectionForm() {
           <path d="M12 3v9" />
           <path d="M7.05 5.05a8 8 0 1 0 9.9 0" />
         </svg>
-      </Link>
+      </a>
 
       <div>
         <div className="mb-4">

@@ -18,10 +18,10 @@ class StoreBemPatrimonialDocumentoRequest extends FormRequest
             'tipo_documento' => [
                 'nullable',
                 'string',
-                Rule::in(['NF_E', 'DANFE', 'XML', 'ORCAMENTO', 'GARANTIA']),
+                Rule::in(['NF_E', 'DANFE', 'XML', 'ORCAMENTO', 'GARANTIA', 'TERMO_DOACAO']),
             ],
             'documentos' => ['required', 'array', 'min:1', 'max:5'],
-            'documentos.*' => ['required', 'file', 'mimes:pdf,xml', 'max:10240'],
+            'documentos.*' => ['required', 'file', 'mimes:pdf,xml,jpg,jpeg,png', 'max:10240'],
         ];
     }
 }

@@ -46,6 +46,14 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  // Carregamento antecipado (prefetch) nao e a pessoa pedindo para sair.
+  if (
+    request.headers.get('next-router-prefetch') ||
+    /prefetch/i.test(request.headers.get('purpose') ?? request.headers.get('sec-purpose') ?? '')
+  ) {
+    return new NextResponse(null, { status: 204 });
+  }
+
   const response = NextResponse.redirect(new URL('/login?saiu=1', request.url));
   response.cookies.delete(AUTH_TOKEN_COOKIE);
   response.cookies.delete(EMPRESA_ID_COOKIE);

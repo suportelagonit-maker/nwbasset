@@ -20,6 +20,7 @@ type Ficha = {
   departamento: string | null;
   filial: string | null;
   responsavel: string | null;
+  forma_aquisicao?: string | null;
   imagem_url: string | null;
 };
 
@@ -82,6 +83,7 @@ export default function LerEtiqueta() {
         ['Número de série', ficha.numero_serie],
         ['Estado', ficha.estado_conservacao],
         ['Situação', ficha.status_bem],
+        ['Origem', ficha.forma_aquisicao === 'DOACAO_RECEBIDA' ? 'Doação recebida' : 'Compra'],
       ]
     : [];
 

@@ -99,6 +99,8 @@ class DashboardPatrimonialService
             return [
                 'total_bens' => $resumo->total_bens,
                 'valor_total_patrimonio' => $resumo->valor_total_patrimonio,
+                'bens_doados' => $resumo->bens_doados,
+                'valor_doado' => $resumo->valor_doado,
                 'bens_depreciados' => $resumo->bens_depreciados,
                 'bens_sem_plaqueta' => $resumo->bens_sem_plaqueta,
                 'bens_depreciacao_em_dia' => $resumo->bens_depreciacao_em_dia,

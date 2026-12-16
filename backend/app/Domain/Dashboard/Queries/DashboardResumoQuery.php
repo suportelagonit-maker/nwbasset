@@ -17,6 +17,9 @@ class DashboardResumoQuery
             ->whereRaw("COALESCE(bp.status_bem, '') <> 'baixado'")
             ->selectRaw('COUNT(*)::int as total_bens')
             ->selectRaw('COALESCE(SUM(bp.valor_aquisicao), 0)::numeric(15,2) as valor_total_patrimonio')
+            // Doacao recebida soma no patrimonio, mas nao foi gasto.
+            ->selectRaw("COUNT(*) FILTER (WHERE bp.forma_aquisicao = 'DOACAO_RECEBIDA')::int as bens_doados")
+            ->selectRaw("COALESCE(SUM(bp.valor_aquisicao) FILTER (WHERE bp.forma_aquisicao = 'DOACAO_RECEBIDA'), 0)::numeric(15,2) as valor_doado")
             ->selectRaw("COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM depreciacoes_bens db WHERE db.bem_patrimonial_id = bp.id))::int as bens_depreciados")
             ->selectRaw("COUNT(*) FILTER (WHERE COALESCE(NULLIF(TRIM(bp.numero_tombo), ''), '') = '')::int as bens_sem_plaqueta")
             // "Em dia" = apurado ate o mes anterior (o ultimo que ja pode ser
@@ -102,6 +105,8 @@ class DashboardResumoQuery
         return (object) [
             'total_bens' => (int) ($resumo->total_bens ?? 0),
             'valor_total_patrimonio' => round((float) ($resumo->valor_total_patrimonio ?? 0), 2),
+            'bens_doados' => (int) ($resumo->bens_doados ?? 0),
+            'valor_doado' => round((float) ($resumo->valor_doado ?? 0), 2),
             'bens_depreciados' => (int) ($resumo->bens_depreciados ?? 0),
             'bens_sem_plaqueta' => (int) ($resumo->bens_sem_plaqueta ?? 0),
             'bens_depreciacao_em_dia' => (int) ($resumo->bens_depreciacao_em_dia ?? 0),
