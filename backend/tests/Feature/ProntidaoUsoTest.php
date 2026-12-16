@@ -285,6 +285,40 @@ class ProntidaoUsoTest extends TestCase
         $this->assertSame('SUPER_ADMIN', $super->fresh()->role);
     }
 
+    public function test_empresa_nova_ja_tem_produtos_ligados_aos_tipos_de_bem(): void
+    {
+        $this->entrar(RoleEnum::GESTOR_PATRIMONIAL);
+        // O cadastro do bem pode pedir os produtos antes dos tipos.
+        $produtos = collect($this->getJson('/api/v1/tipos-produtos')->assertOk()->json('data'));
+        $tipos = collect($this->getJson('/api/v1/tipos-bens-patrimoniais')->assertOk()->json('data'));
+
+        $this->assertSame(0, $produtos->whereNull('tipo_bem_id')->count());
+        $this->assertSame($tipos->firstWhere('nome', 'Informatica')['id'] ?? $tipos->firstWhere('nome', 'Informática')['id'], $produtos->firstWhere('nome', 'Notebook')['tipo_bem_id']);
+
+        DB::table('tipos_produtos')->update(['tipo_bem_id' => null]);
+        $this->assertSame(0, collect($this->getJson('/api/v1/tipos-produtos')->json('data'))->whereNull('tipo_bem_id')->count());
+        $this->assertSame($tipos->count(), collect($this->getJson('/api/v1/tipos-bens-patrimoniais')->json('data'))->count());
+    }
+
+    public function test_mesmo_numero_em_duas_empresas_nao_troca_a_etiqueta(): void
+    {
+        $ids = [];
+        foreach ([$this->a, $this->b] as $e) {
+            $ids[] = \App\Domain\AssetRegistry\Models\PlaquetaPatrimonial::query()->create([
+                'empresa_id' => $e['empresa']->id, 'filial_id' => $e['filial']->id, 'bem_patrimonial_id' => $e['bem']->id,
+                'codigo_plaqueta' => '0001', 'numero_plaqueta' => '0001', 'codigo_barras_conteudo' => '0001',
+                'link_consulta' => 'x', 'qr_code_conteudo' => 'x', 'status' => 'VINCULADA', 'data_geracao' => '2026-01-01',
+            ])->id;
+        }
+
+        $this->getJson('/api/v1/public/plaquetas/lookup?codigo=0001')->assertStatus(409);
+        $this->getJson('/api/v1/public/plaquetas/lookup?codigo=0001&empresa='.$this->b['empresa']->id)->assertOk()->assertJsonPath('data.bem.descricao', 'Bem B');
+
+        $this->entrar(RoleEnum::OPERADOR_INVENTARIO);
+        $this->getJson('/api/v1/plaquetas?ids='.implode(',', $ids))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $ids[0]);
+        $this->getJson('/api/v1/bens/por-etiqueta?codigo=0001')->assertOk()->assertJsonPath('data.descricao', 'Bem A');
+    }
+
     public function test_so_super_admin_usa_o_ver_como(): void
     {
         $this->entrar(RoleEnum::ADMIN_EMPRESA);

@@ -2,38 +2,29 @@
 
 namespace App\Domain\Depreciation\Controllers;
 
-use App\Domain\AssetRegistry\Models\BemPatrimonial;
-use App\Domain\Depreciation\Models\RegraDepreciacaoTipoBem;
 use App\Domain\Depreciation\Models\TipoBemPatrimonial;
 use App\Domain\Depreciation\Resources\TipoBemPatrimonialResource;
 use App\Domain\Depreciation\Requests\StoreTipoBemPatrimonialRequest;
 use App\Domain\Depreciation\Requests\UpdateTipoBemPatrimonialRequest;
+use App\Domain\Depreciation\Services\TiposBensPadraoService;
 use App\Http\Controllers\Controller;
 use App\Domain\AssetRegistry\Models\TipoProduto;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 
 class TipoBemPatrimonialController extends Controller
 {
-    private const TIPOS_PADRAO = [
-        'Equipamentos',
-        'Informatica',
-        'Veiculos',
-        'Mobiliario',
-        'Utensilios',
-        'Terrenos',
-        'Edificacoes',
-        'Imoveis',
-    ];
+    public function __construct(private readonly TiposBensPadraoService $tiposPadrao)
+    {
+    }
 
     public function index(Request $request)
     {
         $empresaId = (int) $request->attributes->get('empresa_id');
 
         if (! Schema::hasTable('tipos_bens_patrimoniais')) {
-            $data = $this->montarFallbackTipos($empresaId)->map(static fn (string $nome): array => [
+            $data = collect($this->tiposPadrao->nomes($empresaId))->map(static fn (string $nome): array => [
                 'id' => null,
                 'empresa_id' => $empresaId,
                 'nome' => $nome,
@@ -44,7 +35,7 @@ class TipoBemPatrimonialController extends Controller
             return response()->json(['data' => $data]);
         }
 
-        $this->sincronizarTiposDaEmpresa($empresaId);
+        $this->tiposPadrao->sincronizar($empresaId);
 
         $query = TipoBemPatrimonial::query()
             ->where('empresa_id', $empresaId)
@@ -120,82 +111,5 @@ class TipoBemPatrimonialController extends Controller
         }
 
         return response()->json(['message' => 'Tipo de bem excluído com sucesso.']);
-    }
-
-    private function montarFallbackTipos(int $empresaId)
-    {
-        return collect(self::TIPOS_PADRAO)
-            ->merge(
-                BemPatrimonial::query()
-                    ->where('empresa_id', $empresaId)
-                    ->whereNotNull('categoria')
-                    ->pluck('categoria')
-                    ->map(static fn (?string $categoria): string => trim((string) $categoria)),
-            )
-            ->merge(
-                RegraDepreciacaoTipoBem::query()
-                    ->where('empresa_id', $empresaId)
-                    ->pluck('tipo_bem')
-                    ->map(static fn (?string $tipoBem): string => trim((string) $tipoBem)),
-            )
-            ->map(static fn (string $nome): string => trim($nome))
-            ->filter(static fn (string $nome): bool => $nome !== '')
-            ->unique(static fn (string $nome): string => mb_strtolower($nome))
-            ->sort(static fn (string $a, string $b): int => strcasecmp($a, $b));
-    }
-
-    private function sincronizarTiposDaEmpresa(int $empresaId): void
-    {
-        $tiposExistentes = TipoBemPatrimonial::query()
-            ->where('empresa_id', $empresaId)
-            ->pluck('nome')
-            ->map(fn (string $nome): string => $this->normalizarNome($nome))
-            ->all();
-
-        $indice = array_fill_keys($tiposExistentes, true);
-
-        $tipos = collect(self::TIPOS_PADRAO)
-            ->merge(
-                BemPatrimonial::query()
-                    ->where('empresa_id', $empresaId)
-                    ->whereNotNull('categoria')
-                    ->pluck('categoria')
-                    ->map(static fn (?string $categoria): string => trim((string) $categoria)),
-            )
-            ->merge(
-                RegraDepreciacaoTipoBem::query()
-                    ->where('empresa_id', $empresaId)
-                    ->pluck('tipo_bem')
-                    ->map(static fn (?string $tipoBem): string => trim((string) $tipoBem)),
-            )
-            ->map(static fn (string $nome): string => trim($nome))
-            ->filter(static fn (string $nome): bool => $nome !== '');
-
-        $inserir = [];
-
-        foreach ($tipos as $nome) {
-            $chave = $this->normalizarNome($nome);
-
-            if (isset($indice[$chave])) {
-                continue;
-            }
-
-            $indice[$chave] = true;
-            $inserir[] = [
-                'empresa_id' => $empresaId,
-                'nome' => $nome,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
-        }
-
-        if ($inserir !== []) {
-            TipoBemPatrimonial::query()->insert($inserir);
-        }
-    }
-
-    private function normalizarNome(string $valor): string
-    {
-        return Str::lower(Str::ascii(trim($valor)));
     }
 }

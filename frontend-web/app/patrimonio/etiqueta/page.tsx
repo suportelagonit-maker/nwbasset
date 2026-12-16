@@ -1,133 +1,104 @@
-import Image from 'next/image';
+import { redirect } from 'next/navigation';
 
 import EtiquetaPrintActions from '@/components/EtiquetaPrintActions';
 import PatrimonioEtiquetaCard from '@/components/PatrimonioEtiquetaCard';
-
-
 import { API_BASE_URL } from '@/lib/api-base';
-type LookupPayload = {
-  data: {
-    plaqueta: {
-      codigo_plaqueta: string;
-      numero_plaqueta: string;
-      codigo_barras_conteudo: string;
-      link_consulta: string;
-      status: string;
-      data_aplicacao: string | null;
-    };
-    bem: {
-      id: number;
-      numero_tombo: string;
-      descricao: string;
-    };
-    empresa: {
-      id: number | null;
-      nome_fantasia: string | null;
-      logo_url: string | null;
-    };
-  };
+import { getAuthSession, type AuthSession } from '@/lib/auth-session';
+
+type Plaqueta = {
+  id: number;
+  numero_plaqueta: string;
+  codigo_plaqueta: string;
+  codigo_barras_conteudo: string | null;
+  bem_patrimonial_descricao: string | null;
 };
 
-async function getLookup(codigo: string): Promise<LookupPayload | null> {
-  if (!codigo) {
-    return null;
-  }
-
-  const response = await fetch(`${API_BASE_URL}/public/plaquetas/lookup?codigo=${encodeURIComponent(codigo)}`, {
+/**
+ * Impressão de etiquetas: uma (`?ids=12`) ou várias (`?ids=12,13,14`).
+ *
+ * Busca pela área autenticada e dentro da empresa ativa. Antes a página usava
+ * a consulta pública só pelo código: duas empresas com a plaqueta 0003 faziam
+ * sair a etiqueta da outra. `?codigo=` continua aceito, para links antigos.
+ */
+async function buscar(session: AuthSession, filtro: string): Promise<Plaqueta[]> {
+  const response = await fetch(`${API_BASE_URL}/plaquetas?per_page=500&${filtro}`, {
     cache: 'no-store',
     headers: {
       Accept: 'application/json',
+      Authorization: `Bearer ${session.token}`,
+      'X-Empresa-Id': String(session.empresaId),
     },
-  });
+  }).catch(() => null);
 
-  if (!response.ok) {
-    return null;
+  if (response?.status === 401) {
+    redirect('/login');
+  }
+  if (!response?.ok) {
+    return [];
   }
 
-  return (await response.json()) as LookupPayload;
+  const corpo = (await response.json()) as { data?: Plaqueta[] };
+  return corpo.data ?? [];
 }
 
 export default async function PatrimonioEtiquetaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ codigo?: string; copias?: string }>;
+  searchParams: Promise<{ ids?: string; codigo?: string; copias?: string }>;
 }) {
-  const params = await searchParams;
-  const codigo = params.codigo ?? '';
-  const copies = Math.min(12, Math.max(1, Number(params.copias ?? '6') || 6));
-  const payload = await getLookup(codigo);
+  const session = await getAuthSession();
 
-  if (!payload) {
-    return (
-      <main className="auth-art-page flex min-h-screen items-center justify-center px-4 py-10">
-        <div className="relative z-[1] w-full max-w-2xl rounded-[32px] border border-[rgba(var(--accent-rgb),0.12)] bg-[var(--nc-card)] p-8 text-center shadow-[0_30px_80px_rgba(15,23,42,0.10)]">
-          <Image src="/logoasset.png" alt="NWB Asset" width={180} height={54} className="mx-auto h-auto w-[180px] object-contain" priority />
-          <h1 className="mt-6 text-3xl font-semibold tracking-tight text-[var(--ink)]">Etiqueta não encontrada</h1>
-          <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
-            Não foi possível localizar uma plaqueta para o código informado.
-          </p>
-        </div>
-      </main>
-    );
+  if (!session.token || !session.empresaId) {
+    redirect('/login');
   }
 
-  // O código de barras leva só o código curto, como nas demais telas. O link
-  // inteiro (~75 caracteres) virava ~1.000 barras num espaço de 2,5 cm:
-  // impresso, nenhum leitor conseguia ler. A consulta e a contagem do
-  // inventário aceitam o código e acham o bem por ele.
-  const barcodeValue = payload.data.plaqueta.codigo_barras_conteudo || payload.data.plaqueta.link_consulta;
-  const empresaLogoSrc = payload.data.empresa.logo_url;
+  const params = await searchParams;
+  const ids = (params.ids ?? '')
+    .split(',')
+    .map(Number)
+    .filter((id) => Number.isInteger(id) && id > 0)
+    .slice(0, 500);
+  const filtro = ids.length ? `ids=${ids.join(',')}` : params.codigo ? `codigo=${encodeURIComponent(params.codigo)}` : '';
+  const plaquetas = filtro ? await buscar(session, filtro) : [];
+  plaquetas.sort((a, b) => a.numero_plaqueta.localeCompare(b.numero_plaqueta, 'pt-BR', { numeric: true }));
+  const copias = Math.min(12, Math.max(1, Number(params.copias ?? '1') || 1));
 
   return (
-    <main className="min-h-screen bg-[var(--nc-surface-elevated)] px-4 py-8 print:bg-[var(--nc-card)] print:px-0 print:py-0">
-      <div className="mx-auto max-w-6xl rounded-[32px] border border-[rgba(15,23,42,0.08)] bg-[var(--nc-card)] p-6 shadow-[0_24px_72px_rgba(15,23,42,0.08)] print:rounded-none print:border-0 print:p-0 print:shadow-none">
-        <header className="mb-6 flex items-start justify-between gap-4 print:hidden">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[var(--muted)]">Etiqueta patrimonial</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)]">
-              Plaqueta {payload.data.plaqueta.numero_plaqueta}
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-              Modelo de etiqueta no padrão patrimonial com logo, código de barras legível no celular e número grande para conferência física.
-            </p>
-          </div>
-
-          <EtiquetaPrintActions consultaHref={`/patrimonio/consulta?codigo=${encodeURIComponent(codigo)}`} />
+    <main className="min-h-screen bg-[var(--nc-surface-elevated)] px-3 py-4 sm:px-4 sm:py-8 print:bg-white print:p-0">
+      <div className="mx-auto max-w-5xl rounded-[24px] border border-[var(--line)] bg-[var(--nc-card)] p-4 sm:p-6 print:rounded-none print:border-0 print:bg-white print:p-0">
+        <header className="mb-6 print:hidden">
+          <h1 className="text-[1.4rem] font-semibold text-[var(--ink)]">
+            {plaquetas.length === 1 ? `Etiqueta ${plaquetas[0].numero_plaqueta}` : `${plaquetas.length} etiquetas para imprimir`}
+          </h1>
+          <p className="mt-1.5 text-[14px] leading-6 text-[var(--muted)]">
+            {session.empresaNome}
+            {plaquetas.length === 1 && plaquetas[0].bem_patrimonial_descricao ? ` · ${plaquetas[0].bem_patrimonial_descricao}` : ''}
+          </p>
+          {plaquetas.length ? (
+            <EtiquetaPrintActions copias={copias} />
+          ) : (
+            <p className="mt-4 text-[14px] text-[var(--ink)]">Nenhuma etiqueta desta empresa foi encontrada para imprimir.</p>
+          )}
         </header>
 
-        <section className="mb-6 grid gap-4 rounded-[24px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-5 md:grid-cols-4 print:hidden">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Empresa</p>
-            <p className="mt-2 text-sm font-semibold text-[var(--ink)]">{payload.data.empresa.nome_fantasia ?? 'Não informada'}</p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Bem</p>
-            <p className="mt-2 text-sm font-semibold text-[var(--ink)]">{payload.data.bem.descricao}</p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Tombo</p>
-            <p className="mt-2 text-sm font-semibold text-[var(--ink)]">{payload.data.bem.numero_tombo}</p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Leitura</p>
-            <p className="mt-2 break-all text-xs text-[var(--muted)]">{barcodeValue}</p>
-          </div>
-        </section>
-
-        <section className="grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-2 print:gap-3">
-          {Array.from({ length: copies }).map((_, index) => (
-            <PatrimonioEtiquetaCard
-              key={`${payload.data.plaqueta.numero_plaqueta}-${index}`}
-              numeroPlaqueta={payload.data.plaqueta.numero_plaqueta}
-              barcodeValue={barcodeValue}
-              empresaId={payload.data.empresa.id}
-              empresaNome={payload.data.empresa.nome_fantasia}
-              logoSrc={empresaLogoSrc}
-            />
-          ))}
+        <section className="flex flex-wrap justify-center gap-4 sm:justify-start print:gap-[4mm]">
+          {plaquetas.flatMap((plaqueta) =>
+            Array.from({ length: copias }, (_, copia) => (
+              <PatrimonioEtiquetaCard
+                key={`${plaqueta.id}-${copia}`}
+                numeroPlaqueta={plaqueta.numero_plaqueta}
+                // Só o código curto: o link inteiro virava ~1.000 barras num
+                // espaço de 2,5 cm e nenhum leitor conseguia ler.
+                barcodeValue={plaqueta.codigo_barras_conteudo || plaqueta.codigo_plaqueta}
+                empresaId={session.empresaId}
+                empresaNome={session.empresaNome}
+                logoSrc={session.empresaLogoUrl}
+                className="break-inside-avoid print:shadow-none"
+              />
+            )),
+          )}
         </section>
       </div>
     </main>
   );
 }
-

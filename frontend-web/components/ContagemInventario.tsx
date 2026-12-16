@@ -533,7 +533,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
   }, [finalizado, inventarioId, locais, nome, resumo]);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <LeitorCodigo
         aberto={leitorAberto}
         onFechar={() => setLeitorAberto(false)}
@@ -730,7 +730,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
       {historico.length > 0 ? (
         <section className="panel-surface rounded-[22px] p-4 md:rounded-[28px] md:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Últimas leituras</p>
-          <div className="mt-3 grid gap-2">
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
             {historico.slice(0, 12).map((leitura, indice) => (
               <div
                 key={`${leitura.origem_id ?? leitura.codigo}-${indice}`}
@@ -768,7 +768,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
           {pendentes.length === 0 ? (
             <p className="mt-3 text-[13px] text-[var(--muted)]">Nenhum pendente corresponde à busca.</p>
           ) : null}
-          <div className="mt-3 grid gap-2">
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
             {pendentes.map((item) => (
               <div key={item.id} className="rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3">
                 <p className="text-sm font-semibold text-[var(--ink)]">{item.numero_tombo ?? 'Sem tombo'}</p>

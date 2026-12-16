@@ -47,6 +47,11 @@ class PlaquetaPatrimonialController extends Controller
             $query->whereNull('bem_patrimonial_id');
         }
 
+        // Impressao de varias etiquetas de uma vez.
+        if ($request->filled('ids')) {
+            $query->whereIn('id', array_slice(array_filter(array_map('intval', explode(',', (string) $request->query('ids')))), 0, 500));
+        }
+
         // Busca pelo conteudo lido na etiqueta (codigo de barras ou QR Code).
         if ($request->filled('codigo')) {
             $codigo = $this->plaquetaPatrimonialService->normalizarCodigo(

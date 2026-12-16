@@ -1,29 +1,35 @@
 'use client';
 
-import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-type EtiquetaPrintActionsProps = {
-  consultaHref: string;
-};
+export default function EtiquetaPrintActions({ copias }: { copias: number }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const parametros = useSearchParams();
 
-export default function EtiquetaPrintActions({ consultaHref }: EtiquetaPrintActionsProps) {
   return (
-    <div className="flex items-center gap-3">
-      <Link
-        href={consultaHref}
-        className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-5 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
-      >
-        Abrir consulta
-      </Link>
-      <button
-        type="button"
-        onClick={() => window.print()}
-        className="inline-flex h-11 items-center justify-center rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--accent-deep)]"
-      >
-        Imprimir etiqueta
+    <div className="mt-4 flex flex-wrap items-end gap-3">
+      <button type="button" onClick={() => window.print()} className="admin-btn-primary !h-11 !px-5 !text-[14px]">
+        Imprimir
       </button>
+      <label className="admin-field !w-auto">
+        Cópias de cada uma
+        <select
+          value={copias}
+          onChange={(evento) => {
+            const novos = new URLSearchParams(parametros.toString());
+            novos.set('copias', evento.target.value);
+            router.replace(`${pathname}?${novos.toString()}`);
+          }}
+          className="admin-input"
+        >
+          {[1, 2, 3, 4, 6, 12].map((quantidade) => (
+            <option key={quantidade} value={quantidade}>
+              {quantidade}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }
-
-

@@ -16,11 +16,21 @@ class PublicPlaquetaLookupController extends Controller
     public function show(Request $request): JsonResponse
     {
         $codigo = (string) $request->query('codigo', '');
-        $plaqueta = $this->plaquetaPatrimonialService->localizarPorCodigo($codigo);
+        $empresaId = $request->integer('empresa') ?: null;
+
+        // Cada empresa tem a sua 0001. Sem saber de qual se trata, mostrar a
+        // primeira seria mostrar o bem errado.
+        if ($empresaId === null && $this->plaquetaPatrimonialService->codigoRepetidoEntreEmpresas($codigo)) {
+            return response()->json([
+                'message' => 'Este número existe em mais de uma empresa. Entre no sistema para consultar o bem.',
+            ], 409);
+        }
+
+        $plaqueta = $this->plaquetaPatrimonialService->localizarPorCodigo($codigo, $empresaId);
 
         if ($plaqueta === null || $plaqueta->bemPatrimonial === null) {
             return response()->json([
-                'message' => 'Plaqueta nao encontrada.',
+                'message' => 'Plaqueta não encontrada.',
             ], 404);
         }
 

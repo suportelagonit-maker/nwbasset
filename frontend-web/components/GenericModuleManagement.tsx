@@ -1295,6 +1295,10 @@ export default function GenericModuleManagement({
   }
   function getLookupLabel(lookupKey: string, id: unknown) {
     const lookup = config.lookups?.find((entry) => entry.key === lookupKey);
+    // Ainda carregando: mostrar "#7" parecia erro de cadastro.
+    if (lookup && lookups[lookupKey] === undefined && id !== null && id !== undefined) {
+      return "…";
+    }
     const item = lookups[lookupKey]?.find(
       (entry) => String(entry.id ?? "") === String(id ?? ""),
     );
@@ -2559,7 +2563,7 @@ export default function GenericModuleManagement({
                     <div>
                       
                       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-                        Timeline do cadastro
+                        Etapas do cadastro
                       </p>
                       <p className="mt-0.5 text-[12px] leading-4.5 text-[var(--muted)]">
                         

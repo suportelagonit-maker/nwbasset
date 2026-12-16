@@ -5,6 +5,7 @@ import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { buscarTudo } from '@/lib/buscar-tudo';
+import ImprimirEtiquetas from '@/components/ImprimirEtiquetas';
 import { BotaoPermitido } from '@/components/Permissoes';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
@@ -908,21 +909,24 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         </section>
 
         <section className="panel-surface rounded-[22px] p-4 md:rounded-[28px] md:p-6">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Plaquetas cadastradas</p>
               <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                Cadastre manualmente, importe em lote e vincule ao bem quando a etiqueta fisica for aplicada.
+                Cadastre manualmente, importe em lote e vincule ao bem quando a etiqueta física for aplicada.
               </p>
             </div>
 
+            <div className="flex flex-wrap gap-3">
+            <ImprimirEtiquetas plaquetas={plaquetas} />
             <button type="button" className="admin-btn-secondary" onClick={() => void loadData()}>
               Atualizar
             </button>
+            </div>
           </div>
 
           <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[920px]">
+            <table className="w-full border-collapse md:min-w-[920px]">
               <thead>
                 <tr className="border-b border-[var(--line)] text-left text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
                   <th className="pb-4 pr-4 font-semibold">Plaqueta</th>
@@ -987,11 +991,12 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                       <td className="py-4 text-right">
                         <div className="flex justify-end gap-2">
                           <a
-                            href={`/patrimonio/etiqueta?codigo=${encodeURIComponent(plaqueta.codigo_barras_conteudo)}`}
+                            href={`/patrimonio/etiqueta?ids=${plaqueta.id}`}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)]"
-                            title="Abrir etiqueta"
+                            title="Ver e imprimir a etiqueta"
+                            aria-label={`Ver e imprimir a etiqueta ${plaqueta.numero_plaqueta}`}
                           >
                             <EyeIcon />
                           </a>
@@ -1050,7 +1055,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             <div className="modal-body space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="admin-field">
-                  <span className="admin-field-label">número visível da plaqueta</span>
+                  <span className="admin-field-label">Número visível da plaqueta</span>
                   <input
                     className="admin-input"
                     value={createForm.numero_plaqueta}
@@ -1059,7 +1064,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                   />
                 </label>
                 <label className="admin-field">
-                  <span className="admin-field-label">código de barras impresso</span>
+                  <span className="admin-field-label">Código de barras impresso</span>
                   <input
                     className="admin-input"
                     value={createForm.codigo_barras_conteudo}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import ConsultaPorEtiqueta from '@/components/ConsultaPorEtiqueta';
 import { API_BASE_URL } from '@/lib/api-base';
+import { getAuthSession } from '@/lib/auth-session';
 type LookupPayload = {
   data: {
     plaqueta: {
@@ -41,12 +42,14 @@ type LookupPayload = {
   };
 };
 
+/** Quem está no sistema consulta na própria empresa: o número pode se repetir em outra. */
 async function getLookup(codigo: string): Promise<LookupPayload | null> {
   if (!codigo) {
     return null;
   }
 
-  const response = await fetch(`${API_BASE_URL}/public/plaquetas/lookup?codigo=${encodeURIComponent(codigo)}`, {
+  const { empresaId } = await getAuthSession();
+  const response = await fetch(`${API_BASE_URL}/public/plaquetas/lookup?codigo=${encodeURIComponent(codigo)}${empresaId ? `&empresa=${empresaId}` : ''}`, {
     cache: 'no-store',
     headers: {
       Accept: 'application/json',

@@ -51,14 +51,13 @@ export default async function LoginPage() {
             />
           </div>
           <span className="inline-flex rounded-full border border-[rgba(var(--accent-rgb),0.22)] bg-[var(--nc-card)]/78 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent-deep)]">
-            ERP Patrimonial SaaS
+            Controle patrimonial
           </span>
           <h1 className="mt-5 font-[family-name:var(--font-heading)] text-3xl font-semibold tracking-tight sm:text-4xl md:text-6xl">
-            Controle patrimonial com autenticação por empresa e permissão por papel.
+            O patrimônio da instituição, organizado.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--muted)]">
-            O painel administrativo agora utiliza token da API Laravel, contexto ativo de empresa e autorização por
-            perfil para dashboard, relatórios, bens, inventários e depreciação.
+            Cadastre os bens, cole as etiquetas e saiba onde está e com quem está cada equipamento da instituição.
           </p>
         </section>
 

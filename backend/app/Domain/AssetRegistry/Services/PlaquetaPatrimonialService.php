@@ -331,6 +331,20 @@ class PlaquetaPatrimonialService
             ->first();
     }
 
+    public function codigoRepetidoEntreEmpresas(string $codigo): bool
+    {
+        $normalizado = $this->normalizarCodigo($codigo);
+
+        return $normalizado !== '' && PlaquetaPatrimonial::query()
+            ->whereNotNull('bem_patrimonial_id')
+            ->where(fn ($consulta) => $consulta
+                ->where('codigo_plaqueta', $normalizado)
+                ->orWhere('numero_plaqueta', $normalizado)
+                ->orWhere('codigo_barras_conteudo', $normalizado))
+            ->distinct()
+            ->count('empresa_id') > 1;
+    }
+
     public function localizarPorCodigo(string $codigo, ?int $empresaId = null): ?PlaquetaPatrimonial
     {
         $codigoNormalizado = $this->normalizarCodigo($codigo);

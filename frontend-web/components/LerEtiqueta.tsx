@@ -86,7 +86,7 @@ export default function LerEtiqueta() {
     : [];
 
   return (
-    <div className="mx-auto grid w-full max-w-[640px] gap-4">
+    <div className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-4">
       <LeitorCodigo
         aberto={aberto}
         onFechar={() => setAberto(false)}

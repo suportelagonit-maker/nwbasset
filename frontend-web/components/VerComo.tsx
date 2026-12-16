@@ -158,7 +158,7 @@ export default function VerComo({ empresaNome }: { empresaNome?: string | null }
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <section className="panel-surface rounded-[22px] p-4 md:p-6">
         <h1 className="text-[1.45rem] font-semibold text-[var(--ink)]">Ver como</h1>
         <p className="mt-2 max-w-[65ch] text-[14px] leading-6 text-[var(--muted)]">

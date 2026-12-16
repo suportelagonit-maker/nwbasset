@@ -9,6 +9,8 @@ use App\Domain\AssetRegistry\Resources\TipoProdutoResource;
 use App\Domain\Depreciation\Models\TipoBemPatrimonial;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Domain\Depreciation\Services\TiposBensPadraoService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class TipoProdutoController extends Controller
@@ -60,7 +62,15 @@ class TipoProdutoController extends Controller
             ]);
         }
 
-        $this->sincronizarPresets($empresaId);
+        // Os produtos apontam para o tipo de bem: numa empresa nova os tipos
+        // ainda nao existem, e os produtos nasciam soltos, sem aparecer em
+        // nenhum tipo no cadastro do bem.
+        app(TiposBensPadraoService::class)->sincronizar($empresaId);
+        DB::transaction(function () use ($empresaId): void {
+            DB::select('select pg_advisory_xact_lock(?, ?)', [7302, $empresaId]);
+            $this->sincronizarPresets($empresaId);
+            $this->ligarProdutosSoltos($empresaId);
+        });
 
         $query = TipoProduto::query()
             ->where('empresa_id', $empresaId)
@@ -186,6 +196,31 @@ class TipoProdutoController extends Controller
         }
     }
 
+    /** Conserta produtos padrao criados antes dos tipos de bem. */
+    private function ligarProdutosSoltos(int $empresaId): void
+    {
+        $tipos = $this->mapearTipoBemIds($empresaId);
+        $tipoDoProduto = [];
+
+        foreach (self::PRESETS as $tipo => $produtos) {
+            foreach ($produtos as $produto) {
+                $tipoDoProduto[$this->normalizarNome($produto)] = $tipos[$this->normalizarNome($tipo)] ?? null;
+            }
+        }
+
+        TipoProduto::query()
+            ->where('empresa_id', $empresaId)
+            ->whereNull('tipo_bem_id')
+            ->get()
+            ->each(function (TipoProduto $produto) use ($tipoDoProduto): void {
+                $tipoId = $tipoDoProduto[$this->normalizarNome($produto->nome)] ?? null;
+
+                if ($tipoId !== null) {
+                    $produto->update(['tipo_bem_id' => $tipoId]);
+                }
+            });
+    }
+
     private function mapearTipoBemIds(int $empresaId): array
     {
         if (! Schema::hasTable('tipos_bens_patrimoniais')) {
@@ -203,7 +238,6 @@ class TipoProdutoController extends Controller
 
     private function normalizarNome(string $valor): string
     {
-        $plain = iconv('UTF-8', 'ASCII//TRANSLIT', $valor);
-        return strtolower(trim($plain ?? $valor));
+        return TiposBensPadraoService::normalizar($valor);
     }
 }
