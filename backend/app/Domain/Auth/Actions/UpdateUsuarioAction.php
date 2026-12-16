@@ -29,8 +29,14 @@ class UpdateUsuarioAction
                 unset($attributes['password']);
             }
 
-            $attributes['empresa_id'] = $empresaId;
+            // Editar por outra empresa nao muda a empresa principal da pessoa.
+            $attributes['empresa_id'] = $usuario->empresa_id ?? $empresaId;
             $usuario->fill($attributes)->save();
+
+            if (! $usuario->ativo) {
+                $usuario->tokens()->delete();
+            }
+
             $usuario->empresas()->syncWithoutDetaching([
                 $empresaId => [
                     'perfil' => $usuario->role,

@@ -205,7 +205,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
           .filter(Boolean),
       );
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Nao foi possivel carregar as regras de depreciacao.');
+      setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar as regras de depreciação.');
     } finally {
       setLoading(false);
     }
@@ -267,7 +267,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
 
   async function salvarRegra() {
     if (!empresaId) {
-      setError('Selecione uma empresa para cadastrar regras de depreciacao.');
+      setError('Selecione uma empresa para cadastrar regras de depreciação.');
       return;
     }
 
@@ -351,7 +351,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
       fecharModal();
       await carregarDados();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Nao foi possivel salvar a regra de depreciacao.');
+      setError(saveError instanceof Error ? saveError.message : 'Não foi possível salvar a regra de depreciação.');
     } finally {
       setSaving(false);
     }
@@ -384,7 +384,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
       setMessage('Regra de depreciação removida com sucesso.');
       await carregarDados();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : 'Nao foi possivel excluir a regra de depreciacao.');
+      setError(deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir a regra de depreciação.');
     }
   }
 

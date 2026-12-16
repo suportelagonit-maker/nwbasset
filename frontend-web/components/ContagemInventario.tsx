@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import LeitorCodigo from '@/components/LeitorCodigo';
+import { buscarTudo } from '@/lib/buscar-tudo';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 import { ouvirNfc, suportaNfc } from '@/lib/leitura-nfc';
 import {
@@ -63,6 +64,14 @@ const CORES: Record<string, string> = {
   NAO_IDENTIFICADO: 'bg-[rgba(225,29,72,0.12)] text-[var(--rose)]',
 };
 
+/** "Failed to fetch" não diz nada a quem está contando. */
+function mensagemDaFalha(falha: unknown, padrao: string) {
+  if (falha instanceof TypeError) {
+    return 'Sem conexão com o servidor. As leituras ficam guardadas neste aparelho e sobem sozinhas quando a rede voltar.';
+  }
+  return falha instanceof Error ? falha.message : padrao;
+}
+
 export default function ContagemInventario({ inventarioId }: { inventarioId: number }) {
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [nome, setNome] = useState('');
@@ -72,7 +81,6 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
   const [responsaveis, setResponsaveis] = useState<ResponsavelOpcao[]>([]);
   const [responsavelAtual, setResponsavelAtual] = useState<string>('');
   const [paginacao, setPaginacao] = useState<Paginacao | null>(null);
-  const [paginaPendentes, setPaginaPendentes] = useState(1);
   const [buscaPendentes, setBuscaPendentes] = useState('');
   const [escopo, setEscopo] = useState<string[]>([]);
   const [tipo, setTipo] = useState('COMPLETO');
@@ -84,6 +92,12 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [codigoManual, setCodigoManual] = useState('');
+  const [ultimaLeitura, setUltimaLeitura] = useState<string | null>(null);
+
+  const buscaRef = useRef(buscaPendentes);
+  buscaRef.current = buscaPendentes;
+  const consultaRef = useRef(0);
+  const montadoRef = useRef(false);
 
   const localAtualRef = useRef(localAtual);
   localAtualRef.current = localAtual;
@@ -99,15 +113,22 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
     setNaFila((await listarPendentes(inventarioId)).length);
   }, [inventarioId]);
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (pagina = 1) => {
+    const consulta = ++consultaRef.current;
+
     try {
-      const resposta = await fetch(`/api/admin/inventarios/${inventarioId}/contagem?pagina=${paginaPendentes}&por_pagina=50&busca=${encodeURIComponent(buscaPendentes)}`, {
+      const resposta = await fetch(`/api/admin/inventarios/${inventarioId}/contagem?pagina=${pagina}&por_pagina=50&busca=${encodeURIComponent(buscaRef.current)}`, {
         headers: { Accept: 'application/json' },
         cache: 'no-store',
       });
       const corpo = (await resposta.json().catch(() => null)) as { data?: Record<string, never>; message?: string } | null;
 
       if (handleUnauthorizedClientResponse(resposta.status, corpo?.message)) {
+        return;
+      }
+
+      // Uma consulta mais nova já saiu: esta resposta chegou atrasada.
+      if (consulta !== consultaRef.current) {
         return;
       }
 
@@ -131,15 +152,37 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
       setPaginacao(dados.paginacao);
       setErro(null);
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : 'Não foi possível carregar a contagem.');
+      if (navigator.onLine) {
+        setErro(mensagemDaFalha(falha, 'Não foi possível carregar a contagem.'));
+      }
     }
-  }, [inventarioId, paginaPendentes, buscaPendentes]);
+  }, [inventarioId]);
+
+  // Busca nos pendentes: espera a pessoa parar de digitar.
+  useEffect(() => {
+    if (!montadoRef.current) {
+      montadoRef.current = true;
+      return;
+    }
+    const espera = setTimeout(() => void carregar(1), 300);
+    return () => clearTimeout(espera);
+  }, [buscaPendentes, carregar]);
 
   const enviarFila = useCallback(async () => {
     // A trava e um ref de proposito: com leituras em sequencia rapida, o
     // estado "enviando" chega tarde e a leitura ficaria presa na fila ate
     // a proxima leitura ou a volta da rede.
     if (!suportaFilaLocal() || enviandoRef.current) {
+      return;
+    }
+
+    // Sem rede não há o que tentar: a fila sobe quando a conexão voltar.
+    if (!navigator.onLine) {
+      return;
+    }
+
+    // Nada a enviar: não mexe na tela (esta função também roda de tempos em tempos).
+    if ((await listarPendentes(inventarioId).catch(() => [])).length === 0 || enviandoRef.current) {
       return;
     }
 
@@ -188,6 +231,10 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
         if (corpo?.data) {
           setResumo(corpo.data.resumo);
           setHistorico((atual) => [...corpo.data!.leituras.slice().reverse(), ...atual].slice(0, 30));
+          const ultima = corpo.data.leituras.at(-1);
+          if (ultima) {
+            setUltimaLeitura(`${ultima.bem?.numero_tombo ?? ultima.codigo}: ${ultima.mensagem}`);
+          }
         }
 
         setErro(null);
@@ -197,7 +244,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
       await carregar();
     } catch (falha) {
       // A fila fica onde está: a leitura não se perde por falha de rede.
-      setErro(falha instanceof Error ? falha.message : 'Falha ao enviar as leituras.');
+      setErro(mensagemDaFalha(falha, 'Falha ao enviar as leituras.'));
     } finally {
       enviandoRef.current = false;
       setEnviando(false);
@@ -214,6 +261,9 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
       void enviarFila();
     };
     const aoCair = () => setOnline(false);
+    // O aviso de "voltou a rede" nem sempre chega (wi-fi ligado sem internet,
+    // servidor fora por um instante): confere a fila de tempos em tempos.
+    const repetir = window.setInterval(() => void enviarFila(), 20000);
 
     window.addEventListener('online', aoVoltar);
     window.addEventListener('offline', aoCair);
@@ -221,6 +271,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
     return () => {
       window.removeEventListener('online', aoVoltar);
       window.removeEventListener('offline', aoCair);
+      window.clearInterval(repetir);
     };
   }, [enviarFila]);
 
@@ -231,8 +282,8 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
       await enviarFila();
 
       const [respostaLocais, respostaResponsaveis] = await Promise.all([
-        fetch('/api/admin/locais?per_page=300', { headers: { Accept: 'application/json' }, cache: 'no-store' }).catch(() => null),
-        fetch('/api/admin/responsaveis?per_page=300', { headers: { Accept: 'application/json' }, cache: 'no-store' }).catch(() => null),
+        buscarTudo('/api/admin/locais').catch(() => null),
+        buscarTudo('/api/admin/responsaveis').catch(() => null),
       ]);
 
       if (respostaLocais?.ok) {
@@ -305,7 +356,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
   }, [responsaveis, responsavelAtual]);
 
   async function registrar(codigo: string) {
-    const limpo = codigo.trim();
+    const limpo = codigo.trim().slice(0, 255);
 
     if (limpo === '') {
       return;
@@ -320,18 +371,55 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
       lido_em: new Date().toISOString(),
     };
 
-    if (suportaFilaLocal()) {
+    try {
+      if (!suportaFilaLocal()) {
+        throw new Error('sem fila local');
+      }
       await enfileirar(leitura);
-      await atualizarContadorDaFila();
-      await enviarFila();
+    } catch {
+      // Navegador sem armazenamento local (aba anônima, por exemplo): envia
+      // direto. Só aqui a leitura depende da rede.
+      await enviarDireto(leitura);
       return;
     }
 
-    // Navegador sem IndexedDB: envia direto, sem rede de segurança.
-    setHistorico((atual) => [
-      { origem_id: null, codigo: limpo, resultado: 'CONTADO', mensagem: 'Enviando…', exige_atencao: false, bem: null },
-      ...atual,
-    ]);
+    setUltimaLeitura(navigator.onLine ? `${limpo}: enviando…` : `${limpo}: guardada neste aparelho`);
+    await atualizarContadorDaFila();
+    await enviarFila();
+  }
+
+  async function enviarDireto(leitura: LeituraPendente) {
+    try {
+      const resposta = await fetch(`/api/admin/inventarios/${inventarioId}/leituras`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ leituras: [leitura] }),
+      });
+      const corpo = (await resposta.json().catch(() => null)) as
+        | { data?: { leituras: RetornoLeitura[]; resumo: Resumo }; message?: string }
+        | null;
+
+      if (handleUnauthorizedClientResponse(resposta.status, corpo?.message)) {
+        return;
+      }
+      if (!resposta.ok || !corpo?.data) {
+        throw new Error(corpo?.message ?? 'Falha ao enviar a leitura.');
+      }
+
+      const { leituras, resumo: novoResumo } = corpo.data;
+      setResumo(novoResumo);
+      setHistorico((atual) => [...leituras, ...atual].slice(0, 30));
+      setUltimaLeitura(`${leituras[0]?.bem?.numero_tombo ?? leitura.codigo}: ${leituras[0]?.mensagem ?? 'enviada'}`);
+      setErro(null);
+      await carregar();
+    } catch (falha) {
+      setUltimaLeitura(`${leitura.codigo}: não foi enviada, leia de novo`);
+      setErro(
+        `A leitura ${leitura.codigo} não foi registrada. ${
+          falha instanceof TypeError ? 'Verifique a internet e leia de novo.' : mensagemDaFalha(falha, '')
+        }`.trim(),
+      );
+    }
   }
 
   async function alternarNfc() {
@@ -377,7 +465,6 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
         throw new Error(primeiro ?? corpo?.message ?? 'Não foi possível definir o escopo.');
       }
 
-      setPaginaPendentes(1);
       await carregar();
       setErro(null);
     } catch (falha) {
@@ -396,6 +483,16 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
 
     try {
       await enviarFila();
+
+      // Finalizar com leitura presa no aparelho fecharia o inventário sem
+      // ela: bem contado viraria "não encontrado".
+      const presas = suportaFilaLocal() ? await listarPendentes(inventarioId).catch(() => []) : [];
+      if (presas.length > 0) {
+        throw new Error(
+          `Ainda há ${presas.length} leitura(s) neste aparelho que não chegaram ao servidor. Conecte-se à internet, espere o envio e finalize de novo.`,
+        );
+      }
+
       const resposta = await fetch(`/api/admin/inventarios/${inventarioId}/finalizar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -414,7 +511,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
       await carregar();
       setErro(null);
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : 'Não foi possível finalizar.');
+      setErro(mensagemDaFalha(falha, 'Não foi possível finalizar.'));
     } finally {
       setEnviando(false);
     }
@@ -429,6 +526,8 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
         onFechar={() => setLeitorAberto(false)}
         onLer={(codigo) => void registrar(codigo)}
         confirmar={false}
+        continuo
+        retorno={ultimaLeitura}
         titulo="Contagem do inventário"
         descricao="Aponte a câmera para a etiqueta. Pode ler uma atrás da outra."
       />
@@ -521,7 +620,10 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
           </button>
         ) : (
           <p className="mt-4 rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3.5 text-[13px] text-[var(--muted)]">
-            Este inventário foi finalizado. A conciliação já foi gerada.
+            Este inventário foi finalizado. A conciliação já foi gerada.{' '}
+            <a href="/dashboard/modulos/divergencias" className="font-semibold text-[var(--accent-deep)] underline underline-offset-2">
+              Ver divergências
+            </a>
           </p>
         )}
 
@@ -642,10 +744,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
           </p>
           <input
             value={buscaPendentes}
-            onChange={(evento) => {
-              setPaginaPendentes(1);
-              setBuscaPendentes(evento.target.value);
-            }}
+            onChange={(evento) => setBuscaPendentes(evento.target.value)}
             placeholder="Buscar por tombo ou descrição"
             className="admin-input mt-3"
           />
@@ -666,7 +765,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
           {paginacao && paginacao.pagina < paginacao.ultima_pagina ? (
             <button
               type="button"
-              onClick={() => setPaginaPendentes((atual) => atual + 1)}
+              onClick={() => void carregar(paginacao.pagina + 1)}
               className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)]"
             >
               Ver mais {paginacao.total - pendentes.length} pendentes

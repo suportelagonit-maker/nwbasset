@@ -46,6 +46,8 @@ class ParametroDepreciacaoController extends Controller
 
     public function show(ParametroDepreciacao $parametroDepreciacao): ParametroDepreciacaoResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($parametroDepreciacao);
+
         return new ParametroDepreciacaoResource($parametroDepreciacao);
     }
 
@@ -53,6 +55,7 @@ class ParametroDepreciacaoController extends Controller
         UpdateParametroDepreciacaoRequest $request,
         ParametroDepreciacao $parametroDepreciacao
     ): ParametroDepreciacaoResource {
+        $this->empresaContext()->garantirModelDaEmpresa($parametroDepreciacao);
         $parametroDepreciacao->update($request->safe()->except('empresa_metodo'));
         $this->depreciacaoService->aplicarDepreciacaoAutomaticaPorEmpresa(
             (int) $parametroDepreciacao->empresa_id,
@@ -65,6 +68,7 @@ class ParametroDepreciacaoController extends Controller
 
     public function destroy(ParametroDepreciacao $parametroDepreciacao): JsonResponse
     {
+        $this->empresaContext()->garantirModelDaEmpresa($parametroDepreciacao);
         $parametroDepreciacao->delete();
 
         return response()->json(['message' => 'Parametro de depreciacao removido com sucesso.']);

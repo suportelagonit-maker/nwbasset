@@ -15,7 +15,7 @@ class ResponsavelController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Responsavel::query()->orderBy('nome');
+        $query = Responsavel::query()->orderBy('nome')->orderBy('id');
 
         if ($request->filled('empresa_id')) {
             $query->where('empresa_id', $request->integer('empresa_id'));
@@ -50,11 +50,14 @@ class ResponsavelController extends Controller
 
     public function show(Responsavel $responsavel): ResponsavelResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($responsavel);
+
         return new ResponsavelResource($responsavel);
     }
 
     public function update(UpdateResponsavelRequest $request, Responsavel $responsavel): ResponsavelResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($responsavel);
         $responsavel->update($request->validated());
 
         return new ResponsavelResource($responsavel->fresh());
@@ -80,6 +83,8 @@ class ResponsavelController extends Controller
 
     public function destroy(Responsavel $responsavel): JsonResponse
     {
+        $this->empresaContext()->garantirModelDaEmpresa($responsavel);
+        app(\App\Domain\MultiCompany\Services\VinculosService::class)->garantirSemVinculos($responsavel);
         $responsavel->delete();
 
         return response()->json(['message' => 'Responsável removido com sucesso.']);

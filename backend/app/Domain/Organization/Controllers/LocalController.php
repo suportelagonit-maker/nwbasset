@@ -16,7 +16,7 @@ class LocalController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Local::query()->orderBy('nome');
+        $query = Local::query()->orderBy('nome')->orderBy('id');
 
         if ($request->filled('empresa_id')) {
             $query->where('empresa_id', $request->integer('empresa_id'));
@@ -52,11 +52,14 @@ class LocalController extends Controller
 
     public function show(Local $local): LocalResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($local);
+
         return new LocalResource($local);
     }
 
     public function update(UpdateLocalRequest $request, Local $local): LocalResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($local);
         $local->update(array_diff_key($request->validated(), ['codigo' => true]));
 
         return new LocalResource($local->fresh());
@@ -64,6 +67,8 @@ class LocalController extends Controller
 
     public function destroy(Local $local): JsonResponse
     {
+        $this->empresaContext()->garantirModelDaEmpresa($local);
+        app(\App\Domain\MultiCompany\Services\VinculosService::class)->garantirSemVinculos($local);
         $local->delete();
 
         return response()->json(['message' => 'Local removido com sucesso.']);

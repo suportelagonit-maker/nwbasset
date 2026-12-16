@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inventory\Controllers;
 
+use App\Domain\Inventory\Enums\InventarioStatusEnum;
 use App\Domain\Inventory\Models\Inventario;
 use App\Domain\Inventory\Requests\StoreInventarioRequest;
 use App\Domain\Inventory\Requests\UpdateInventarioRequest;
@@ -54,10 +55,26 @@ class InventarioController extends Controller
         $locais = $dados['locais'] ?? null;
         unset($dados['locais']);
 
+        // Finalizar pela edicao tem de conciliar, como no botao da contagem:
+        // so trocar o status fechava o inventario sem apontar divergencia.
+        $finalizar = ($dados['status'] ?? null) === InventarioStatusEnum::FINALIZADO->value
+            && $inventario->status !== InventarioStatusEnum::FINALIZADO->value;
+
+        if ($finalizar) {
+            unset($dados['status']);
+        }
+
         $inventario->update($dados);
 
         if (is_array($locais)) {
             $this->inventarioService->definirEscopo($inventario, $locais);
+        }
+
+        if ($finalizar) {
+            $this->inventarioService->registrarConciliacao([
+                'inventario_id' => $inventario->id,
+                'data_conciliacao' => ($dados['data_fim'] ?? null) ?: now()->toDateString(),
+            ]);
         }
 
         return new InventarioResource($inventario->fresh());

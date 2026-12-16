@@ -178,6 +178,7 @@ class ExportacaoRelatoriosService
                 'Descricao Bem',
                 'Tipo Divergencia',
                 'Descricao',
+                'Situacao',
             ],
             $data->map(fn (array $item) => [
                 $item['inventario'] ?? '-',
@@ -185,6 +186,7 @@ class ExportacaoRelatoriosService
                 $item['descricao_bem'] ?? '-',
                 $item['tipo_divergencia'] ?? '-',
                 $item['descricao'] ?? '-',
+                $item['situacao'] === 'TRATADA' ? 'Tratada: '.$item['tratativa'] : 'Pendente',
             ]),
             $this->buildFileName('divergencias', 'pdf'),
             $this->buildFilters($empresaId, inventarioId: $inventarioId),

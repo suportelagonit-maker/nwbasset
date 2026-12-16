@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
+import { buscarTudo } from '@/lib/buscar-tudo';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 import SystemConfirmDialog from './SystemConfirmDialog';
@@ -127,7 +128,7 @@ function uniquePermissions(permissoes: string[]) {
   return Array.from(new Set(permissoes.filter(Boolean))).sort((a, b) => a.localeCompare(b));
 }
 
-async function parsePayload(response: Response) {
+async function parsePayload(response: { json: () => Promise<unknown> }) {
   return (await response.json().catch(() => null)) as
     | {
         data?: unknown;
@@ -193,11 +194,7 @@ export default function UsersManagement() {
     setError(null);
 
     try {
-      const response = await fetch('/api/admin/usuarios?per_page=100', {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-      });
+      const response = await buscarTudo('/api/admin/usuarios');
 
       const payload = (await parsePayload(response)) as { data?: UsuarioItem[]; message?: string } | null;
 
@@ -295,7 +292,7 @@ export default function UsersManagement() {
 
   function openEditModal(usuario: UsuarioItem) {
     if (!canManageUsuario(usuario)) {
-      setError('Este usuario e protegido. Somente o proprio admin@nwbasset.local pode alterar este cadastro.');
+      setError('Este usuário é protegido e o seu perfil não pode alterá-lo.');
       return;
     }
 
@@ -398,13 +395,13 @@ export default function UsersManagement() {
 
   function handleDelete(usuario: UsuarioItem) {
     if (!canManageUsuario(usuario)) {
-      setError('Este usuario e protegido. Somente o proprio admin@nwbasset.local pode inativar este cadastro.');
+      setError('Este usuário é protegido e o seu perfil não pode inativá-lo.');
       return;
     }
 
     setConfirmDialog({
       title: 'Inativar usuário',
-      description: `Deseja inativar o usuário ${usuario.nome}? Essa operação vale somente para a empresa ativa.`,
+      description: `Deseja inativar o usuário ${usuario.nome}? Ele perde o acesso ao sistema na hora, em todas as empresas. Para devolver, edite o usuário e marque como ativo.`,
       confirmLabel: 'Inativar usuário',
       action: async () => {
         const response = await fetch(`/api/admin/usuarios/${usuario.id}`, {
@@ -476,7 +473,7 @@ export default function UsersManagement() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">Usuários e acessos</p>
             <h2 className="text-[28px] font-semibold tracking-[-0.04em] text-[var(--ink)]">Gestão de usuários da empresa ativa</h2>
             <p className="max-w-3xl text-sm leading-6 text-[var(--muted)]">
-              O usuário criado aqui fica vinculado somente · empresa selecionada no painel. O administrador da empresa pode
+              O usuário criado aqui fica vinculado somente à empresa selecionada no painel. O administrador da empresa pode
               criar perfis operacionais e marcar as permissões por caixas de seleção.
             </p>
           </div>
@@ -499,7 +496,7 @@ export default function UsersManagement() {
                 <th className="px-5 py-4">Perfil</th>
                 <th className="px-5 py-4">Permissões</th>
                 <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">?ltimo acesso</th>
+                <th className="px-5 py-4">Último acesso</th>
                 <th className="px-5 py-4 text-right">Ações</th>
               </tr>
             </thead>
@@ -535,7 +532,7 @@ export default function UsersManagement() {
                           <p className="text-xs text-[var(--muted)]">{usuario.email}</p>
                           {ultraAdminProtegido ? (
                             <p className="text-[11px] font-medium text-[var(--muted)]">
-                              Usuario protegido: apenas o proprio admin@nwbasset.local pode editar.
+                              Usuário protegido: só ele mesmo pode editar.
                             </p>
                           ) : null}
                         </div>
@@ -549,7 +546,7 @@ export default function UsersManagement() {
                         <div className="space-y-1">
                           <p className="font-semibold">{permissoes.length} permissões</p>
                           <p className="max-w-[320px] truncate text-xs text-[var(--muted)]">
-                            {permissoes.slice(0, 3).join(' ? ') || 'Sem permissões diretas'}
+                            {permissoes.slice(0, 3).join(' · ') || 'Sem permissões diretas'}
                           </p>
                         </div>
                       </td>
@@ -588,7 +585,7 @@ export default function UsersManagement() {
                             title={
                               canManage
                                 ? `Editar ${usuario.nome}`
-                                : 'Somente o proprio admin@nwbasset.local pode editar este usuario.'
+                                : 'Seu perfil não pode editar este usuário.'
                             }
                           >
                             <PencilIcon />
@@ -606,7 +603,7 @@ export default function UsersManagement() {
                             title={
                               canManage
                                 ? `Inativar ${usuario.nome}`
-                                : 'Somente o proprio admin@nwbasset.local pode inativar este usuario.'
+                                : 'Seu perfil não pode inativar este usuário.'
                             }
                           >
                             <TrashIcon />
@@ -623,8 +620,8 @@ export default function UsersManagement() {
       </section>
 
       {modalMode ? (
-        <div className="admin-dialog-overlay">
-          <div className="panel-surface admin-dialog-shell overflow-hidden rounded-[24px] p-4 md:p-5 shadow-[0_22px_64px_rgba(15,23,42,0.18)]">
+        <div className="admin-modal-overlay">
+          <div role="dialog" aria-modal="true" aria-label="Usuário" className="panel-surface admin-modal-shell admin-modal-shell--xl rounded-[24px] p-4 md:p-5 shadow-[0_22px_64px_rgba(15,23,42,0.18)]">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-3">
               <div className="min-w-0">
                 <p className="admin-modal-kicker">Usuários</p>
@@ -646,7 +643,7 @@ export default function UsersManagement() {
               </button>
             </div>
 
-            <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_360px]">
+            <div className="admin-modal-content mt-4 grid min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
               <section className="space-y-4 rounded-[24px] border border-[var(--line)] bg-[var(--nc-card)] p-4">
                 <div className="grid gap-3 md:grid-cols-2">
                   <label className="admin-field">
@@ -669,14 +666,14 @@ export default function UsersManagement() {
                     />
                   </label>
                   <label className="admin-field">
-                    <span className="admin-label">{modalMode === 'edit' ? 'Nova senha' : 'Senha'}</span>
+                    <span className="admin-label">{modalMode === 'edit' ? 'Nova senha' : 'Senha (opcional)'}</span>
                     <input
                       className="admin-input"
                       type="password"
                       value={form.password}
                       onChange={(event) => updateField('password', event.target.value)}
                       disabled={readOnly}
-                      placeholder={modalMode === 'edit' ? 'Preencha apenas para alterar' : ''}
+                      placeholder={modalMode === 'edit' ? 'Preencha apenas para alterar' : 'A entrada é pelo NWB ID'}
                     />
                   </label>
                   <label className="admin-field">
@@ -687,7 +684,9 @@ export default function UsersManagement() {
                       onChange={(event) => updateRole(event.target.value)}
                       disabled={readOnly}
                     >
-                      {(catalogo?.roles ?? []).map((role) => (
+                      {/* O perfil atual aparece mesmo quando quem edita não pode concedê-lo:
+                          sem ele o campo mostrava outro perfil, como se fosse o da pessoa. */}
+                      {Array.from(new Set([...(catalogo?.roles ?? []), ...(form.role ? [form.role] : [])])).map((role) => (
                         <option key={role} value={role}>
                           {roleLabel(role)}
                         </option>
@@ -712,7 +711,7 @@ export default function UsersManagement() {
                     <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Permissões da empresa</p>
                     <p className="text-sm leading-6 text-[var(--muted)]">
                       Marque somente os acessos que este usuário pode usar na empresa ativa. Ao trocar o perfil, o sistema carrega
-                      o conjunto padr?o e você pode ajustar manualmente.
+                      o conjunto padrão e você pode ajustar manualmente.
                     </p>
                   </div>
 
@@ -760,7 +759,7 @@ export default function UsersManagement() {
                 <div className="admin-summary-card">
                   <p className="admin-summary-label">Empresa</p>
                   <p className="admin-summary-value">Empresa ativa</p>
-                  <p className="mt-1 text-xs text-[var(--muted)]">Este usuário ser? criado e controlado apenas no contexto atual.</p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">Este usuário será criado e controlado apenas no contexto atual.</p>
                 </div>
                 <div className="admin-summary-card">
                   <p className="admin-summary-label">Perfil selecionado</p>
@@ -769,12 +768,12 @@ export default function UsersManagement() {
                 <div className="admin-summary-card">
                   <p className="admin-summary-label">Permissões marcadas</p>
                   <p className="admin-summary-value">{permissoesSelecionadas.length}</p>
-                  <p className="mt-1 text-xs text-[var(--muted)]">As permissões diretas prevalecem sobre o padr?o do perfil na empresa ativa.</p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">As permissões diretas prevalecem sobre o padrão do perfil na empresa ativa.</p>
                 </div>
                 <div className="admin-summary-card">
                   <p className="admin-summary-label">Regra de negócio</p>
                   <p className="text-sm leading-6 text-[var(--muted)]">
-                    O administrador da empresa Não cria usuários para outras empresas. O escopo · sempre o da empresa atualmente
+                    O administrador da empresa não cria usuários para outras empresas. O escopo é sempre o da empresa atualmente
                     selecionada no sistema.
                   </p>
                 </div>

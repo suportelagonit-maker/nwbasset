@@ -30,7 +30,7 @@ import {
   WarningIcon,
 } from '@nwb/icons/react';
 
-import { adminNavigation, type AdminNavItem } from '@/lib/admin-navigation';
+import { adminNavigation, navegacaoPermitida, type AdminNavItem } from '@/lib/admin-navigation';
 
 export const CODIGO_NWB_ASSET = 'nwb-asset';
 
@@ -173,8 +173,8 @@ function iconeDoItem(nome: string): Icone {
 }
 
 /** adminNavigation -> secoes do AppShell. */
-function secoesDeNavegacao(): ShellNavSection[] {
-  return adminNavigation.map((secao) => ({
+function secoesDeNavegacao(permissoes: string[] | null): ShellNavSection[] {
+  return navegacaoPermitida(permissoes).map((secao) => ({
     title: secao.label,
     items: secao.items.map((item: AdminNavItem) => ({
       id: item.key,
@@ -208,6 +208,7 @@ export default function CascaNwbAsset({
   empresaNome,
   podeTrocarEmpresa,
   podePermissoes,
+  permissoes = null,
   children,
 }: {
   userName?: string | null;
@@ -217,12 +218,13 @@ export default function CascaNwbAsset({
   empresaNome?: string | null;
   podeTrocarEmpresa?: boolean;
   podePermissoes?: boolean;
+  permissoes?: string[] | null;
   children: ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? '';
 
-  const secoes = useMemo(() => secoesDeNavegacao(), []);
+  const secoes = useMemo(() => secoesDeNavegacao(permissoes), [permissoes]);
   const ativo = useMemo(() => itemAtivo(pathname), [pathname]);
 
   // O catalogo do @nwb/ui 0.22 ainda nao tem o NWB Asset, entao montamos o

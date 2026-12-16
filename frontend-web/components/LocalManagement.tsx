@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 
 import SystemConfirmDialog from "./SystemConfirmDialog";
@@ -217,10 +218,7 @@ export default function LocalManagement({
     setError(null);
 
     try {
-      const response = await fetch("/api/locais", {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
+      const response = await buscarTudo("/api/admin/locais");
 
       const payload = (await response.json().catch(() => null)) as {
         data?: LocalItem[];
@@ -251,10 +249,7 @@ export default function LocalManagement({
 
   async function loadFiliais() {
     try {
-      const response = await fetch("/api/filiais", {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
+      const response = await buscarTudo("/api/admin/filiais");
 
       const payload = (await response.json().catch(() => null)) as {
         data?: FilialItem[];
@@ -274,10 +269,7 @@ export default function LocalManagement({
 
   async function loadUnidades() {
     try {
-      const response = await fetch("/api/unidades-administrativas", {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
+      const response = await buscarTudo("/api/admin/unidades-administrativas");
 
       const payload = (await response.json().catch(() => null)) as {
         data?: UnidadeItem[];
@@ -297,10 +289,7 @@ export default function LocalManagement({
 
   async function loadDepartamentos() {
     try {
-      const response = await fetch("/api/departamentos", {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
+      const response = await buscarTudo("/api/admin/departamentos");
 
       const payload = (await response.json().catch(() => null)) as {
         data?: DepartamentoItem[];

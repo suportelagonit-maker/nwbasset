@@ -16,7 +16,7 @@ class DepartamentoController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Departamento::query()->orderBy('nome');
+        $query = Departamento::query()->orderBy('nome')->orderBy('id');
 
         if ($request->filled('empresa_id')) {
             $query->where('empresa_id', $request->integer('empresa_id'));
@@ -48,11 +48,14 @@ class DepartamentoController extends Controller
 
     public function show(Departamento $departamento): DepartamentoResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($departamento);
+
         return new DepartamentoResource($departamento);
     }
 
     public function update(UpdateDepartamentoRequest $request, Departamento $departamento): DepartamentoResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($departamento);
         $departamento->update(array_diff_key($request->validated(), ['codigo' => true]));
 
         return new DepartamentoResource($departamento->fresh());
@@ -60,6 +63,8 @@ class DepartamentoController extends Controller
 
     public function destroy(Departamento $departamento): JsonResponse
     {
+        $this->empresaContext()->garantirModelDaEmpresa($departamento);
+        app(\App\Domain\MultiCompany\Services\VinculosService::class)->garantirSemVinculos($departamento);
         $departamento->delete();
 
         return response()->json(['message' => 'Departamento removido com sucesso.']);

@@ -1,4 +1,5 @@
 import type { ModuleConfig } from '@/components/GenericModuleManagement';
+import TratarDivergencia from '@/components/TratarDivergencia';
 
 /** Rótulo legível dos códigos de tipo de divergência gravados no banco. */
 const TIPO_DIVERGENCIA_LABEL: Record<string, string> = {
@@ -6,6 +7,12 @@ const TIPO_DIVERGENCIA_LABEL: Record<string, string> = {
   SEM_TOMBO: 'Sem tombo',
   LOCAL_DIFERENTE: 'Local diferente',
   RESPONSAVEL_DIFERENTE: 'Responsável diferente',
+};
+
+const STATUS_INVENTARIO_LABEL: Record<string, string> = {
+  ABERTO: 'Aberto',
+  EM_ANDAMENTO: 'Em andamento',
+  FINALIZADO: 'Finalizado',
 };
 
 const filialLookup = {
@@ -48,7 +55,7 @@ const bemLookup = {
 const inventarioLookup = {
   key: 'inventarios',
   path: 'inventarios',
-  label: (item: Record<string, unknown>) => `${item.nome ?? `Inventário #${item.id ?? ''}`}${item.status ? ` - ${item.status}` : ''}`,
+  label: (item: Record<string, unknown>) => `${item.nome ?? `Inventário #${item.id ?? ''}`}${item.status ? ` - ${STATUS_INVENTARIO_LABEL[String(item.status)] ?? item.status}` : ''}`,
 } as const;
 
 const metodoLookup = {
@@ -754,7 +761,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'nome', label: 'Nome do inventário', type: 'text' },
       { name: 'data_inicio', label: 'Data de início', type: 'date' },
       { name: 'data_fim', label: 'Data de fim', type: 'date' },
-      { name: 'status', label: 'Status', type: 'select', defaultValue: 'ABERTO', options: [{ value: 'ABERTO', label: 'ABERTO' }, { value: 'EM_ANDAMENTO', label: 'EM ANDAMENTO' }, { value: 'FINALIZADO', label: 'FINALIZADO' }] },
+      { name: 'status', label: 'Status', type: 'select', defaultValue: 'ABERTO', options: [{ value: 'ABERTO', label: 'Aberto' }, { value: 'EM_ANDAMENTO', label: 'Em andamento' }, { value: 'FINALIZADO', label: 'Finalizado' }] },
     ],
     columns: [
       {
@@ -771,7 +778,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       },
       {
         label: 'Status',
-        render: (item) => String(item.status ?? 'Sem status'),
+        render: (item) => STATUS_INVENTARIO_LABEL[String(item.status)] ?? String(item.status ?? 'Sem status'),
       },
       {
         label: 'Contagem',
@@ -1118,6 +1125,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { label: 'Inventário', render: (item, context) => context.getLookupLabel('inventarios', item.inventario_id) },
       { label: 'Bem', render: (item, context) => context.getLookupLabel('bens', item.bem_patrimonial_id) },
       { label: 'Descrição', render: (item) => String(item.descricao ?? 'Sem descrição') },
+      { label: 'Situação', render: (item, context) => <TratarDivergencia divergencia={item} onMudou={context.recarregar} /> },
     ],
   },
   auditorias: {

@@ -25,6 +25,10 @@ class CreateUsuarioAction
             $permissoes = $this->resolvePermissoes($attributes['permissoes'] ?? null, $attributes['role'] ?? null);
             unset($attributes['permissoes']);
 
+            // A entrada e pelo NWB ID: senha local e opcional. Sem ela, grava
+            // um valor aleatorio que ninguem conhece.
+            $attributes['password'] ??= \Illuminate\Support\Str::random(48);
+
             $usuario = Usuario::query()->create([
                 ...$attributes,
                 'empresa_id' => $empresaId,

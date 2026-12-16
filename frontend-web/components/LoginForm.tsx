@@ -145,7 +145,7 @@ export default function LoginForm() {
       | null;
 
     if (!response.ok) {
-      setError(payload?.message ?? 'Nao foi possivel autenticar no NWB Asset.');
+      setError(payload?.message ?? 'Não foi possível autenticar no NWB Asset.');
 
       if (CAPTCHA_ENABLED && captchaWidgetIdRef.current && window.turnstile?.reset) {
         window.turnstile.reset(captchaWidgetIdRef.current);

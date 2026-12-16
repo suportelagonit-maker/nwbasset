@@ -93,7 +93,7 @@ class InventarioService
 
             if ($inventario->status === InventarioStatusEnum::FINALIZADO->value) {
                 throw ValidationException::withMessages([
-                    'inventario_id' => 'Nao e permitido alterar itens de um inventario finalizado.',
+                    'inventario_id' => 'Não é permitido alterar itens de um inventário finalizado.',
                 ]);
             }
 
@@ -214,7 +214,14 @@ class InventarioService
 
     protected function regenerarDivergencias(Inventario $inventario): int
     {
-        $inventario->divergencias()->delete();
+        // As lancadas a mao ficam. Das automaticas, o que ja foi tratado
+        // continua tratado quando a conciliacao e refeita.
+        $automaticas = $inventario->divergencias()->where('origem', DivergenciaInventario::AUTOMATICA);
+        $tratadas = (clone $automaticas)
+            ->where('situacao', DivergenciaInventario::TRATADA)
+            ->get()
+            ->keyBy(fn (DivergenciaInventario $d): string => $this->chaveDaDivergencia($d));
+        $automaticas->delete();
 
         $inventario->itens()
             ->with('bemPatrimonial')
@@ -231,7 +238,7 @@ class InventarioService
                         'inventario_id' => $inventario->id,
                         'bem_patrimonial_id' => $bem->id,
                         'tipo_divergencia' => TipoDivergenciaInventarioEnum::NAO_ENCONTRADO->value,
-                        'descricao' => 'Bem nao localizado durante o inventario.',
+                        'descricao' => 'Bem não localizado durante o inventário.',
                     ]);
                 }
 
@@ -249,8 +256,8 @@ class InventarioService
                         'tipo_divergencia' => TipoDivergenciaInventarioEnum::LOCAL_DIFERENTE->value,
                         'descricao' => sprintf(
                             'Encontrado em local diferente do cadastro (cadastrado em %s, encontrado em %s).',
-                            $bem->local?->nome ?? 'local nao informado',
-                            $item->localEncontrado?->nome ?? 'local nao informado',
+                            $bem->local?->nome ?? 'local não informado',
+                            $item->localEncontrado?->nome ?? 'local não informado',
                         ),
                     ]);
                 }
@@ -266,9 +273,9 @@ class InventarioService
                         'bem_patrimonial_id' => $bem->id,
                         'tipo_divergencia' => TipoDivergenciaInventarioEnum::RESPONSAVEL_DIFERENTE->value,
                         'descricao' => sprintf(
-                            'Encontrado com responsavel diferente do cadastro (cadastrado com %s, encontrado com %s).',
-                            $bem->responsavel?->nome ?? 'responsavel nao informado',
-                            $item->responsavelEncontrado?->nome ?? 'responsavel nao informado',
+                            'Encontrado com responsável diferente do cadastro (cadastrado com %s, encontrado com %s).',
+                            $bem->responsavel?->nome ?? 'responsável não informado',
+                            $item->responsavelEncontrado?->nome ?? 'responsável não informado',
                         ),
                     ]);
                 }
@@ -278,11 +285,27 @@ class InventarioService
                         'inventario_id' => $inventario->id,
                         'bem_patrimonial_id' => $bem->id,
                         'tipo_divergencia' => TipoDivergenciaInventarioEnum::SEM_TOMBO->value,
-                        'descricao' => 'Bem identificado sem numero de tombo no cadastro.',
+                        'descricao' => 'Bem identificado sem número de tombo no cadastro.',
                     ]);
                 }
             });
 
+        if ($tratadas->isNotEmpty()) {
+            $inventario->divergencias()->where('origem', DivergenciaInventario::AUTOMATICA)->get()
+                ->each(function (DivergenciaInventario $nova) use ($tratadas): void {
+                    $anterior = $tratadas->get($this->chaveDaDivergencia($nova));
+
+                    if ($anterior) {
+                        $nova->update($anterior->only(['situacao', 'tratativa', 'tratada_em', 'tratada_por']));
+                    }
+                });
+        }
+
         return $inventario->divergencias()->count();
+    }
+
+    private function chaveDaDivergencia(DivergenciaInventario $divergencia): string
+    {
+        return $divergencia->bem_patrimonial_id.'|'.$divergencia->tipo_divergencia.'|'.$divergencia->descricao;
     }
 }

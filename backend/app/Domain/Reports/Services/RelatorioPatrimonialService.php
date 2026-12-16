@@ -191,6 +191,8 @@ class RelatorioPatrimonialService
             'descricao_bem' => $divergencia->bemPatrimonial?->descricao,
             'tipo_divergencia' => $divergencia->tipo_divergencia,
             'descricao' => $divergencia->descricao,
+            'situacao' => $divergencia->situacao,
+            'tratativa' => $divergencia->tratativa,
         ]);
     }
 }

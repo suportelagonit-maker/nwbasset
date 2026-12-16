@@ -70,7 +70,9 @@ class DashboardResumoQuery
             ->join('inventarios as i', 'i.id', '=', 'di.inventario_id')
             ->when(! empty($empresaIds), fn ($q) => $q->whereIn('i.empresa_id', $empresaIds))
             ->when($filialId !== null, fn ($q) => $q->where('i.filial_id', $filialId))
-            ->whereIn('i.status', ['ABERTO', 'EM_ANDAMENTO'])
+            // Pendente e a que ninguem tratou, mesmo com o inventario ja
+            // finalizado: e na finalizacao que elas nascem.
+            ->where('di.situacao', 'PENDENTE')
             ->count();
 
         $totalEmpresas = DB::table('empresas')

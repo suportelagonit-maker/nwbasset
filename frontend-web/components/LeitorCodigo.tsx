@@ -25,6 +25,10 @@ export type LeitorCodigoProps = {
   descricao?: string;
   /** Mostra o valor lido para conferência antes de usar (padrão: true). */
   confirmar?: boolean;
+  /** Continua lendo depois de cada código, sem fechar (contagem em campo). */
+  continuo?: boolean;
+  /** Resultado da última leitura, mostrado abaixo da câmera no modo contínuo. */
+  retorno?: string | null;
   /** Devolve uma mensagem quando a leitura ainda não serve; null quando serve. */
   validar?: (codigo: string) => string | null;
 };
@@ -49,6 +53,8 @@ export default function LeitorCodigo({
   titulo = 'Ler código',
   descricao = 'Aponte a câmera para o código de barras ou QR Code da etiqueta.',
   confirmar = true,
+  continuo = false,
+  retorno = null,
   validar,
 }: LeitorCodigoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -60,6 +66,11 @@ export default function LeitorCodigo({
   const ultimaTentativaRef = useRef(0);
   const ultimaRecusaRef = useRef({ valor: '', em: 0 });
   const ativoRef = useRef(false);
+  const repetidoRef = useRef({ valor: '', em: 0 });
+  // Quem chama passa funções novas a cada render. Guardadas num ref, a câmera
+  // não é desligada e religada sempre que a tela de trás atualiza.
+  const chamadasRef = useRef({ onFechar, onLer, validar, confirmar, continuo });
+  chamadasRef.current = { onFechar, onLer, validar, confirmar, continuo };
 
   const [erro, setErro] = useState<string | null>(null);
   const [lido, setLido] = useState<string | null>(null);
@@ -97,7 +108,23 @@ export default function LeitorCodigo({
         return false;
       }
 
-      const recusa = validar?.(valor) ?? null;
+      const chamadas = chamadasRef.current;
+
+      if (chamadas.continuo) {
+        // A etiqueta parada diante da câmera é lida várias vezes por segundo:
+        // só conta de novo depois de sair de vista por alguns segundos.
+        const agora = Date.now();
+        const repetido = repetidoRef.current.valor === valor && agora - repetidoRef.current.em < 4000;
+        repetidoRef.current = { valor, em: agora };
+
+        if (!repetido) {
+          navigator.vibrate?.(60);
+          chamadas.onLer(valor);
+        }
+        return false;
+      }
+
+      const recusa = chamadas.validar?.(valor) ?? null;
       if (recusa) {
         const agora = Date.now();
         if (ultimaRecusaRef.current.valor !== valor || agora - ultimaRecusaRef.current.em > 1000) {
@@ -112,16 +139,16 @@ export default function LeitorCodigo({
       navigator.vibrate?.(60);
       parar();
 
-      if (confirmar) {
+      if (chamadas.confirmar) {
         setLido(valor);
       } else {
-        onLer(valor);
-        onFechar();
+        chamadas.onLer(valor);
+        chamadas.onFechar();
       }
 
       return true;
     },
-    [confirmar, onFechar, onLer, parar, validar],
+    [parar],
   );
 
   useEffect(() => {
@@ -133,6 +160,7 @@ export default function LeitorCodigo({
     }
 
     ativoRef.current = true;
+    repetidoRef.current = { valor: '', em: 0 };
     ultimaRecusaRef.current = { valor: '', em: 0 };
 
     const prepararCanvas = (largura: number, altura: number) => {
@@ -390,6 +418,13 @@ export default function LeitorCodigo({
                 </button>
               </div>
             </div>
+          ) : continuo && retorno ? (
+            <p
+              role="status"
+              className="mt-3 rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3 text-center text-[14px] font-semibold text-[var(--ink)]"
+            >
+              {retorno}
+            </p>
           ) : (
             <p className="mt-3 text-center text-[12px] text-[var(--muted)]">Procurando um código… mantenha a etiqueta dentro da moldura.</p>
           )}

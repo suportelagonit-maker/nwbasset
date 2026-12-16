@@ -48,9 +48,12 @@ mv "$UP_TGZ.tmp" "$UP_TGZ"
 find "$BACKUP_ROOT" -type f \( -name "db-*.dump" -o -name "uploads-*.tgz" \) -mtime +"$RETENCAO_DOMINGO_DIAS" -delete
 for f in "$BACKUP_ROOT"/db-*.dump "$BACKUP_ROOT"/uploads-*.tgz; do
     [ -f "$f" ] || continue
-    d=$(basename "$f" | sed -E "s/^(db|uploads)-([0-9-]+)\..*/\2/")
-    dow=$(date -d "$d" +%u 2>/dev/null || echo 1)
-    if [ "$dow" != "7" ] && [ "$(( ( $(date +%s) - $(date -d "$d" +%s) ) / 86400 ))" -gt "$RETENCAO_DIAS" ]; then rm -f "$f"; fi
+    d=$(basename "$f" | grep -oE '^(db|uploads)-[0-9]{4}-[0-9]{2}-[0-9]{2}\.' | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}')
+    # Copia feita a mao (db-antes-...) nao tem data no nome: fica de fora da
+    # rotina diaria. Antes ela fazia a conta falhar e interrompia a limpeza.
+    [ -n "$d" ] || continue
+    quando=$(date -d "$d" +%s 2>/dev/null) || continue
+    if [ "$(date -d "$d" +%u)" != "7" ] && [ "$(( ( $(date +%s) - quando ) / 86400 ))" -gt "$RETENCAO_DIAS" ]; then rm -f "$f"; fi
 done
 
 echo "$LOG_PREFIX ok: $(du -h "$DB_DUMP" | cut -f1) banco, $(du -h "$UP_TGZ" | cut -f1) uploads, verificado por restauracao"

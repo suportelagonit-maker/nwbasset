@@ -1,6 +1,7 @@
 "use client";
 import type { ChangeEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 import LeitorCodigo from "@/components/LeitorCodigo";
 import { getCrudModuleConfig } from "@/lib/module-crud-config";
@@ -55,6 +56,8 @@ export type ModuleColumnConfig = {
     context: {
       lookups: Record<string, Record<string, unknown>[]>;
       getLookupLabel: (lookupKey: string, id: unknown) => string;
+      /** Recarrega a lista depois de uma ação feita dentro da célula. */
+      recarregar: () => void;
     },
   ) => ReactNode;
 };
@@ -126,7 +129,7 @@ const documentTypeOptions = [
   { value: "NF_E", label: "NF-e" },
   { value: "DANFE", label: "DANFE" },
   { value: "XML", label: "XML" },
-  { value: "ORCAMENTO", label: "Orcamento" },
+  { value: "ORCAMENTO", label: "Orçamento" },
   { value: "GARANTIA", label: "Garantia" },
 ] as const;
 function EyeIcon() {
@@ -253,6 +256,17 @@ function opcaoDaEtiqueta(
   }
 
   return null;
+}
+
+const REGISTROS_POR_PAGINA = 50;
+
+/** Sem acento e em minúsculas: "Informática" é achada por "informatica". */
+function normalizarBusca(valor: string) {
+  return valor
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 }
 
 function onlyDigits(value: string) {
@@ -715,6 +729,8 @@ export default function GenericModuleManagement({
     opcoes: { value: string; label: string }[];
   } | null>(null);
   const [records, setRecords] = useState<Record<string, unknown>[]>([]);
+  const [busca, setBusca] = useState("");
+  const [paginaAtual, setPaginaAtual] = useState(1);
   const [lookups, setLookups] = useState<
     Record<string, Record<string, unknown>[]>
   >({});
@@ -846,7 +862,7 @@ export default function GenericModuleManagement({
       a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }),
     );
   }, [getLookupLabel, isTipoProdutoModule, lookups.tipos_bens, records]);
-  const filteredRecords = useMemo(() => {
+  const recordsDoTipo = useMemo(() => {
     if (!isTipoProdutoModule || !tipoBemFiltro) return records;
     const alvo = normalizeSelectText(tipoBemFiltro);
     return records.filter((record) => {
@@ -858,6 +874,52 @@ export default function GenericModuleManagement({
       return matchLabel === alvo || matchId === alvo;
     });
   }, [getLookupLabel, isTipoProdutoModule, records, tipoBemFiltro]);
+  // Busca em tudo o que identifica o registro: os próprios valores e o nome
+  // do que ele referencia (local, responsável, bem, filial...).
+  const textoDeBusca = useMemo(() => {
+    const rotulos = new Map<string, Map<string, string>>();
+    config.lookups?.forEach((lookup) => {
+      rotulos.set(
+        lookup.key,
+        new Map(
+          (lookups[lookup.key] ?? []).map((item) => [
+            String(item.id ?? ""),
+            lookup.label(item),
+          ]),
+        ),
+      );
+    });
+    return new Map(
+      recordsDoTipo.map((record) => {
+        const partes = Object.values(record).filter(
+          (valor) => typeof valor === "string" || typeof valor === "number",
+        );
+        config.fields.forEach((field) => {
+          if (field.lookupKey) {
+            partes.push(
+              rotulos.get(field.lookupKey)?.get(String(record[field.name] ?? "")) ?? "",
+            );
+          }
+        });
+        return [record, normalizarBusca(partes.join(" "))] as const;
+      }),
+    );
+  }, [config, lookups, recordsDoTipo]);
+  const filteredRecords = useMemo(() => {
+    const termos = normalizarBusca(busca).split(" ").filter(Boolean);
+    if (termos.length === 0) {
+      return recordsDoTipo;
+    }
+    return recordsDoTipo.filter((record) =>
+      termos.every((termo) => textoDeBusca.get(record)?.includes(termo)),
+    );
+  }, [busca, recordsDoTipo, textoDeBusca]);
+  const totalPaginas = Math.max(1, Math.ceil(filteredRecords.length / REGISTROS_POR_PAGINA));
+  const paginaVisivel = Math.min(paginaAtual, totalPaginas);
+  const registrosDaPagina = filteredRecords.slice(
+    (paginaVisivel - 1) * REGISTROS_POR_PAGINA,
+    paginaVisivel * REGISTROS_POR_PAGINA,
+  );
   const visibleFields = useMemo(() => {
     const baseFields = config.fields.filter(
       (field) =>
@@ -1168,7 +1230,7 @@ export default function GenericModuleManagement({
       setError(
         fetchError instanceof Error
           ? fetchError.message
-          : "Nao foi possivel consultar a etiqueta lida.",
+          : "Não foi possível consultar a etiqueta lida.",
       );
     }
   }
@@ -1177,10 +1239,7 @@ export default function GenericModuleManagement({
     setError(null);
     setErrorTitle(null);
     try {
-      const response = await fetch(`/api/admin/${config.endpoint}`, {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
+      const response = await buscarTudo(`/api/admin/${config.endpoint}`);
       const payload = (await response.json().catch(() => null)) as {
         data?: Record<string, unknown>[];
         message?: string;
@@ -1213,10 +1272,7 @@ export default function GenericModuleManagement({
     try {
       const entries = await Promise.all(
         config.lookups.map(async (lookup) => {
-          const response = await fetch(`/api/admin/${lookup.path}`, {
-            headers: { Accept: "application/json" },
-            cache: "no-store",
-          });
+          const response = await buscarTudo(`/api/admin/${lookup.path}`);
           const payload = (await response.json().catch(() => null)) as {
             data?: Record<string, unknown>[];
           } | null;
@@ -1507,7 +1563,7 @@ export default function GenericModuleManagement({
     setConfirmDialog({
       title,
       description,
-      confirmLabel: modalMode === "edit" ? "Salvar alteracoes" : "Salvar cadastro",
+      confirmLabel: modalMode === "edit" ? "Salvar alterações" : "Salvar cadastro",
       tone: "primary",
       action: async () => {
         await handlePrimaryAction();
@@ -1535,7 +1591,7 @@ export default function GenericModuleManagement({
           return;
         }
         if (!response.ok) {
-          setErrorTitle("Falha na exclus�o");
+          setErrorTitle("Falha na exclusão");
           setError(
             payload?.message ??
               `Não foi possível excluir ${config.label.toLowerCase()}.`,
@@ -2256,10 +2312,30 @@ export default function GenericModuleManagement({
         ) : null}
         <div
           className={[
-            "overflow-hidden rounded-[24px] border border-[var(--line)]",
+            "flex flex-wrap items-center justify-between gap-3",
             isCompactHeader ? "mt-4" : "mt-6",
           ].join(" ")}
         >
+          <input
+            type="search"
+            value={busca}
+            onChange={(event) => {
+              setBusca(event.target.value);
+              setPaginaAtual(1);
+            }}
+            placeholder="Buscar nesta lista"
+            aria-label={`Buscar em ${config.label}`}
+            className="admin-input h-10 w-full sm:max-w-[340px]"
+          />
+          {!loading ? (
+            <p className="text-[12px] text-[var(--muted)]">
+              {filteredRecords.length === records.length
+                ? `${records.length} registro(s)`
+                : `${filteredRecords.length} de ${records.length} registro(s)`}
+            </p>
+          ) : null}
+        </div>
+        <div className="mt-3 overflow-hidden rounded-[24px] border border-[var(--line)]">
           
           <div className="overflow-x-auto">
             <table className="min-w-full border-collapse"><thead>
@@ -2338,11 +2414,13 @@ export default function GenericModuleManagement({
                           className="px-4 py-8 text-center text-sm text-[var(--muted)]"
                         >
                           
-                          {config.emptyMessage}
+                          {busca.trim()
+                            ? `Nenhum registro encontrado para "${busca.trim()}".`
+                            : config.emptyMessage}
                         </td>
                       </tr>
                     ) : (
-                      filteredRecords.map((record, index) => {
+                      registrosDaPagina.map((record, index) => {
                         const fallbackKey = `${record.id ?? 'no-id'}::${record.nome ?? record.descricao ?? index}`;
                         return (
                           <tr
@@ -2359,6 +2437,7 @@ export default function GenericModuleManagement({
                                 {column.render(record, {
                                   lookups,
                                   getLookupLabel,
+                                  recarregar: () => void loadRecords(),
                                 })}
                               </td>
                             ))}
@@ -2407,6 +2486,29 @@ export default function GenericModuleManagement({
               </tbody></table>
           </div>
         </div>
+        {totalPaginas > 1 ? (
+          <div className="mt-3 flex items-center justify-end gap-3 text-[13px] text-[var(--muted)]">
+            <button
+              type="button"
+              className="admin-btn-secondary"
+              disabled={paginaVisivel <= 1}
+              onClick={() => setPaginaAtual(paginaVisivel - 1)}
+            >
+              Anterior
+            </button>
+            <span>
+              Página {paginaVisivel} de {totalPaginas}
+            </span>
+            <button
+              type="button"
+              className="admin-btn-secondary"
+              disabled={paginaVisivel >= totalPaginas}
+              onClick={() => setPaginaAtual(paginaVisivel + 1)}
+            >
+              Próxima
+            </button>
+          </div>
+        ) : null}
       </section>
       {modalMode ? (
         <div className="admin-modal-overlay">
@@ -2692,9 +2794,7 @@ export default function GenericModuleManagement({
                                             title="Mover para a esquerda"
                                           >
                                             
-                                            <span className="text-xs leading-none">
-                                              � �
-                                            </span>
+                                            <span className="text-xs leading-none">←</span>
                                           </button>
                                           <button
                                             type="button"
@@ -2709,9 +2809,7 @@ export default function GenericModuleManagement({
                                             title="Mover para a direita"
                                           >
                                             
-                                            <span className="text-xs leading-none">
-                                              � 
-                                            </span>
+                                            <span className="text-xs leading-none">→</span>
                                           </button>
                                         </div>
                                       </div>

@@ -16,6 +16,6 @@ class UsuarioIndexQuery
                 'empresas' => fn ($relation) => $relation->where('empresas.id', $empresaId),
                 'permissoesDiretas' => fn ($relation) => $relation->where('empresa_id', $empresaId),
             ])
-            ->orderBy('nome');
+            ->orderBy('nome')->orderBy('id');
     }
 }

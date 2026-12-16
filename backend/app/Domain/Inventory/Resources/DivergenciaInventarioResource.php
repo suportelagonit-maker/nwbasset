@@ -15,6 +15,11 @@ class DivergenciaInventarioResource extends JsonResource
             'bem_patrimonial_id' => $this->bem_patrimonial_id,
             'tipo_divergencia' => $this->tipo_divergencia,
             'descricao' => $this->descricao,
+            'situacao' => $this->situacao,
+            'origem' => $this->origem,
+            'tratativa' => $this->tratativa,
+            'tratada_em' => $this->tratada_em,
+            'tratada_por_nome' => $this->tratadaPor?->nome,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

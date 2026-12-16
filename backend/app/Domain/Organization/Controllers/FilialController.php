@@ -84,6 +84,8 @@ class FilialController extends Controller
             ], 422);
         }
 
+        app(\App\Domain\MultiCompany\Services\VinculosService::class)->garantirSemVinculos($filial);
+
         if ($filial->matriz) {
             $filialSubstituta->update(['matriz' => true]);
             $filialCodigoManager->aplicar($filialSubstituta->refresh());

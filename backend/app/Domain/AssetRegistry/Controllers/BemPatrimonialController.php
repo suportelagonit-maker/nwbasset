@@ -147,8 +147,37 @@ class BemPatrimonialController extends Controller
     public function destroy(BemPatrimonial $bem): JsonResponse
     {
         $this->empresaContext()->garantirModelDaEmpresa($bem);
+        $this->garantirExclusaoPermitida($bem);
+
+        $dadosAnteriores = $bem->toArray();
         $bem->delete();
 
+        $this->logOperacaoPatrimonialService->registrar(
+            'EXCLUSAO_BEM',
+            $bem,
+            $bem->empresa_id,
+            $dadosAnteriores,
+            [],
+        );
+
         return response()->json(['message' => 'Bem patrimonial removido com sucesso.']);
+    }
+
+    /**
+     * Excluir serve para desfazer um cadastro errado. Bem que ja tem historia
+     * (movimentacao, baixa, mes fechado, inventario concluido) sai por Baixa:
+     * apagar levaria junto a depreciacao fechada e a rastreabilidade.
+     */
+    private function garantirExclusaoPermitida(BemPatrimonial $bem): void
+    {
+        $motivo = match (true) {
+            $bem->baixas()->exists() => 'ele tem baixa registrada',
+            $bem->transferencias()->exists() => 'ele já foi transferido',
+            $bem->depreciacoes()->whereNotNull('fechado_em')->exists() => 'ele tem depreciação em mês fechado',
+            $bem->inventarioItens()->whereHas('inventario', fn ($q) => $q->where('status', 'FINALIZADO'))->exists() => 'ele faz parte de um inventário finalizado',
+            default => null,
+        };
+
+        abort_if($motivo !== null, 409, 'Não é possível excluir este bem porque '.$motivo.'. Para tirá-lo do patrimônio, registre uma baixa.');
     }
 }

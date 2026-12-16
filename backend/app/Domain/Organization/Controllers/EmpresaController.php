@@ -63,6 +63,7 @@ class EmpresaController extends Controller
         $this->authorize('delete', $empresa);
 
         $dadosAnteriores = $empresa->toArray();
+        app(\App\Domain\MultiCompany\Services\VinculosService::class)->garantirSemVinculos($empresa);
         $empresa->delete();
 
         $auditLogger->log(

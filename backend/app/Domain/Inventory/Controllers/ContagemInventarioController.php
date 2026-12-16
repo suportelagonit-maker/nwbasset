@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inventory\Controllers;
 
+use App\Domain\Inventory\Enums\InventarioStatusEnum;
 use App\Domain\Inventory\Enums\ResultadoLeituraEnum;
 use App\Domain\Inventory\Models\Inventario;
 use App\Domain\Inventory\Models\InventarioItem;
@@ -106,8 +107,8 @@ class ContagemInventarioController extends Controller
             'leituras' => ['required', 'array', 'min:1', 'max:200'],
             'leituras.*.codigo' => ['required', 'string', 'max:255'],
             'leituras.*.origem_id' => ['nullable', 'string', 'max:64'],
-            'leituras.*.local_id' => ['nullable', 'integer', 'exists:locais,id'],
-            'leituras.*.responsavel_id' => ['nullable', 'integer', 'exists:responsaveis,id'],
+            'leituras.*.local_id' => ['nullable', 'integer'],
+            'leituras.*.responsavel_id' => ['nullable', 'integer'],
             'leituras.*.lido_em' => ['nullable', 'date'],
             'leituras.*.observacoes' => ['nullable', 'string', 'max:500'],
         ], [], [
@@ -127,6 +128,12 @@ class ContagemInventarioController extends Controller
     public function finalizar(Request $request, Inventario $inventario): JsonResponse
     {
         $this->garantirEmpresa($request, $inventario);
+
+        abort_if(
+            $inventario->status === InventarioStatusEnum::FINALIZADO->value,
+            422,
+            'Este inventário já foi finalizado.',
+        );
 
         $dados = $request->validate([
             'data_conciliacao' => ['nullable', 'date'],

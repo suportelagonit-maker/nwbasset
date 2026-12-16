@@ -47,6 +47,14 @@ class DepreciacaoOperacaoController extends Controller
         $dados = $this->validarCompetencia($request);
         $empresaId = (int) $request->attributes->get('empresa_id');
 
+        // Mes que ainda nao terminou pode receber bem novo: fechado, ele
+        // ficaria de fora da depreciacao sem ninguem perceber.
+        abort_if(
+            Carbon::parse($dados['competencia'])->startOfMonth()->greaterThanOrEqualTo(now()->startOfMonth()),
+            422,
+            'Só é possível fechar um mês que já terminou.',
+        );
+
         // Apura antes de fechar: fechar um mes sem apurar guardaria zero.
         $this->razaoService->processarAte($empresaId, $dados['competencia'], $dados['base_regra']);
 

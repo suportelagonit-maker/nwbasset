@@ -48,7 +48,7 @@ export const adminNavigation: AdminNavSection[] = [
         label: 'Unidades Administrativas',
         href: '/dashboard/modulos/unidades-administrativas',
         icon: 'office',
-        description: 'Estrutura administrativa vinculada · empresa e filial.',
+        description: 'Estrutura administrativa vinculada à empresa e à filial.',
         endpoints: ['/api/v1/unidades-administrativas'],
       },
       {
@@ -230,6 +230,55 @@ export const adminNavigation: AdminNavSection[] = [
     ],
   },
 ];
+
+/** Módulo de permissão que cada item do menu exige para abrir. */
+const PERMISSAO_DO_ITEM: Record<string, string> = {
+  dashboard: 'dashboard',
+  empresas: 'empresas',
+  filiais: 'filiais',
+  'unidades-administrativas': 'bens',
+  bens: 'bens',
+  'tipos-bens': 'depreciacoes',
+  'tipos-produtos': 'bens',
+  plaquetas: 'bens',
+  inventarios: 'inventarios',
+  locais: 'bens',
+  departamentos: 'bens',
+  responsaveis: 'bens',
+  'transferencias-bens': 'movimentacoes',
+  'baixas-bens': 'movimentacoes',
+  'historico-localizacao-bens': 'movimentacoes',
+  depreciacoes: 'depreciacoes',
+  conciliacoes: 'inventarios',
+  divergencias: 'inventarios',
+  relatorios: 'relatorios',
+  exportacoes: 'relatorios',
+  auditorias: 'relatorios',
+  'trilha-auditoria': 'auditoria',
+  usuarios: 'usuarios',
+  permissoes: 'permissoes',
+};
+
+/**
+ * Menu da pessoa: sem os itens que o servidor recusaria. `null` significa que
+ * não deu para saber as permissões; nesse caso mostra tudo, e o servidor
+ * continua sendo quem decide.
+ */
+export function navegacaoPermitida(permissoes: string[] | null): AdminNavSection[] {
+  if (permissoes === null || permissoes.includes('*')) {
+    return adminNavigation;
+  }
+
+  return adminNavigation
+    .map((secao) => ({
+      ...secao,
+      items: secao.items.filter((item) => {
+        const modulo = PERMISSAO_DO_ITEM[item.key];
+        return !modulo || permissoes.includes(`${modulo}.visualizar`);
+      }),
+    }))
+    .filter((secao) => secao.items.length > 0);
+}
 
 export const adminModules = adminNavigation
   .flatMap((section) => section.items)

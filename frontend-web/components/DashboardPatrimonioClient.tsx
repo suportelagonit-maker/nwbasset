@@ -553,7 +553,7 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
               resumo.divergencias_abertas
                 ? 'Pendentes de tratamento'
                 : resumo.inventarios_abertos
-                  ? 'Aguardando fim do inventário'
+                  ? 'Nenhuma pendente até agora'
                   : 'Patrimônio conciliado'
             }
             tone={resumo.divergencias_abertas ? 'rose' : resumo.inventarios_abertos ? 'neutral' : 'mint'}

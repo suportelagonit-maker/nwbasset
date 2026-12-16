@@ -12,6 +12,7 @@ use App\Domain\Auth\Queries\UsuarioIndexQuery;
 use App\Domain\Auth\Requests\StoreUsuarioRequest;
 use App\Domain\Auth\Requests\UpdateUsuarioRequest;
 use App\Domain\Auth\Resources\UsuarioResource;
+use App\Domain\Auth\Services\AuthService;
 use App\Domain\Administration\Services\PermissionCatalogService;
 use App\Domain\Audit\Enums\AuditoriaEventoEnum;
 use App\Domain\Audit\Services\AuditLogger;
@@ -43,15 +44,17 @@ class UsuarioController extends Controller
 
         $allowedPermissionPrefixes = $usuario && method_exists($usuario, 'isSuperAdmin') && $usuario->isSuperAdmin()
             ? null
-            : ['filiais.', 'bens.', 'movimentacoes.', 'inventarios.', 'depreciacoes.', 'relatorios.', 'dashboard.'];
+            : ['filiais.', 'bens.', 'movimentacoes.', 'inventarios.', 'depreciacoes.', 'relatorios.', 'dashboard.', 'auditoria.'];
+        // So aparece para marcar o que quem esta cadastrando tambem tem.
+        $concediveis = app(AuthService::class)->listarPermissoes($usuario, (int) $request->attributes->get('empresa_id'));
 
         $permissoes = collect($catalog->definitions())
-            ->filter(function (array $item) use ($allowedPermissionPrefixes): bool {
+            ->filter(function (array $item) use ($allowedPermissionPrefixes, $concediveis): bool {
                 if ($allowedPermissionPrefixes === null) {
                     return true;
                 }
 
-                return collect($allowedPermissionPrefixes)
+                return in_array($item['codigo'], $concediveis, true) && collect($allowedPermissionPrefixes)
                     ->contains(fn (string $prefix) => str_starts_with($item['codigo'], $prefix));
             })
             ->groupBy('grupo')
@@ -70,12 +73,12 @@ class UsuarioController extends Controller
             ->orderBy('role')
             ->orderBy('permissao')
             ->get()
-            ->filter(function (RolePermissao $item) use ($allowedPermissionPrefixes): bool {
+            ->filter(function (RolePermissao $item) use ($allowedPermissionPrefixes, $concediveis): bool {
                 if ($allowedPermissionPrefixes === null) {
                     return true;
                 }
 
-                return collect($allowedPermissionPrefixes)
+                return in_array($item->permissao, $concediveis, true) && collect($allowedPermissionPrefixes)
                     ->contains(fn (string $prefix) => str_starts_with($item->permissao, $prefix));
             })
             ->groupBy('role')
@@ -104,7 +107,7 @@ class UsuarioController extends Controller
 
     public function show(Usuario $usuario, Request $request): UsuarioResource
     {
-        $this->empresaContext()->garantirModelRelacionadoDaEmpresa($usuario, 'empresa', null, 'id');
+        $this->garantirUsuarioDaEmpresa($usuario, $request);
 
         return new UsuarioResource(
             $usuario->load([
@@ -117,7 +120,7 @@ class UsuarioController extends Controller
 
     public function update(UpdateUsuarioRequest $request, Usuario $usuario, UpdateUsuarioAction $action): UsuarioResource
     {
-        $this->empresaContext()->garantirModelRelacionadoDaEmpresa($usuario, 'empresa', null, 'id');
+        $this->garantirUsuarioDaEmpresa($usuario, $request);
         $this->assertUsuarioGerenciavel($usuario, $request->user());
 
         return new UsuarioResource(
@@ -132,11 +135,14 @@ class UsuarioController extends Controller
 
     public function destroy(Usuario $usuario, Request $request, AuditLogger $auditLogger): JsonResponse
     {
-        $this->empresaContext()->garantirModelRelacionadoDaEmpresa($usuario, 'empresa', null, 'id');
+        $this->garantirUsuarioDaEmpresa($usuario, $request);
         $this->assertUsuarioGerenciavel($usuario, $request->user());
+
+        abort_if((int) $usuario->id === (int) $request->user()?->id, 422, 'Você não pode inativar o próprio usuário.');
 
         $dadosAnteriores = $usuario->toArray();
         $usuario->update(['ativo' => false]);
+        $usuario->tokens()->delete();
 
         $auditLogger->log(
             usuario: $request->user(),
@@ -151,12 +157,24 @@ class UsuarioController extends Controller
         return response()->json(['message' => 'Usuário inativado com sucesso.']);
     }
 
+    /** O usuario e da empresa pelo vinculo, e nao so quando ela e a principal dele. */
+    private function garantirUsuarioDaEmpresa(Usuario $usuario, Request $request): void
+    {
+        abort_unless(
+            $usuario->empresas()->where('empresas.id', (int) $request->attributes->get('empresa_id'))->exists(),
+            404,
+            'Usuário não encontrado nesta empresa.',
+        );
+    }
+
     private function assertUsuarioGerenciavel(Usuario $usuarioAlvo, mixed $actor): void
     {
         if ($usuarioAlvo->canBeManagedBy($actor instanceof Usuario ? $actor : null)) {
             return;
         }
 
-        throw new AuthorizationException('O usuário admin@nwbasset.local é protegido e só pode ser alterado por ele mesmo.');
+        throw new AuthorizationException($usuarioAlvo->isUltraAdmin()
+            ? 'O usuário admin@nwbasset.local é protegido e só pode ser alterado por ele mesmo.'
+            : 'Somente um super administrador pode alterar este usuário.');
     }
 }

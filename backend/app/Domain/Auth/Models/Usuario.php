@@ -95,6 +95,11 @@ class Usuario extends Authenticatable
 
     public function canBeManagedBy(?self $actor): bool
     {
+        // Admin de empresa nao altera (nem troca a senha de) um super admin.
+        if ($this->isSuperAdmin() && ! $actor?->isSuperAdmin()) {
+            return false;
+        }
+
         if (! $this->isUltraAdmin()) {
             return true;
         }

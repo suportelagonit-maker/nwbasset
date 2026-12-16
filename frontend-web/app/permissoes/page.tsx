@@ -124,6 +124,16 @@ export default async function PermissoesPage() {
       redirect('/api/auth/logout');
     }
 
+    if (error instanceof AdminApiError && error.status === 403) {
+      return (
+        <AdminShell title="Permissões por perfil">
+          <section className="panel-surface rounded-[22px] p-6 text-[14px] text-[var(--muted)]">
+            Seu perfil não tem permissão para ver esta tela. Se precisar dela, fale com o administrador.
+          </section>
+        </AdminShell>
+      );
+    }
+
     throw error;
   }
 }

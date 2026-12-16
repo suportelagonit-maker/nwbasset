@@ -17,7 +17,7 @@ class UpdateInventarioRequest extends BaseInventoryRequest
             // Locais escolhidos = inventario rotativo: so eles entram na
             // contagem. Vazio = a filial inteira, como antes.
             'locais' => ['nullable', 'array'],
-            'locais.*' => ['integer', 'exists:locais,id'],
+            'locais.*' => ['integer', $this->daEmpresaAtiva('locais')],
             'tipo' => ['nullable', 'in:COMPLETO,ROTATIVO'],
             'data_inicio' => ['sometimes', 'required', 'date'],
             'data_fim' => ['nullable', 'date', 'after_or_equal:'.$dataInicio],

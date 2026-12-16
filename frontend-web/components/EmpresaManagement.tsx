@@ -329,7 +329,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
       | null;
 
     if (handleUnauthorizedClientResponse(response.status, payload?.message)) {
-      throw new Error('Sess?o expirada.');
+      throw new Error('Sessão expirada.');
     }
 
     if (!response.ok || !payload?.data) {
@@ -360,7 +360,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
         | null;
 
       if (handleUnauthorizedClientResponse(response.status, payload?.message)) {
-        throw new Error('Sess?o expirada.');
+        throw new Error('Sessão expirada.');
       }
 
       if (!response.ok || !payload?.data) {
@@ -391,7 +391,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
       | null;
 
     if (handleUnauthorizedClientResponse(response.status, payload?.message)) {
-      throw new Error('Sess?o expirada.');
+      throw new Error('Sessão expirada.');
     }
 
     if (!response.ok || !payload?.data) {
@@ -632,7 +632,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
                     </td>
                     <td className="px-4 py-4">
                       <p className="font-semibold">ID {empresa.id}</p>
-                      <p className="mt-1 text-xs text-[var(--muted)]">{empresa.codigo ?? 'C?digo autom?tico'}</p>
+                      <p className="mt-1 text-xs text-[var(--muted)]">{empresa.codigo ?? 'Código automático'}</p>
                     </td>
                     <td className="px-4 py-4">{empresa.cnpj}</td>
                     <td className="px-4 py-4">

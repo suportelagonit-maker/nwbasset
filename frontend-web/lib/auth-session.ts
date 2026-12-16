@@ -49,6 +49,7 @@ export type AuthSession = {
 };
 
 export type AuthMeData = {
+  permissoes?: string[];
   is_super_admin?: boolean;
   empresa_atual?: {
     id?: number;

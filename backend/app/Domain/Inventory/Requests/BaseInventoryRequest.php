@@ -29,7 +29,15 @@ abstract class BaseInventoryRequest extends FormRequest
 
     protected function inventarioRule(bool $required = true): array
     {
-        return [$required ? 'required' : 'sometimes', 'integer', Rule::exists('inventarios', 'id')];
+        return [$required ? 'required' : 'sometimes', 'integer', $this->daEmpresaAtiva('inventarios')];
+    }
+
+    /** Registro que existe E pertence a empresa ativa da requisicao. */
+    protected function daEmpresaAtiva(string $tabela): \Illuminate\Validation\Rules\Exists
+    {
+        $empresaId = (int) $this->attributes->get('empresa_id');
+
+        return Rule::exists($tabela, 'id')->where(fn ($query) => $query->where('empresa_id', $empresaId));
     }
 
     protected function bemNoInventarioRule(?int $inventarioId, bool $required = true): array

@@ -52,8 +52,15 @@ class ContagemInventarioService
         }
 
         $resultados = [];
+        // Local ou responsavel apagado depois da leitura (ou de outra empresa)
+        // vira "nao informado". Recusar travava a fila do aparelho inteira.
+        $locais = $this->idsDaEmpresa('locais', $inventario, array_column($leituras, 'local_id'));
+        $responsaveis = $this->idsDaEmpresa('responsaveis', $inventario, array_column($leituras, 'responsavel_id'));
 
         foreach ($leituras as $leitura) {
+            $leitura['local_id'] = in_array((int) ($leitura['local_id'] ?? 0), $locais, true) ? (int) $leitura['local_id'] : null;
+            $leitura['responsavel_id'] = in_array((int) ($leitura['responsavel_id'] ?? 0), $responsaveis, true) ? (int) $leitura['responsavel_id'] : null;
+
             $resultados[] = DB::transaction(
                 fn (): array => $this->registrarUma($inventario, $leitura, $usuario),
             );
@@ -67,6 +74,19 @@ class ContagemInventarioService
             'leituras' => $resultados,
             'resumo' => $this->resumo($inventario->fresh()),
         ];
+    }
+
+    /** @return array<int, int> */
+    private function idsDaEmpresa(string $tabela, Inventario $inventario, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+
+        return $ids === [] ? [] : DB::table($tabela)
+            ->where('empresa_id', $inventario->empresa_id)
+            ->whereIn('id', $ids)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 
     /**

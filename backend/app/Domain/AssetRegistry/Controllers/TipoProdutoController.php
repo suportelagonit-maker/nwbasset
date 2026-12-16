@@ -115,6 +115,7 @@ class TipoProdutoController extends Controller
             abort(403, 'Acesso negado ao produto de outra empresa.');
         }
 
+        app(\App\Domain\MultiCompany\Services\VinculosService::class)->garantirSemVinculos($tipos_produto);
         $tipos_produto->delete();
 
         return response()->noContent();

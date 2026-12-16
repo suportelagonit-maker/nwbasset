@@ -24,8 +24,35 @@ class UpdateUsuarioRequest extends FormRequest
             'role' => ['sometimes', 'required', 'string', Rule::in($this->allowedRoles())],
             'ativo' => ['sometimes', 'boolean'],
             'permissoes' => ['nullable', 'array'],
-            'permissoes.*' => ['string', 'max:120'],
+            'permissoes.*' => ['string', 'max:120', Rule::in($this->permissoesConcediveis())],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower(trim($this->input('email')))]);
+        }
+    }
+
+    /** Ninguem concede o que nao tem. O que a pessoa ja possuia pode ser mantido. */
+    private function permissoesConcediveis(): array
+    {
+        $catalogo = array_column(app(\App\Domain\Administration\Services\PermissionCatalogService::class)->definitions(), 'codigo');
+        $ator = $this->user();
+
+        if ($ator?->isSuperAdmin()) {
+            return $catalogo;
+        }
+
+        $empresaId = (int) $this->attributes->get('empresa_id');
+        $auth = app(\App\Domain\Auth\Services\AuthService::class);
+        $alvo = $this->route('usuario');
+
+        return array_values(array_unique([
+            ...array_intersect($catalogo, $auth->listarPermissoes($ator, $empresaId)),
+            ...($alvo ? $auth->listarPermissoes($alvo, $empresaId) : []),
+        ]));
     }
 
     private function allowedRoles(): array
@@ -36,10 +63,14 @@ class UpdateUsuarioRequest extends FormRequest
             return RoleEnum::values();
         }
 
-        return [
+        $perfilAtual = $this->route('usuario')?->roleForEmpresa((int) $this->attributes->get('empresa_id'));
+
+        // Manter o perfil que a pessoa ja tem nao e promove-la.
+        return array_values(array_unique(array_filter([
             RoleEnum::GESTOR_PATRIMONIAL->value,
             RoleEnum::AUDITOR->value,
             RoleEnum::OPERADOR_INVENTARIO->value,
-        ];
+            $perfilAtual,
+        ])));
     }
 }

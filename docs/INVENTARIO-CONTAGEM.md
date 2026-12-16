@@ -143,3 +143,28 @@ integração à parte, com o coletor do fabricante.
   departamento ou por responsável.
 - A leitura por NFC foi implementada, mas **não foi testada em aparelho
   Android real** — só o caminho de ausência de suporte foi verificado.
+
+## Tratamento das divergências
+
+Toda divergência nasce **pendente** e só sai das pendências quando alguém
+clica em *Marcar como tratada* e diz o que foi feito (`POST
+divergencias/{id}/tratar`, campo `tratativa`). Dá para reabrir.
+
+- O Painel de Controle e o Relatório BI contam as **pendentes**, de qualquer
+  inventário, inclusive finalizado: é na finalização que elas nascem.
+- Refazer a conciliação recria as automáticas, mas mantém as já tratadas e as
+  lançadas à mão (`origem = MANUAL`).
+- Finalizar pela edição do inventário também concilia.
+
+## Regras de campo
+
+- Registrar leitura, finalizar e tratar divergência exigem
+  `inventarios.atualizar`, e não `criar`: é o que o Operador de inventário tem.
+- A câmera fica aberta entre uma leitura e outra; a mesma etiqueta só conta de
+  novo depois de 4 segundos fora de vista.
+- Não é possível finalizar com leitura presa no aparelho.
+- Local ou responsável apagado depois da leitura vira "não informado", em vez
+  de travar a fila.
+- Sem rede, a tela precisa já estar aberta: por segurança, o aplicativo não
+  guarda telas com dados no aparelho. As leituras feitas não se perdem, mesmo
+  fechando o navegador.

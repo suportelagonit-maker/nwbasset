@@ -18,6 +18,7 @@ import {
 import { generateBiReportPdf, type BiPdfChart, type BiPdfTable } from '@/lib/bi-report-pdf';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { toFriendlyError } from '@/lib/feedback-message';
+import { buscarTudo } from '@/lib/buscar-tudo';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 /* ------------------------------------------------------------------ */
@@ -71,7 +72,14 @@ type DivergenciaRow = {
   descricao_bem: string | null;
   tipo_divergencia: string;
   descricao: string | null;
+  situacao?: string;
+  tratativa?: string | null;
 };
+
+/** Situação por extenso: o que falta resolver e o que já foi feito. */
+function situacaoDivergencia(row: { situacao?: string; tratativa?: string | null }) {
+  return row.situacao === 'TRATADA' ? `Tratada: ${row.tratativa ?? ''}` : 'Pendente';
+}
 
 type ReportData = {
   local: BensPorLocalRow[];
@@ -503,8 +511,8 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
 
     async function loadOptions() {
       const [filiaisResponse, inventariosResponse] = await Promise.all([
-        fetch('/api/filiais', { headers: { Accept: 'application/json' }, cache: 'no-store' }).catch(() => null),
-        fetch('/api/admin/inventarios?per_page=100', { headers: { Accept: 'application/json' }, cache: 'no-store' }).catch(() => null),
+        buscarTudo('/api/admin/filiais').catch(() => null),
+        buscarTudo('/api/admin/inventarios').catch(() => null),
       ]);
 
       if (!alive) {
@@ -541,7 +549,8 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
     const inventariosAbertos = data.inventario.filter((row) => row.status !== 'FINALIZADO').length;
     const itensInventariados = sum(data.inventario, (row) => row.total_itens);
     const bensEncontrados = sum(data.inventario, (row) => row.total_bens_encontrados);
-    const totalDivergencias = data.divergencias.length;
+    // Mesma conta do Painel de Controle: só as que ainda pedem ação.
+    const totalDivergencias = data.divergencias.filter((row) => row.situacao !== 'TRATADA').length;
 
     return {
       totalBens,
@@ -555,6 +564,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       totalInventarios: data.inventario.length,
       coberturaInventario: percent(bensEncontrados, itensInventariados),
       totalDivergencias,
+      divergenciasTratadas: data.divergencias.length - totalDivergencias,
       taxaDivergencia: percent(totalDivergencias, itensInventariados),
     };
   }, [data]);
@@ -609,7 +619,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
 
   const divergenciaChart = useMemo(() => {
     const counts = new Map<string, number>();
-    data.divergencias.forEach((row) => counts.set(row.tipo_divergencia, (counts.get(row.tipo_divergencia) ?? 0) + 1));
+    data.divergencias.filter((row) => row.situacao !== 'TRATADA').forEach((row) => counts.set(row.tipo_divergencia, (counts.get(row.tipo_divergencia) ?? 0) + 1));
     return Array.from(counts.entries())
       .map(([tipo, quantidade]) => ({ nome: TIPO_DIVERGENCIA_LABEL[tipo] ?? tipo, quantidade }))
       .sort((a, b) => b.quantidade - a.quantidade);
@@ -720,16 +730,18 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       const principal = divergenciaChart[0];
       list.push({
         tone: kpis.taxaDivergencia >= 10 ? 'bad' : 'warn',
-        title: `${formatNumber(kpis.totalDivergencias)} divergência(s) — ${formatPercent(kpis.taxaDivergencia)} dos itens inventariados`,
+        title: `${formatNumber(kpis.totalDivergencias)} divergência(s) pendente(s) — ${formatPercent(kpis.taxaDivergencia)} dos itens inventariados`,
         text: principal
-          ? `Tipo predominante: ${principal.nome} (${principal.quantidade}). Trate em Inventário > Divergências antes de conciliar.`
-          : 'Trate as divergências em Inventário > Divergências antes de conciliar.',
+          ? `Tipo predominante: ${principal.nome} (${principal.quantidade}). Corrija a causa e marque como tratada em Inventário > Divergências.`
+          : 'Corrija a causa e marque como tratada em Inventário > Divergências.',
       });
     } else if (data.inventario.length) {
       list.push({
         tone: 'good',
-        title: 'Nenhuma divergência registrada',
-        text: 'Os inventários realizados não apontam diferenças entre o sistema e a contagem física.',
+        title: 'Nenhuma divergência pendente',
+        text: kpis.divergenciasTratadas
+          ? `As ${formatNumber(kpis.divergenciasTratadas)} divergência(s) encontradas nos inventários já foram tratadas.`
+          : 'Os inventários realizados não apontam diferenças entre o sistema e a contagem física.',
       });
     }
 
@@ -813,8 +825,8 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       default:
         downloadCsv(
           `divergencias-${stamp}.csv`,
-          ['Inventário', 'Tombo', 'Bem', 'Tipo', 'Descrição'],
-          data.divergencias.map((row) => [row.inventario ?? '', row.numero_tombo ?? '', row.descricao_bem ?? '', TIPO_DIVERGENCIA_LABEL[row.tipo_divergencia] ?? row.tipo_divergencia, row.descricao ?? '']),
+          ['Inventário', 'Tombo', 'Bem', 'Tipo', 'Descrição', 'Situação'],
+          data.divergencias.map((row) => [row.inventario ?? '', row.numero_tombo ?? '', row.descricao_bem ?? '', TIPO_DIVERGENCIA_LABEL[row.tipo_divergencia] ?? row.tipo_divergencia, row.descricao ?? '', situacaoDivergencia(row)]),
         );
     }
   }
@@ -908,13 +920,14 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
         },
         {
           title: 'Divergências',
-          head: ['Inventário', 'Tombo', 'Bem', 'Tipo', 'Descrição'],
+          head: ['Inventário', 'Tombo', 'Bem', 'Tipo', 'Descrição', 'Situação'],
           body: data.divergencias.map((row) => [
             row.inventario ?? `#${row.inventario_id}`,
             row.numero_tombo ?? '-',
             row.descricao_bem ?? '',
             TIPO_DIVERGENCIA_LABEL[row.tipo_divergencia] ?? row.tipo_divergencia,
             row.descricao ?? '',
+            situacaoDivergencia(row),
           ]),
           emptyText: 'Nenhuma divergência registrada - patrimônio conciliado.',
         },
@@ -938,7 +951,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
             value: `${formatNumber(kpis.inventariosAbertos)} / ${formatNumber(kpis.totalInventarios)}`,
             hint: `Cobertura ${formatPercent(kpis.coberturaInventario)}`,
           },
-          { label: 'Divergências', value: formatNumber(kpis.totalDivergencias), hint: `${formatPercent(kpis.taxaDivergencia)} dos itens inventariados` },
+          { label: 'Divergências pendentes', value: formatNumber(kpis.totalDivergencias), hint: `${formatPercent(kpis.taxaDivergencia)} dos itens inventariados` },
         ],
         insights,
         charts,
@@ -1041,6 +1054,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       sortValue: (row) => row.tipo_divergencia,
     },
     { key: 'desc', label: 'Descrição', render: (row) => <span className="text-[var(--muted)]">{row.descricao ?? '—'}</span> },
+    { key: 'situacao', label: 'Situação', render: (row) => situacaoDivergencia(row), sortValue: (row) => row.situacao ?? '' },
   ];
 
   return (
@@ -1141,9 +1155,9 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
           tone={kpis.inventariosAbertos ? 'accent' : 'neutral'}
         />
         <KpiTile
-          label="Divergências"
+          label="Divergências pendentes"
           value={formatNumber(kpis.totalDivergencias)}
-          hint={`${formatPercent(kpis.taxaDivergencia)} dos itens`}
+          hint={`${formatPercent(kpis.taxaDivergencia)} dos itens · ${formatNumber(kpis.divergenciasTratadas)} tratada(s)`}
           tone={kpis.totalDivergencias ? 'rose' : 'mint'}
         />
       </section>

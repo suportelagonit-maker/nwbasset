@@ -4,6 +4,7 @@ import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { buscarTudo } from '@/lib/buscar-tudo';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 import PatrimonioEtiquetaCard from './PatrimonioEtiquetaCard';
@@ -211,18 +212,9 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
 
     try {
       const [plaquetasResponse, filiaisResponse, bensResponse] = await Promise.all([
-        fetch('/api/admin/plaquetas?per_page=200', {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-        }),
-        fetch('/api/admin/filiais?per_page=100', {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-        }),
-        fetch('/api/admin/bens?per_page=300', {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-        }),
+        buscarTudo('/api/admin/plaquetas'),
+        buscarTudo('/api/admin/filiais'),
+        buscarTudo('/api/admin/bens'),
       ]);
 
       if (!plaquetasResponse.ok) {
@@ -230,7 +222,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         if (handleUnauthorizedClientResponse(plaquetasResponse.status, message)) {
           return;
         }
-        throw new Error(message || 'Nao foi possivel consultar as plaquetas.');
+        throw new Error(message || 'Não foi possível consultar as plaquetas.');
       }
 
       if (!filiaisResponse.ok) {
@@ -238,7 +230,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         if (handleUnauthorizedClientResponse(filiaisResponse.status, message)) {
           return;
         }
-        throw new Error(message || 'Nao foi possivel consultar as filiais.');
+        throw new Error(message || 'Não foi possível consultar as filiais.');
       }
 
       if (!bensResponse.ok) {
@@ -246,7 +238,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         if (handleUnauthorizedClientResponse(bensResponse.status, message)) {
           return;
         }
-        throw new Error(message || 'Nao foi possivel consultar os bens patrimoniais.');
+        throw new Error(message || 'Não foi possível consultar os bens patrimoniais.');
       }
 
       const [plaquetasPayload, filiaisPayload, bensPayload] = await Promise.all([
@@ -311,7 +303,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         if (handleUnauthorizedClientResponse(response.status, message)) {
           return;
         }
-        throw new Error(message || 'Nao foi possivel cadastrar a plaqueta.');
+        throw new Error(message || 'Não foi possível cadastrar a plaqueta.');
       }
 
       setShowCreateModal(false);
@@ -413,7 +405,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         if (handleUnauthorizedClientResponse(response.status, message)) {
           return;
         }
-        throw new Error(message || 'Nao foi possivel vincular a plaqueta ao bem.');
+        throw new Error(message || 'Não foi possível vincular a plaqueta ao bem.');
       }
 
       setBindPlaqueta(null);
@@ -450,7 +442,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
       const message = await response.text();
       if (handleUnauthorizedClientResponse(response.status, message)) {
       }
-      throw new Error(message || 'Nao foi possivel remover a plaqueta.');
+      throw new Error(message || 'Não foi possível remover a plaqueta.');
     }
 
     await loadData();
@@ -589,7 +581,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
 
   async function startScannerWithZxing() {
     if (!videoRef.current) {
-      throw new Error('Nao foi possivel iniciar a camera.');
+      throw new Error('Não foi possível iniciar a câmera.');
     }
 
     const hints = new Map<DecodeHintType, unknown>();
@@ -689,7 +681,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
 
             if (!scanCtx) {
-              throw new Error('Nao foi possivel processar a imagem da camera.');
+              throw new Error('Não foi possível processar a imagem da câmera.');
             }
 
             scanCtx.drawImage(video, safeX, safeY, safeWidth, safeHeight, 0, 0, safeWidth, safeHeight);
@@ -782,7 +774,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
       streamRef.current = stream;
 
       if (!videoRef.current) {
-        throw new Error('Nao foi possivel iniciar a camera.');
+        throw new Error('Não foi possível iniciar a câmera.');
       }
 
       videoRef.current.srcObject = stream;
@@ -821,7 +813,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         void tick();
       });
     } catch (scanError) {
-      setScannerError(scanError instanceof Error ? scanError.message : 'Nao foi possivel iniciar o leitor de codigo.');
+      setScannerError(scanError instanceof Error ? scanError.message : 'Não foi possível iniciar o leitor de código.');
       stopScanner();
     }
   }

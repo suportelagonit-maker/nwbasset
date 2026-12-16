@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { buscarTudo } from '@/lib/buscar-tudo';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 import SystemConfirmDialog from './SystemConfirmDialog';
@@ -161,10 +162,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
     setError(null);
 
     try {
-      const response = await fetch('/api/filiais', {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-      });
+      const response = await buscarTudo('/api/admin/filiais');
 
       const payload = (await response.json().catch(() => null)) as { data?: FilialItem[]; message?: string } | null;
 

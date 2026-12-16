@@ -157,12 +157,20 @@ Route::prefix('v1')->group(function (): void {
                 ->parameters(['metodos-depreciacao' => 'metodo_depreciacao']);
         });
 
+        // Contar, finalizar e tratar divergencia e mexer num inventario que ja
+        // existe. Por serem POST, exigiam a permissao de CRIAR inventario, e o
+        // operador de inventario nao conseguia registrar nenhuma leitura.
+        Route::middleware(['empresa.context', 'role.permission:inventarios,atualizar'])->group(function (): void {
+            Route::post('inventarios/{inventario}/leituras', [ContagemInventarioController::class, 'registrarLeituras']);
+            Route::post('inventarios/{inventario}/finalizar', [ContagemInventarioController::class, 'finalizar']);
+            Route::post('divergencias/{divergencia}/tratar', [DivergenciaInventarioController::class, 'tratar']);
+            Route::post('divergencias/{divergencia}/reabrir', [DivergenciaInventarioController::class, 'reabrir']);
+        });
+
         Route::middleware(['empresa.context', 'role.permission:inventarios'])->group(function (): void {
             // Contagem em campo: leitura de etiqueta, fila offline e
             // conciliacao ao final.
             Route::get('inventarios/{inventario}/contagem', [ContagemInventarioController::class, 'show']);
-            Route::post('inventarios/{inventario}/leituras', [ContagemInventarioController::class, 'registrarLeituras']);
-            Route::post('inventarios/{inventario}/finalizar', [ContagemInventarioController::class, 'finalizar']);
             Route::apiResource('inventarios', InventarioController::class)
                 ->parameters(['inventarios' => 'inventario']);
             Route::apiResource('inventario-itens', InventarioItemController::class)

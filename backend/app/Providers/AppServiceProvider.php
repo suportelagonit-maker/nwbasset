@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -48,6 +49,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Perfil::class, PerfilPolicy::class);
         Gate::policy(Permissao::class, PermissaoPolicy::class);
         Gate::policy(AuditoriaEvento::class, AuditoriaEventoPolicy::class);
+
+        // Usuario inativado perde o acesso na hora, e nao so quando o token vence.
+        Sanctum::authenticateAccessTokensUsing(
+            static fn ($token, bool $valido): bool => $valido && (bool) ($token->tokenable?->ativo ?? false),
+        );
 
         // Freio contra força bruta no login: por IP e por par e-mail+IP.
         // O CAPTCHA continua sendo a primeira barreira; isto cobre o caso de

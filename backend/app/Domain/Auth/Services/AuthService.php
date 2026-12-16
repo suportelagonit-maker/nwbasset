@@ -269,7 +269,12 @@ class AuthService
 
     public function gerarToken(Usuario $usuario, string $deviceName): string
     {
-        $usuario->tokens()->where('name', $deviceName)->delete();
+        // Remove so as sessoes vencidas. Antes apagava todas as do mesmo tipo:
+        // entrar pelo celular para contar o inventario derrubava o computador.
+        $usuario->tokens()
+            ->where('name', $deviceName)
+            ->where('created_at', '<', now()->subMinutes((int) config('sanctum.expiration', 720)))
+            ->delete();
 
         return $usuario->createToken($deviceName)->plainTextToken;
     }

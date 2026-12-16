@@ -16,7 +16,7 @@ class UnidadeAdministrativaController extends Controller
 {
     public function index(Request $request)
     {
-        $query = UnidadeAdministrativa::query()->orderBy('nome');
+        $query = UnidadeAdministrativa::query()->orderBy('nome')->orderBy('id');
 
         if ($request->filled('empresa_id')) {
             $query->where('empresa_id', $request->integer('empresa_id'));
@@ -44,11 +44,14 @@ class UnidadeAdministrativaController extends Controller
 
     public function show(UnidadeAdministrativa $unidadeAdministrativa): UnidadeAdministrativaResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($unidadeAdministrativa);
+
         return new UnidadeAdministrativaResource($unidadeAdministrativa);
     }
 
     public function update(UpdateUnidadeAdministrativaRequest $request, UnidadeAdministrativa $unidadeAdministrativa): UnidadeAdministrativaResource
     {
+        $this->empresaContext()->garantirModelDaEmpresa($unidadeAdministrativa);
         $unidadeAdministrativa->update(array_diff_key($request->validated(), ['codigo' => true]));
 
         return new UnidadeAdministrativaResource($unidadeAdministrativa->fresh());
@@ -56,6 +59,8 @@ class UnidadeAdministrativaController extends Controller
 
     public function destroy(UnidadeAdministrativa $unidadeAdministrativa): JsonResponse
     {
+        $this->empresaContext()->garantirModelDaEmpresa($unidadeAdministrativa);
+        app(\App\Domain\MultiCompany\Services\VinculosService::class)->garantirSemVinculos($unidadeAdministrativa);
         $unidadeAdministrativa->delete();
 
         return response()->json(['message' => 'Unidade administrativa removida com sucesso.']);

@@ -20,7 +20,7 @@ class RolePermissionMiddleware
 
         if (! $usuario) {
             return response()->json([
-                'message' => 'Nao autenticado.',
+                'message' => 'Não autenticado.',
             ], 401);
         }
 
@@ -28,7 +28,7 @@ class RolePermissionMiddleware
 
         if (! $this->authService->validarPermissao($usuario, $permissao, $request->attributes->get('empresa_id'))) {
             return response()->json([
-                'message' => 'Usuario sem permissao para esta operacao.',
+                'message' => 'Seu perfil não tem permissão para esta operação. Se precisar dela, fale com o administrador.',
                 'permissao' => $permissao,
             ], 403);
         }
