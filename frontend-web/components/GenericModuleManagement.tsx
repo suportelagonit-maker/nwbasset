@@ -4,6 +4,8 @@ import type { ChangeEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
+import { CopyIcon } from "@nwb/icons/react";
+import DuplicarBem from "@/components/DuplicarBem";
 import LeitorCodigo from "@/components/LeitorCodigo";
 import { PERMISSAO_DO_ITEM } from "@/lib/admin-navigation";
 import { getCrudModuleConfig } from "@/lib/module-crud-config";
@@ -761,6 +763,7 @@ export default function GenericModuleManagement({
     string,
     unknown
   > | null>(null);
+  const [bemDuplicado, setBemDuplicado] = useState<Record<string, unknown> | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [dataFimIndeterminada, setDataFimIndeterminada] = useState(false);
   const [tipoBemFiltro, setTipoBemFiltro] = useState<string>("");
@@ -2197,6 +2200,19 @@ export default function GenericModuleManagement({
           setMessageTitle(null);
         }}
       />
+      {bemDuplicado ? (
+        <DuplicarBem
+          bem={bemDuplicado}
+          plaquetas={lookups.plaquetas_disponiveis ?? []}
+          onFechar={() => setBemDuplicado(null)}
+          onSalvo={(texto) => {
+            setBemDuplicado(null);
+            setMessageTitle("Bem duplicado");
+            setMessage(texto);
+            void refreshAll();
+          }}
+        />
+      ) : null}
       <LeitorCodigo
         aberto={leitor !== null}
         onFechar={() => setLeitor(null)}
@@ -2486,6 +2502,21 @@ export default function GenericModuleManagement({
                                   
                                   <PencilIcon />
                                 </BotaoPermitido>
+                                {isAssetModule && record.status_bem !== "baixado" ? (
+                                  <BotaoPermitido exige="bens.criar"
+                                    type="button"
+                                    onClick={() => {
+                                      // As etiquetas livres mudam a cada cadastro.
+                                      void loadLookups();
+                                      setBemDuplicado(record);
+                                    }}
+                                    className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-2.5 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                                    title="Cadastrar outra peça igual, mudando a etiqueta e o número de série"
+                                  >
+                                    <CopyIcon className="h-4 w-4" />
+                                    Duplicar
+                                  </BotaoPermitido>
+                                ) : null}
                                 <BotaoPermitido exige={`${moduloPermissao}.excluir`}
                                   type="button"
                                   onClick={() => void handleDelete(record)}

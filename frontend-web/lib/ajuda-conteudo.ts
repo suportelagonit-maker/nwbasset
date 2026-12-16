@@ -297,6 +297,25 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         palavras: ['bem', 'ativo', 'cadastro', 'doação', 'doação recebida', 'termo de doação', 'compra', 'tombo', 'nota fiscal', 'foto', 'anexo', 'marca', 'modelo'],
       },
       {
+        id: 'bens-duplicar',
+        titulo: 'Como duplicar um bem do mesmo modelo',
+        objetivo: 'Cadastrar outras peças iguais informando só a etiqueta e o número de série de cada uma.',
+        open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
+        requer: 'O primeiro bem já cadastrado e uma etiqueta livre para cada cópia.',
+        passos: [
+          { onde: 'Lista de bens › Duplicar', acao: 'Ache o bem que já está cadastrado e clique em Duplicar.' },
+          { onde: 'Nova etiqueta', acao: 'Escolha o número ou use Ler etiqueta com a câmera.' },
+          { onde: 'Novo número de série', acao: 'Digite o número do aparelho ou use Ler número de série. Confira com o que está escrito depois de S/N.', porque: 'Em peças iguais, é o número de série que diz qual é qual.' },
+          { onde: 'Adicionar outra cópia', acao: 'Repita para as demais peças, até 20 de uma vez, e clique em Criar cópias.' },
+        ],
+        dicas: [
+          'São copiados produto, marca, modelo, descrição, local, responsável, origem, doador, data, valor, fotos e documentos.',
+          'Etiqueta ou número de série já usado em outro bem é recusado, e nenhuma cópia é criada.',
+          'Se a peça for para outra sala, faça uma Transferência depois de duplicar.',
+        ],
+        palavras: ['duplicar', 'copiar', 'clonar', 'repetir', 'igual', 'mesmo modelo', 'número de série', 'serial', 'lote'],
+      },
+      {
         id: 'bens-consultar',
         titulo: 'Como consultar, editar ou excluir um bem',
         objetivo: 'Localizar um bem na lista e manter o cadastro atualizado.',
@@ -304,7 +323,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
         passos: [
           { onde: 'Lista de bens', acao: 'Cada linha mostra foto, descrição, tombo, estrutura, local/responsável, valores e status. Para achar um bem, digite em Buscar nesta lista o nome, o número ou a sala.' },
-          { onde: 'Coluna Ações', acao: 'Clique no olho para ver a ficha completa, no lápis para editar e na lixeira para excluir.', porque: 'A exclusão pede confirmação; para retirar um bem do patrimônio de forma auditável, prefira registrar uma Baixa Patrimonial.' },
+          { onde: 'Coluna Ações', acao: 'Clique no olho para ver a ficha completa, no lápis para editar, em Duplicar para cadastrar outra peça igual e na lixeira para excluir.', porque: 'A exclusão pede confirmação; para retirar um bem do patrimônio de forma auditável, prefira registrar uma Baixa Patrimonial.' },
           { onde: 'Edição', acao: 'A edição abre o mesmo assistente em quatro etapas; as etapas no alto mostram onde você está.' },
         ],
         palavras: ['editar', 'excluir', 'ficha', 'consulta'],

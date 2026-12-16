@@ -356,6 +356,43 @@ class ProntidaoUsoTest extends TestCase
         $this->assertSame(1, collect($this->getJson('/api/v1/relatorios/origem')->assertOk()->json())->where('forma_aquisicao', 'DOACAO_RECEBIDA')->count());
     }
 
+    public function test_duplicar_bem_copia_tudo_menos_etiqueta_e_serie(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $this->entrar(RoleEnum::GESTOR_PATRIMONIAL);
+        $empresaId = $this->a['empresa']->id;
+        $bem = $this->a['bem'];
+        $bem->update(['numero_serie' => 'SN-1', 'marca' => 'Dell', 'modelo' => 'X', 'forma_aquisicao' => 'DOACAO_RECEBIDA', 'doador' => 'Parceira', 'valor_aquisicao' => 2500]);
+        $this->post("/api/v1/bens/{$bem->id}/imagens", ['imagens' => [\Illuminate\Http\UploadedFile::fake()->image('foto.jpg')]], ['Accept' => 'application/json'])->assertSuccessful();
+        foreach (['7001', '7002', '7003'] as $n) {
+            $this->postJson('/api/v1/plaquetas/estoque', ['empresa_id' => $empresaId, 'numero_plaqueta' => $n, 'codigo_barras_conteudo' => $n])->assertSuccessful();
+        }
+        $duplicar = fn (array $copias) => $this->postJson("/api/v1/bens/{$bem->id}/duplicar", ['copias' => $copias]);
+
+        $r = $duplicar([['numero_tombo' => '7001', 'numero_serie' => 'SN-2'], ['numero_tombo' => '7002', 'numero_serie' => 'SN-3']])->assertCreated();
+        $this->assertSame(['7001', '7002'], array_column($r->json('data'), 'numero_tombo'));
+        $copia = \App\Domain\AssetRegistry\Models\BemPatrimonial::query()->where('numero_tombo', '7001')->with('imagens')->firstOrFail();
+        $this->assertSame(['SN-2', 'Dell', 'DOACAO_RECEBIDA', 'Parceira', $bem->local_id], [$copia->numero_serie, $copia->marca, $copia->forma_aquisicao, $copia->doador, $copia->local_id]);
+        $this->getJson('/api/v1/bens/por-etiqueta?codigo=7001')->assertOk()->assertJsonPath('data.numero_serie', 'SN-2');
+
+        // Apagar a foto da copia nao apaga a do original.
+        $original = $bem->imagens()->firstOrFail();
+        $this->assertNotSame($original->caminho_arquivo, $copia->imagens[0]->caminho_arquivo);
+        $copia->imagens[0]->delete();
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($original->caminho_arquivo);
+
+        // Nada e criado pela metade.
+        $total = \App\Domain\AssetRegistry\Models\BemPatrimonial::query()->count();
+        $duplicar([['numero_tombo' => '7003', 'numero_serie' => 'SN-9'], ['numero_tombo' => '7001', 'numero_serie' => 'SN-8']])->assertStatus(422);
+        $duplicar([['numero_tombo' => '7003', 'numero_serie' => 'sn-2']])->assertStatus(422);
+        $duplicar([['numero_tombo' => '9999']])->assertStatus(422);
+        $this->assertSame($total, \App\Domain\AssetRegistry\Models\BemPatrimonial::query()->count());
+        $this->postJson('/api/v1/bens/'.$this->b['bem']->id.'/duplicar', ['copias' => [['numero_tombo' => '7003']]])->assertNotFound();
+
+        $this->entrar(RoleEnum::AUDITOR);
+        $duplicar([['numero_tombo' => '7003']])->assertForbidden();
+    }
+
     public function test_so_super_admin_usa_o_ver_como(): void
     {
         $this->entrar(RoleEnum::ADMIN_EMPRESA);

@@ -46,6 +46,22 @@ const FORMATOS_ZXING = [
 
 const FORMATOS_NATIVO = ['code_128', 'code_39', 'itf', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code'];
 
+function fotografar(video: HTMLVideoElement | null): string | null {
+  if (!video?.videoWidth) {
+    return null;
+  }
+
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.min(960, video.videoWidth);
+    canvas.height = Math.round((canvas.width * video.videoHeight) / video.videoWidth);
+    canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.7);
+  } catch {
+    return null;
+  }
+}
+
 export default function LeitorCodigo({
   aberto,
   onFechar,
@@ -74,6 +90,8 @@ export default function LeitorCodigo({
 
   const [erro, setErro] = useState<string | null>(null);
   const [lido, setLido] = useState<string | null>(null);
+  /** Imagem do momento da leitura: sem ela a tela ficava preta ao desligar a câmera. */
+  const [foto, setFoto] = useState<string | null>(null);
   /** Muda para reiniciar a câmera sem fechar o modal ("Ler outro"). */
   const [reinicio, setReinicio] = useState(0);
 
@@ -137,6 +155,7 @@ export default function LeitorCodigo({
       ultimaRecusaRef.current = { valor: '', em: 0 };
       setErro(null);
       navigator.vibrate?.(60);
+      setFoto(fotografar(videoRef.current));
       parar();
 
       if (chamadas.confirmar) {
@@ -378,6 +397,10 @@ export default function LeitorCodigo({
         <div className="admin-modal-content px-2 pt-3">
           <div className="relative overflow-hidden rounded-[18px] bg-black">
             <video ref={videoRef} playsInline muted autoPlay className="h-[52vh] max-h-[420px] w-full object-cover" />
+            {lido && foto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={foto} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            ) : null}
             {!lido ? (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <span className="h-[28%] w-[78%] rounded-[14px] border-2 border-[var(--accent)] shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />

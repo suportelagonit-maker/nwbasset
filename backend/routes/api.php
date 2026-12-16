@@ -5,6 +5,7 @@ use App\Domain\AssetMovements\Controllers\HistoricoLocalizacaoBemController;
 use App\Domain\AssetMovements\Controllers\ResponsabilidadeBemController;
 use App\Domain\AssetMovements\Controllers\TransferenciaBemController;
 use App\Domain\AssetRegistry\Controllers\BemPatrimonialController;
+use App\Domain\AssetRegistry\Controllers\DuplicarBemController;
 use App\Domain\AssetRegistry\Controllers\BemPatrimonialDocumentoController;
 use App\Domain\AssetRegistry\Controllers\BemPatrimonialImagemController;
 use App\Domain\AssetRegistry\Controllers\PlaquetaPatrimonialController;
@@ -99,6 +100,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('bens/por-etiqueta', [BemPatrimonialController::class, 'porEtiqueta']);
             Route::apiResource('bens', BemPatrimonialController::class)
                 ->parameters(['bens' => 'bem']);
+            Route::post('bens/{bem}/duplicar', DuplicarBemController::class);
             Route::post('bens/{bem}/imagens', [BemPatrimonialImagemController::class, 'store']);
             Route::put('bens/{bem}/imagens/ordenacao', [BemPatrimonialImagemController::class, 'reordenar']);
             Route::patch('bens/{bem}/imagens/{imagem}/principal', [BemPatrimonialImagemController::class, 'definirPrincipal']);

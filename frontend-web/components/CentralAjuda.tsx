@@ -298,12 +298,20 @@ export default function CentralAjuda() {
             Cada tópico mostra a tela do sistema e o caminho exato — onde clicar, o que preencher e por quê. Use a busca para encontrar um assunto ou abra as seções abaixo.
           </p>
           <a
+            href="/ajuda/do-zero-ao-inventario.pdf"
+            target="_blank"
+            rel="noreferrer"
+            className="admin-btn-primary mr-3 mt-4 !h-11 !px-5 !text-[14px]"
+          >
+            Pelo celular: do zero ao inventário (PDF)
+          </a>
+          <a
             href="/ajuda/guia-do-operador.pdf"
             target="_blank"
             rel="noreferrer"
-            className="admin-btn-primary mt-4 !h-11 !px-5 !text-[14px]"
+            className="admin-btn-secondary mt-4 !h-11 !px-5 !text-[14px]"
           >
-            Abrir o passo a passo com telas (PDF)
+            Passo a passo completo (PDF)
           </a>
           <div className="mt-5 flex flex-wrap gap-2">
             {AJUDA_SECOES.map((secao) => (
