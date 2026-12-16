@@ -9,6 +9,7 @@ use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -183,6 +184,69 @@ class NwbIdLoginTest extends TestCase
         $this->assertSame('Ana Administradora', $criado->nome);
         $this->assertSame('NWB', $criado->auth_origem);
         $this->assertTrue($criado->empresas()->where('empresas.id', $empresa->id)->exists());
+    }
+
+    public function test_liberado_no_portal_recebe_perfil_e_entra_na_empresa_certa(): void
+    {
+        $padrao = $this->criarEmpresa();
+        $instituto = Empresa::query()->create([
+            'razao_social' => 'Instituto', 'nome_fantasia' => 'Instituto', 'cnpj' => '98765432000110',
+            'inscricao_estadual' => 'ISENTO', 'email' => 'i@empresa.local', 'telefone' => '1133333333', 'status' => 'ativo',
+        ]);
+        config([
+            'nwbid.empresa_padrao_id' => $padrao->id,
+            'nwbid.acessos.url' => 'https://acessos.teste.local',
+            'nwbid.acessos.client_id' => 'nwb-asset-api',
+            'nwbid.acessos.client_secret' => 'segredo',
+        ]);
+        $nova = '11111111-1111-4111-8111-111111111111';
+        $antiga = '22222222-2222-4222-8222-222222222222';
+        $dona = '33333333-3333-4333-8333-333333333333';
+        $fora = '44444444-4444-4444-8444-444444444444';
+        Http::fake([
+            self::ISSUER.'/protocol/openid-connect/token' => Http::response(['access_token' => 'servico']),
+            'https://acessos.teste.local/servico/administradores' => Http::response(['dados' => [['sub' => $dona, 'nome' => 'Dona']]]),
+            'https://acessos.teste.local/servico/concessoes' => Http::response(['dados' => [
+                ['sub' => $nova, 'nome' => 'Nova Pessoa', 'email' => 'Nova@empresa.local'],
+                ['sub' => $antiga, 'nome' => 'Maria Gestora', 'email' => 'maria@empresa.local'],
+            ]]),
+        ]);
+        $maria = $this->criarUsuario($padrao, 'maria@empresa.local');
+        $super = $this->criarUsuario($padrao, 'super@empresa.local');
+        $super->update(['role' => RoleEnum::SUPER_ADMIN->value]);
+        $this->withoutMiddleware(\App\Http\Middleware\EnsureTermoUsoAceito::class);
+        $cabecalho = ['X-Empresa-Id' => (string) $padrao->id];
+
+        // A lista atravessa empresas: so super admin.
+        Sanctum::actingAs($maria);
+        $this->getJson('/api/v1/usuarios/liberados', $cabecalho)->assertForbidden();
+
+        Sanctum::actingAs($super);
+        $lista = collect($this->getJson('/api/v1/usuarios/liberados', $cabecalho)->assertOk()->json('data'))->keyBy('sub');
+        $this->assertSame([], $lista[$nova]['perfis']);
+        $this->assertSame('GESTOR_PATRIMONIAL', $lista[$antiga]['perfis'][0]['perfil']);
+        $this->assertTrue($lista[$dona]['super_admin']);
+
+        $definir = fn (string $sub, string $role) => $this->postJson('/api/v1/usuarios/liberados', [
+            'sub' => $sub, 'empresa_destino_id' => $instituto->id, 'role' => $role,
+        ], $cabecalho);
+        $definir($fora, 'AUDITOR')->assertStatus(422);
+        $definir($dona, 'AUDITOR')->assertStatus(422);
+        $definir($nova, 'SUPER_ADMIN')->assertStatus(422);
+        $definir($nova, 'GESTOR_PATRIMONIAL')->assertSuccessful();
+        // Quem ja usa outra empresa ganha a segunda sem perder a primeira.
+        $definir($antiga, 'OPERADOR_INVENTARIO')->assertSuccessful();
+
+        $maria = Usuario::query()->findOrFail($maria->id);
+        $this->assertSame('GESTOR_PATRIMONIAL', $maria->roleForEmpresa($padrao->id));
+        $this->assertSame('OPERADOR_INVENTARIO', $maria->roleForEmpresa($instituto->id));
+
+        $this->postJson('/api/v1/auth/nwbid', [
+            'access_token' => $this->token(['sub' => $nova, 'email' => 'nova@empresa.local', 'name' => 'Nova Pessoa', 'sistemas' => ['nwb-asset']]),
+        ])->assertOk()->assertJsonPath('empresa_atual.id', $instituto->id);
+        $criada = Usuario::query()->where('nwb_sub', $nova)->firstOrFail();
+        $this->assertSame('GESTOR_PATRIMONIAL', $criada->roleForEmpresa($instituto->id));
+        $this->assertFalse($criada->pertenceAEmpresa($padrao->id));
     }
 
     public function test_login_por_senha_e_desligado_por_padrao_com_nwbid_configurado(): void

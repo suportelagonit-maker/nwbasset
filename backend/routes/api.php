@@ -14,6 +14,7 @@ use App\Domain\Audit\Controllers\AuditoriaPatrimonialController;
 use App\Domain\Auth\Controllers\AuthController;
 use App\Domain\Auth\Controllers\RolePermissaoController;
 use App\Domain\Auth\Controllers\TermoUsoController;
+use App\Domain\Auth\Controllers\LiberadoNwbIdController;
 use App\Domain\Auth\Controllers\UsuarioController;
 use App\Domain\Auth\Controllers\VerComoController;
 use App\Domain\Dashboard\Controllers\DashboardPatrimonialController;
@@ -77,6 +78,9 @@ Route::prefix('v1')->group(function (): void {
 
         Route::middleware(['empresa.context', 'role.permission:usuarios'])->group(function (): void {
             Route::get('usuarios/catalogo-permissoes', [UsuarioController::class, 'catalogoPermissoes']);
+            // Antes do resource: "liberados" nao e o id de um usuario.
+            Route::get('usuarios/liberados', [LiberadoNwbIdController::class, 'index']);
+            Route::post('usuarios/liberados', [LiberadoNwbIdController::class, 'store']);
             Route::apiResource('usuarios', UsuarioController::class)
                 ->parameters(['usuarios' => 'usuario']);
         });

@@ -125,6 +125,18 @@ Sem rebuild do frontend: ele lê a configuração do backend.
 - Toda criação automática fica na auditoria com a origem (`NWB_ACESSOS_CONCESSAO` ou `NWB_ACESSOS_ADMINISTRADOR`).
 - Próximo passo natural (como no NC TECH): tela **Dar acesso** dentro do NWB Asset, buscando no cadastro do NWB System e concedendo o acesso pelo Acessos em nome de quem clicou.
 
+## Portal NWB System (16/12/2026)
+
+O cartão e a liberação ficam no portal (`nwbsystemhub`, repositório `nc-novoscomecos/nwb-system-new`). O NWB Asset oferece:
+
+| Endereço | Para quê |
+|---|---|
+| `/entrar` | cartão do portal: segue direto para o NWB ID, sem o botão do meio |
+| `/acessos?pessoa=<sub>` | "Definir função no NWB Asset": abre a pessoa em Usuários; sobrevive ao login e à escolha da empresa (cookie de 10 min só com o UUID) |
+| `GET/POST /api/v1/usuarios/liberados` | liberados no Acessos e o perfil de cada um por empresa; só super admin |
+
+O perfil `SUPER_ADMIN` não é dado por essa tela: ele vem de administrar o `nwb-asset` no portal. Quem já usa uma empresa ganha outra sem perder a primeira.
+
 ## Testes
 
 `backend/tests/Feature/NwbIdLoginTest.php` — Keycloak simulado com par RSA gerado no teste e JWKS por `Http::fake`: token válido vincula pelo e-mail; sem o sistema na claim → 403; token de outro cliente → 401; liberado sem cadastro → orientação; administrador no Acessos é provisionado; login por senha pode ser desligado.

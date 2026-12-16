@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { buscarTudo } from '@/lib/buscar-tudo';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
+import LiberadosPortal from './LiberadosPortal';
 import SystemConfirmDialog from './SystemConfirmDialog';
 import SystemFeedbackStack from './SystemFeedbackStack';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
@@ -466,6 +467,14 @@ export default function UsersManagement() {
         tone="danger"
         onCancel={() => !confirmBusy && setConfirmDialog(null)}
         onConfirm={() => void handleConfirmAction()}
+      />
+
+      <LiberadosPortal
+        onErro={setError}
+        onSalvo={(texto) => {
+          setMessage(texto);
+          void loadUsuarios();
+        }}
       />
 
       <section className="panel-surface overflow-hidden rounded-[28px]">

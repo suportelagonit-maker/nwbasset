@@ -72,6 +72,45 @@ class NwbAcessosService
         });
     }
 
+    /**
+     * Quem pode abrir o NWB Asset: concessoes ativas + administradores. Sem
+     * cache: o portal traz o administrador para ca logo depois de liberar.
+     *
+     * @return list<array{sub: string, nome: string, email: string, administra: bool}>
+     */
+    public function liberados(): array
+    {
+        $pessoas = [];
+
+        foreach (['concessoes' => false, 'administradores' => true] as $rota => $administra) {
+            $response = Http::timeout((int) config('nwbid.timeout_segundos'))
+                ->withHeaders(['User-Agent' => self::USER_AGENT])
+                ->withToken($this->tokenDeServico())
+                ->get(config('nwbid.acessos.url').'/servico/'.$rota);
+
+            if (! $response->ok() || ! is_array($response->json('dados'))) {
+                throw new RuntimeException("NWB Acessos nao devolveu {$rota} (HTTP ".$response->status().').');
+            }
+
+            foreach ($response->json('dados') as $item) {
+                $sub = is_array($item) ? ($item['sub'] ?? null) : null;
+
+                if (! is_string($sub) || $sub === '') {
+                    continue;
+                }
+
+                $pessoas[$sub] = [
+                    'sub' => $sub,
+                    'nome' => (string) ($item['nome'] ?? $pessoas[$sub]['nome'] ?? ''),
+                    'email' => mb_strtolower((string) ($item['email'] ?? $pessoas[$sub]['email'] ?? '')),
+                    'administra' => $administra || ($pessoas[$sub]['administra'] ?? false),
+                ];
+            }
+        }
+
+        return collect($pessoas)->sortBy(fn (array $p) => mb_strtolower($p['nome']))->values()->all();
+    }
+
     private function tokenDeServico(): string
     {
         return Cache::remember('nwbid.acessos.token', 60, function (): string {

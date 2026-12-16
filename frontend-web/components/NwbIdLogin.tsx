@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   NWBID_ID_TOKEN_KEY,
@@ -47,6 +47,15 @@ function NwbIdLoginContent({ config }: { config: NwbIdConfig }) {
     });
     window.location.href = `${config.issuer}/protocol/openid-connect/auth?${p}`;
   }, [config]);
+
+  // Veio do cartão do portal: a pessoa já entrou lá, então segue direto.
+  const iniciou = useRef(false);
+  useEffect(() => {
+    if (parametros.get('entrar') === '1' && config.habilitado && !iniciou.current) {
+      iniciou.current = true;
+      void entrar();
+    }
+  }, [parametros, config.habilitado, entrar]);
 
   // Saída: depois que o painel limpou os cookies, encerra também a sessão no NWB ID.
   useEffect(() => {
@@ -136,7 +145,7 @@ function NwbIdLoginContent({ config }: { config: NwbIdConfig }) {
       </span>
       <h1 className="mt-4 font-[family-name:var(--font-heading)] text-3xl font-semibold tracking-tight">Entrar com NWB ID</h1>
       <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-        A entrada do NWB Asset usa a sua conta <strong>NWB ID</strong> — a mesma dos outros sistemas da NWB. Quem pode abrir o sistema é definido no NWB Acessos.
+        A entrada do NWB Asset usa a sua conta <strong>NWB ID</strong> — a mesma dos outros sistemas da NWB. Quem pode abrir o sistema é definido no portal NWB System, em Gestão de Acessos.
       </p>
 
       {estado === 'erro' ? (
@@ -166,7 +175,7 @@ function NwbIdLoginContent({ config }: { config: NwbIdConfig }) {
       )}
 
       <p className="mt-4 text-xs leading-5 text-[var(--muted)]">
-        Sem acesso? Peça a um administrador do NWB Asset para liberar você no NWB Acessos.
+        Sem acesso? Peça a um administrador do NWB Asset para liberar você no portal NWB System.
       </p>
     </div>
   );

@@ -50,14 +50,14 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/login.jpg',
         open: { href: '/login', label: 'Abrir a tela de login' },
         passos: [
-          { onde: 'Tela de login › Entrar com NWB ID', acao: 'Clique em Entrar com NWB ID e use a sua conta NWB ID (o mesmo e-mail e senha dos outros sistemas da NWB). Quem pode abrir o NWB Asset é definido no NWB Acessos.', porque: 'Uma conta só para todos os sistemas: sair do NWB Asset também encerra a sessão no NWB ID.' },
+          { onde: 'Tela de login › Entrar com NWB ID', acao: 'Clique em Entrar com NWB ID e use a sua conta NWB ID (o mesmo e-mail e senha dos outros sistemas da NWB). Quem pode abrir o NWB Asset é definido no portal NWB System, em Gestão de Acessos.', porque: 'Uma conta só para todos os sistemas: sair do NWB Asset também encerra a sessão no NWB ID.' },
           { onde: 'Primeiro acesso', acao: 'Não é preciso cadastro prévio: ao entrar pela primeira vez, a sua conta no NWB Asset é criada automaticamente com os dados do NWB ID (nome e e-mail).', porque: 'A identidade vem do NWB ID; o administrador do NWB Asset ajusta depois o seu perfil de acesso.' },
-          { onde: 'Perfil e permissões', acao: 'Depois de entrar, o que você pode fazer é definido pelo seu perfil no NWB Asset (Super admin, Admin da empresa, Gestor patrimonial, Auditor ou Operador de inventário), cadastrado em Administração › Usuários.', porque: 'O NWB ID diz quem você é, o NWB Acessos diz se você pode abrir o NWB Asset, e o próprio sistema diz o que você pode fazer aqui dentro.' },
+          { onde: 'Perfil e permissões', acao: 'Depois de entrar, o que você pode fazer é definido pelo seu perfil no NWB Asset (Super admin, Admin da empresa, Gestor patrimonial, Auditor ou Operador de inventário), cadastrado em Administração › Usuários.', porque: 'O NWB ID diz quem você é, o portal NWB System diz se você pode abrir o NWB Asset, e o próprio sistema diz o que você pode fazer aqui dentro.' },
           { onde: 'Após entrar', acao: 'Se o seu usuário tiver acesso a mais de uma empresa, escolha a empresa na tela seguinte. Caso contrário, o Painel de Controle abre direto.', porque: 'Todos os módulos trabalham no contexto da empresa ativa, mostrada no canto superior direito.' },
         ],
         dicas: [
           'Esqueceu a senha? Use "Esqueceu a senha?" na tela do NWB ID — a senha é a mesma dos outros sistemas da NWB.',
-          'Viu "Seu acesso ao NWB Asset ainda não foi liberado"? Peça a um administrador do NWB Asset para liberar você no NWB Acessos.',
+          'Viu "Seu acesso ao NWB Asset ainda não foi liberado"? Peça a um administrador do NWB Asset para liberar você no portal NWB System.',
           'Para sair, clique no seu avatar (círculo com a inicial do nome) no canto superior direito e escolha Sair.',
         ],
         palavras: ['login', 'senha', 'acesso', 'entrar', 'sair', 'logout', 'nwb id', 'nwbid', 'keycloak', 'acessos', 'crachá'],
@@ -632,8 +632,8 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         open: { href: '/users', label: 'Abrir Usuários' },
         requer: 'Perfil Super admin ou Admin da empresa.',
         passos: [
-          { onde: 'Antes de tudo: NWB Acessos', acao: 'Libere a pessoa para o NWB Asset no NWB Acessos. Sem isso ela não entra, mesmo cadastrada aqui.', porque: 'O NWB Acessos é a portaria: diz quem pode abrir cada sistema.' },
-          { onde: 'Cadastro automático', acao: 'Quem foi liberado no NWB Acessos entra sem cadastro prévio: a conta nasce na primeira entrada, com perfil de leitura (Auditor). Depois basta ajustar o perfil na lista de usuários.', porque: 'A identidade vem do NWB ID; aqui se define apenas o que a pessoa pode fazer.' },
+          { onde: 'Portal NWB System › Gestão de Acessos › Pessoas', acao: 'Ache a pessoa e toque em Dar no NWB Asset. Sem isso ela não entra, mesmo cadastrada aqui.', porque: 'O portal é a portaria: diz quem pode abrir cada sistema.' },
+          { onde: 'Usuários › Liberados no portal, sem perfil', acao: 'Toque em Definir perfil e escolha a empresa e o que a pessoa vai fazer. Serve também para dar uma segunda empresa a quem já usa o sistema.', porque: 'Quem entra antes de receber um perfil fica só com leitura (Auditor) na empresa padrão.' },
           { onde: 'Menu Administração › Usuários', acao: 'Para já deixar a pessoa com o perfil certo antes do primeiro acesso, clique em Novo usuário.' },
           { onde: 'Formulário', acao: 'Informe nome e o mesmo e-mail que a pessoa usa no NWB ID e escolha o Perfil: Super admin, Admin da empresa, Gestor patrimonial, Auditor ou Operador de inventário. A senha não é usada para entrar (o acesso é pelo NWB ID).', porque: 'O perfil traz um conjunto padrão de permissões; você pode ajustar marcando ou desmarcando as caixas (bens, inventários, relatórios, usuários...).' },
           { onde: 'Salvar', acao: 'Confirme. O usuário fica vinculado à empresa ativa e já pode entrar.' },
