@@ -128,7 +128,16 @@ class BemPatrimonialController extends Controller
         $this->empresaContext()->garantirModelDaEmpresa($bem);
 
         DB::transaction(function () use ($bem, $request): void {
-            $bem->update($request->validated());
+            // Campo apagado na tela chega nulo, mas estas colunas nao aceitam
+            // nulo: valor vazio e zero; situacao vazia mantem a que estava.
+            $dados = $request->validated();
+            foreach (['valor_aquisicao' => 0, 'valor_residual' => 0, 'status_bem' => $bem->status_bem, 'estado_conservacao' => $bem->estado_conservacao] as $campo => $padrao) {
+                if (array_key_exists($campo, $dados) && $dados[$campo] === null) {
+                    $dados[$campo] = $padrao;
+                }
+            }
+
+            $bem->update($dados);
 
             if ($bem->wasChanged('numero_tombo')) {
                 $this->vincularPlaquetaDoTombo($bem);

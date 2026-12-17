@@ -36,6 +36,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# Anexos: o padrao do PHP (2 MB) recusava foto de celular. O Apache da frente
+# aceita 13 MB por envio; aqui fica logo abaixo disso.
+RUN printf 'upload_max_filesize=12M\npost_max_size=13M\n' > /usr/local/etc/php/conf.d/nwbasset.ini
+
 # O Laravel serve a partir de public/
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \

@@ -15,7 +15,7 @@ class StoreBemPatrimonialImagemRequest extends FormRequest
     {
         return [
             'imagens' => ['required', 'array', 'min:1', 'max:5'],
-            'imagens.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
+            'imagens.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ];
     }
 }

@@ -356,6 +356,19 @@ class ProntidaoUsoTest extends TestCase
         $this->assertSame(1, collect($this->getJson('/api/v1/relatorios/origem')->assertOk()->json())->where('forma_aquisicao', 'DOACAO_RECEBIDA')->count());
     }
 
+    public function test_salvar_de_novo_com_valor_vazio_nao_quebra(): void
+    {
+        $this->entrar(RoleEnum::GESTOR_PATRIMONIAL);
+        $this->getJson('/api/v1/tipos-bens-patrimoniais')->assertOk();
+        $categoria = DB::table('tipos_bens_patrimoniais')->where('empresa_id', $this->a['empresa']->id)->value('nome');
+        $dados = [...$this->a['bem']->only(['empresa_id', 'filial_id', 'unidade_administrativa_id', 'departamento_id', 'local_id', 'responsavel_id']), 'numero_tombo' => '8001', 'descricao' => 'Teclado', 'categoria' => $categoria, 'valor_aquisicao' => null, 'valor_residual' => null, 'vida_util_anos' => null, 'estado_conservacao' => 'Novo'];
+        $id = $this->postJson('/api/v1/bens', $dados)->assertSuccessful()->json('data.id');
+
+        $this->putJson("/api/v1/bens/{$id}", [...$dados, 'estado_conservacao' => null])->assertOk()
+            ->assertJsonPath('data.estado_conservacao', 'Novo');
+        $this->assertEquals(0, DB::table('bens_patrimoniais')->where('id', $id)->value('valor_residual'));
+    }
+
     public function test_duplicar_bem_copia_tudo_menos_etiqueta_e_serie(): void
     {
         \Illuminate\Support\Facades\Storage::fake('public');

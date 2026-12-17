@@ -6,6 +6,7 @@ import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 import { CopyIcon } from "@nwb/icons/react";
 import DuplicarBem from "@/components/DuplicarBem";
+import { reduzirFoto } from "@/lib/reduzir-foto";
 import LeitorCodigo from "@/components/LeitorCodigo";
 import { PERMISSAO_DO_ITEM } from "@/lib/admin-navigation";
 import { getCrudModuleConfig } from "@/lib/module-crud-config";
@@ -1659,10 +1660,11 @@ export default function GenericModuleManagement({
     );
   }
   async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
-    const files = event.target.files;
-    if (!files?.length) {
+    const campo = event.target;
+    if (!campo.files?.length) {
       return;
     }
+    const files = await Promise.all(Array.from(campo.files).map((file) => reduzirFoto(file)));
     setError(null);
     setErrorTitle(null);
     if (!selectedRecord?.id) {
@@ -1670,10 +1672,10 @@ export default function GenericModuleManagement({
       if (remainingSlots === 0) {
         setErrorTitle("Limite de imagens");
         setError("Este bem permite no máximo 5 imagens.");
-        event.target.value = "";
+        campo.value = "";
         return;
       }
-      const queuedFiles = Array.from(files)
+      const queuedFiles = files
         .slice(0, remainingSlots)
         .map((file) => ({
           id: createPendingUploadId("pending-image"),
@@ -1688,11 +1690,11 @@ export default function GenericModuleManagement({
           ? "1 imagem preparada para envio."
           : `${queuedFiles.length} imagens preparadas para envio.`,
       );
-      event.target.value = "";
+      campo.value = "";
       return;
     }
     const formData = new FormData();
-    Array.from(files).forEach((file) => {
+    files.forEach((file) => {
       formData.append("imagens[]", file);
     });
     setUploadingImages(true);
@@ -1723,19 +1725,21 @@ export default function GenericModuleManagement({
           : "Não foi possível enviar as imagens do bem.",
       );
     } finally {
-      event.target.value = "";
+      campo.value = "";
       setUploadingImages(false);
     }
   }
   async function handleDocumentUpload(event: ChangeEvent<HTMLInputElement>) {
-    const files = event.target.files;
-    if (!files?.length) {
+    const campo = event.target;
+    if (!campo.files?.length) {
       return;
     }
+    // Documento fotografado precisa continuar legível.
+    const files = await Promise.all(Array.from(campo.files).map((file) => reduzirFoto(file, 2400)));
     setError(null);
     setErrorTitle(null);
     if (!selectedRecord?.id) {
-      const queuedFiles = Array.from(files).map((file) => ({
+      const queuedFiles = files.map((file) => ({
         id: createPendingUploadId("pending-document"),
         file,
         name: file.name,
@@ -1750,11 +1754,11 @@ export default function GenericModuleManagement({
           ? "1 documento preparado para envio."
           : `${queuedFiles.length} documentos preparados para envio.`,
       );
-      event.target.value = "";
+      campo.value = "";
       return;
     }
     const formData = new FormData();
-    Array.from(files).forEach((file) => {
+    files.forEach((file) => {
       formData.append("documentos[]", file);
     });
     formData.append("tipo_documento", uploadDocumentType);
@@ -1786,7 +1790,7 @@ export default function GenericModuleManagement({
           : "Não foi possível enviar os documentos do bem.",
       );
     } finally {
-      event.target.value = "";
+      campo.value = "";
       setUploadingDocuments(false);
     }
   }
@@ -1794,7 +1798,7 @@ export default function GenericModuleManagement({
     if (!imageId) {
       return;
     }
-    if (!selectedRecord?.id) {
+    if (!selectedRecord?.id || pendingImages.some((image) => image.id === String(imageId))) {
       setPendingImages((current) => {
         const target = current.find((image) => image.id === String(imageId));
         if (target) {
@@ -1851,7 +1855,7 @@ export default function GenericModuleManagement({
     if (!documentId) {
       return;
     }
-    if (!selectedRecord?.id) {
+    if (!selectedRecord?.id || pendingDocuments.some((document) => document.id === String(documentId))) {
       setPendingDocuments((current) => {
         const target = current.find(
           (document) => document.id === String(documentId),
@@ -2099,84 +2103,65 @@ export default function GenericModuleManagement({
       );
     }
   }
+  /** Um arquivo por envio: o que subiu sai da fila, e tentar de novo só reenvia o que falta. */
   async function flushPendingUploads(recordId: number) {
     if (!pendingImages.length && !pendingDocuments.length) {
       return true;
     }
+    async function enviar(caminho: string, dados: FormData, nome: string) {
+      const response = await fetch(
+        `/api/admin/${config.endpoint}/${recordId}/${caminho}`,
+        { method: "POST", body: dados },
+      );
+      const payload = (await response.json().catch(() => null)) as {
+        message?: string;
+      } | null;
+      if (handleUnauthorizedClientResponse(response.status, payload?.message)) {
+        return false;
+      }
+      if (!response.ok) {
+        const motivo =
+          response.status === 413
+            ? "o arquivo é grande demais."
+            : (payload?.message ?? "o servidor não respondeu.");
+        throw new Error(`${nome}: ${motivo}`);
+      }
+      return true;
+    }
     try {
-      if (pendingImages.length) {
-        setUploadingImages(true);
-        const imageFormData = new FormData();
-        pendingImages.forEach((image) => {
-          imageFormData.append("imagens[]", image.file);
-        });
-        const imageResponse = await fetch(
-          `/api/admin/${config.endpoint}/${recordId}/imagens`,
-          { method: "POST", body: imageFormData },
-        );
-        const imagePayload = (await imageResponse.json().catch(() => null)) as {
-          message?: string;
-        } | null;
-        if (
-          handleUnauthorizedClientResponse(
-            imageResponse.status,
-            imagePayload?.message,
-          )
-        ) {
+      setUploadingImages(pendingImages.length > 0);
+      for (const image of pendingImages) {
+        const dados = new FormData();
+        dados.append("imagens[]", image.file);
+        if (!(await enviar("imagens", dados, image.name))) {
           return false;
         }
-        if (!imageResponse.ok) {
-          throw new Error(
-            imagePayload?.message ??
-              "Não foi possível enviar as imagens do bem.",
-          );
-        }
+        URL.revokeObjectURL(image.previewUrl);
+        setPendingImages((current) => current.filter((item) => item.id !== image.id));
       }
-      if (pendingDocuments.length) {
-        setUploadingDocuments(true);
-        for (const document of pendingDocuments) {
-          const documentFormData = new FormData();
-          documentFormData.append("documentos[]", document.file);
-          documentFormData.append("tipo_documento", document.tipoDocumento);
-          const documentResponse = await fetch(
-            `/api/admin/${config.endpoint}/${recordId}/documentos`,
-            { method: "POST", body: documentFormData },
-          );
-          const documentPayload = (await documentResponse
-            .json()
-            .catch(() => null)) as { message?: string } | null;
-          if (
-            handleUnauthorizedClientResponse(
-              documentResponse.status,
-              documentPayload?.message,
-            )
-          ) {
-            return false;
-          }
-          if (!documentResponse.ok) {
-            throw new Error(
-              documentPayload?.message ??
-                "Não foi possível enviar os documentos do bem.",
-            );
-          }
+      setUploadingImages(false);
+      setUploadingDocuments(pendingDocuments.length > 0);
+      for (const document of pendingDocuments) {
+        const dados = new FormData();
+        dados.append("documentos[]", document.file);
+        dados.append("tipo_documento", document.tipoDocumento);
+        if (!(await enviar("documentos", dados, document.name))) {
+          return false;
         }
+        URL.revokeObjectURL(document.previewUrl);
+        setPendingDocuments((current) => current.filter((item) => item.id !== document.id));
       }
-      pendingImages.forEach((image) => URL.revokeObjectURL(image.previewUrl));
-      pendingDocuments.forEach((document) =>
-        URL.revokeObjectURL(document.previewUrl),
-      );
-      setPendingImages([]);
-      setPendingDocuments([]);
       setMessageTitle("Anexos enviados");
       setMessage("Imagens e documentos vinculados ao bem com sucesso.");
       return true;
     } catch (uploadError) {
-      setErrorTitle("Falha no envio dos anexos");
-      setError(
-        uploadError instanceof Error
-          ? uploadError.message
-          : "Não foi possível concluir o envio dos anexos.",
-      );
+      const motivo =
+        uploadError instanceof TypeError || !(uploadError instanceof Error)
+          ? "a internet falhou."
+          : uploadError.message;
+      setMessage(null);
+      setErrorTitle("O bem foi salvo, mas falta anexo");
+      setError(`Não enviado: ${motivo} Toque em Concluir para tentar de novo.`);
       return false;
     } finally {
       setUploadingImages(false);
