@@ -13,6 +13,15 @@ import {
 } from '@/lib/auth-session';
 
 import { API_BASE_URL } from '@/lib/api-base';
+/**
+ * Volta para a entrada com endereco relativo: atras do proxy da VPS o
+ * request.url e "https://localhost:80", e a pessoa caia numa pagina de erro.
+ * 303 faz o navegador abrir com GET, mesmo vindo do formulario de Sair.
+ */
+function paraEntrada() {
+  return new NextResponse(null, { status: 303, headers: { Location: '/login?saiu=1' } });
+}
+
 export async function POST(request: Request) {
   const token = request.headers.get('cookie')
     ?.split(';')
@@ -31,7 +40,7 @@ export async function POST(request: Request) {
     }).catch(() => null);
   }
 
-  const response = NextResponse.redirect(new URL('/login?saiu=1', request.url));
+  const response = paraEntrada();
   response.cookies.delete(AUTH_TOKEN_COOKIE);
   response.cookies.delete(EMPRESA_ID_COOKIE);
   response.cookies.delete(USER_NAME_COOKIE);
@@ -54,7 +63,7 @@ export async function GET(request: Request) {
     return new NextResponse(null, { status: 204 });
   }
 
-  const response = NextResponse.redirect(new URL('/login?saiu=1', request.url));
+  const response = paraEntrada();
   response.cookies.delete(AUTH_TOKEN_COOKIE);
   response.cookies.delete(EMPRESA_ID_COOKIE);
   response.cookies.delete(USER_NAME_COOKIE);
