@@ -15,11 +15,12 @@ async function encaminhar(request: Request, metodo: 'GET' | 'POST' | 'DELETE') {
   let corpo: string | undefined;
 
   if (metodo === 'POST') {
-    if (!session.empresaId) {
+    const dados = (await request.json().catch(() => null)) as { perfil?: string; empresa_id?: number } | null;
+    const empresaId = Number(dados?.empresa_id) || session.empresaId;
+    if (!empresaId) {
       return NextResponse.json({ message: 'Escolha uma empresa antes de usar o "Ver como".' }, { status: 422 });
     }
-    const dados = (await request.json().catch(() => null)) as { perfil?: string } | null;
-    corpo = JSON.stringify({ perfil: dados?.perfil, empresa_id: session.empresaId });
+    corpo = JSON.stringify({ perfil: dados?.perfil, empresa_id: empresaId });
   }
 
   try {

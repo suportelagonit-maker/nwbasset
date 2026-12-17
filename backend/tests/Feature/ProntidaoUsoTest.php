@@ -274,6 +274,12 @@ class ProntidaoUsoTest extends TestCase
         $chamar('GET', 'bens', [], $b)->assertForbidden();
         $chamar('DELETE', "empresas/{$b}")->assertForbidden();
 
+        // Trocar de empresa sem sair da simulacao: continua presa a uma so.
+        $this->assertContains($b, array_column($chamar('GET', 'auth/me')->json('empresas_ver_como'), 'id'));
+        $chamar('POST', 'auth/ver-como', ['perfil' => 'OPERADOR_INVENTARIO', 'empresa_id' => $b])->assertOk();
+        $chamar('GET', 'bens', [], $b)->assertOk();
+        $chamar('GET', 'bens')->assertForbidden();
+
         // Vale so nesta sessao.
         $outro = $super->createToken('outro')->plainTextToken;
         $this->app['auth']->forgetGuards();
@@ -281,7 +287,7 @@ class ProntidaoUsoTest extends TestCase
 
         $chamar('DELETE', 'auth/ver-como')->assertOk();
         $chamar('GET', 'usuarios')->assertOk();
-        $this->assertSame(2, DB::table('auditoria_eventos')->where('entidade_tipo', 'auth.ver_como')->count());
+        $this->assertSame(3, DB::table('auditoria_eventos')->where('entidade_tipo', 'auth.ver_como')->count());
         $this->assertSame('SUPER_ADMIN', $super->fresh()->role);
     }
 

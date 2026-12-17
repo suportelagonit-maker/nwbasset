@@ -34,8 +34,9 @@ export default async function AdminShell({ children }: AdminShellProps) {
         empresas={empresas}
         empresaId={geral ? null : session.empresaId}
         nome={empresaNome}
-        podeTrocar={podeTrocarEmpresa}
-        podeGeral={session.isSuperAdmin || empresas.length > 1}
+        podeTrocar={empresas.length > 1}
+        podeGeral={!verComo && (session.isSuperAdmin || empresas.length > 1)}
+        verComo={verComo}
         superAdmin={session.isSuperAdmin}
       >
       <CascaNwbAsset

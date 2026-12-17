@@ -8,8 +8,9 @@ type EmpresaAtiva = {
   empresas: EmpresaSessionOption[];
   empresaId: number | null;
   nome: string | null;
-  /** Falso no "Ver como", que fica preso a uma empresa. */
   podeTrocar: boolean;
+  /** Perfil do "Ver como": ao trocar de empresa, a simulação vai junto. */
+  verComo: string | null;
   /** Painel geral: indicadores somados de todas as empresas da pessoa. */
   podeGeral: boolean;
   superAdmin: boolean;
@@ -21,6 +22,7 @@ const Contexto = createContext<EmpresaAtiva>({
   empresaId: null,
   nome: null,
   podeTrocar: false,
+  verComo: null,
   podeGeral: false,
   superAdmin: false,
 });
@@ -37,7 +39,7 @@ export const useEmpresaAtiva = () => useContext(Contexto);
  * na tela.
  */
 export default function SeletorEmpresa({ className = '' }: { className?: string }) {
-  const { empresas, empresaId, nome, podeTrocar, podeGeral, superAdmin } = useEmpresaAtiva();
+  const { empresas, empresaId, nome, podeTrocar, podeGeral, superAdmin, verComo } = useEmpresaAtiva();
   const [trocando, setTrocando] = useState(false);
   const [erro, setErro] = useState('');
   const id = useId();
@@ -57,6 +59,17 @@ export default function SeletorEmpresa({ className = '' }: { className?: string 
     const lista = empresas.map(({ id: chave, nome_fantasia }) => ({ id: chave, nome_fantasia }));
 
     try {
+      if (verComo && escolhida) {
+        const simulacao = await fetch('/api/auth/ver-como', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ perfil: verComo, empresa_id: escolhida.id }),
+        });
+        if (!simulacao.ok) {
+          throw new Error();
+        }
+      }
+
       const resposta = await fetch('/api/auth/empresa', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

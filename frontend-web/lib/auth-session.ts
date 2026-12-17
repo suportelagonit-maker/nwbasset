@@ -153,13 +153,14 @@ export async function getAcesso(): Promise<Acesso | null> {
       permissoes?: string[];
       ver_como?: string | null;
       pode_ver_como?: boolean;
+      empresas_ver_como?: EmpresaSessionOption[] | null;
     };
 
     return {
       permissoes: body.permissoes ?? null,
       verComo: body.ver_como ?? null,
       podeVerComo: body.pode_ver_como === true,
-      empresas: (body.data?.empresas ?? []).map(({ id, nome_fantasia, cnpj, logo_url }) => ({ id, nome_fantasia, cnpj, logo_url })),
+      empresas: (body.empresas_ver_como ?? body.data?.empresas ?? []).map(({ id, nome_fantasia, cnpj, logo_url }) => ({ id, nome_fantasia, cnpj, logo_url })),
     };
   } catch {
     return null;

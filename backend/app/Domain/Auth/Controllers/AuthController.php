@@ -102,6 +102,12 @@ class AuthController extends Controller
             'data' => new UsuarioResource($usuario),
             'ver_como' => $usuario->perfilSimulado(),
             'pode_ver_como' => $usuario->superAdminDeFato(),
+            // No "Ver como" a lista de empresas fica presa a simulada; esta e a
+            // que o super admin pode escolher para continuar simulando.
+            'empresas_ver_como' => $usuario->perfilSimulado() !== null
+                ? \App\Domain\Organization\Models\Empresa::query()->orderBy('nome_fantasia')->get()
+                    ->map(fn ($empresa): array => ['id' => $empresa->id, 'nome_fantasia' => $empresa->nome_fantasia, 'cnpj' => $empresa->cnpj, 'logo_url' => $empresa->logo_url])
+                : null,
             'permissoes' => $authService->listarPermissoes($usuario, $empresaId > 0 ? $empresaId : null),
             'termo_pendente' => $termoUsoService->pendente($usuario),
             'termo_aceite' => $termoUsoService->resumoAceite($termoUsoService->aceiteAtual($usuario)),
