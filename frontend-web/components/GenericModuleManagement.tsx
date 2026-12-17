@@ -2680,7 +2680,7 @@ export default function GenericModuleManagement({
                         
                         <section className="rounded-[18px] border border-[var(--line)] bg-[var(--nc-card)] p-3.5">
                           
-                          <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start justify-between gap-3 max-md:flex-col">
                             
                             <div>
                               
@@ -2942,7 +2942,7 @@ export default function GenericModuleManagement({
                         </section>
                         <section className="rounded-[18px] border border-[var(--line)] bg-[var(--nc-card)] p-3.5">
                           
-                          <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start justify-between gap-3 max-md:flex-col">
                             
                             <div>
                               
