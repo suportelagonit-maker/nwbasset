@@ -18,6 +18,7 @@ import {
   type ShellProduct,
 } from '@nwb/ui';
 import MenuLateral from '@/components/MenuLateral';
+import SeletorEmpresa from '@/components/SeletorEmpresa';
 import { adminNavigation, navegacaoPermitida, type AdminNavSection } from '@/lib/admin-navigation';
 import { iconeDaTela } from '@/lib/icones-menu';
 
@@ -113,6 +114,7 @@ export default function CascaNwbAsset({
       current={CODIGO_NWB_ASSET}
       activeItem={ativo}
       user={usuario}
+      actions={<SeletorEmpresa className="seletor-empresa--topo" />}
       userMenu={
         <div className="grid gap-0.5 p-1 text-[13px]">
           {empresaNome ? (

@@ -1,6 +1,7 @@
 import BarraInferior from '@/components/BarraInferior';
 import CascaNwbAsset from '@/components/CascaNwbAsset';
 import { PermissoesProvider } from '@/components/Permissoes';
+import SeletorEmpresa, { EmpresaAtivaProvider } from '@/components/SeletorEmpresa';
 import TabelasNoCelular from '@/components/TabelasNoCelular';
 import { FaixaVerComo } from '@/components/VerComo';
 import { getAcesso, getAuthSession } from '@/lib/auth-session';
@@ -21,11 +22,22 @@ export default async function AdminShell({ children }: AdminShellProps) {
   const permissoes = acesso?.permissoes ?? null;
   const verComo = acesso?.verComo ?? null;
   const podeVerComo = Boolean(acesso?.podeVerComo) && !verComo;
-  const empresaNome = session.dashboardScope === 'geral' ? 'Painel geral' : session.empresaNome;
-  const podeTrocarEmpresa = !verComo && (session.isSuperAdmin || (session.empresas?.length ?? 0) > 1);
+  const empresas = acesso?.empresas.length ? acesso.empresas : session.empresas;
+  const geral = session.dashboardScope === 'geral';
+  // O nome sai da lista do servidor, pelo id: nunca um nome guardado de outra empresa.
+  const empresaNome = geral ? 'Painel geral' : (empresas.find((empresa) => empresa.id === session.empresaId)?.nome_fantasia ?? session.empresaNome);
+  const podeTrocarEmpresa = !verComo && (session.isSuperAdmin || empresas.length > 1);
 
   return (
     <PermissoesProvider permissoes={permissoes}>
+      <EmpresaAtivaProvider
+        empresas={empresas}
+        empresaId={geral ? null : session.empresaId}
+        nome={empresaNome}
+        podeTrocar={podeTrocarEmpresa}
+        podeGeral={session.isSuperAdmin || empresas.length > 1}
+        superAdmin={session.isSuperAdmin}
+      >
       <CascaNwbAsset
         userName={session.userName}
         userEmail={session.userEmail}
@@ -36,7 +48,10 @@ export default async function AdminShell({ children }: AdminShellProps) {
         permissoes={permissoes}
       >
         {verComo ? <FaixaVerComo perfil={verComo} /> : null}
-        <div className="conteudo-com-barra">{children}</div>
+        <div className="conteudo-com-barra">
+          <SeletorEmpresa className="seletor-empresa--faixa" />
+          {children}
+        </div>
       </CascaNwbAsset>
       <BarraInferior
         permissoes={permissoes}
@@ -46,6 +61,7 @@ export default async function AdminShell({ children }: AdminShellProps) {
         empresaNome={empresaNome}
       />
       <TabelasNoCelular />
+      </EmpresaAtivaProvider>
     </PermissoesProvider>
   );
 }

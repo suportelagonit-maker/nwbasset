@@ -6,6 +6,7 @@ import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 import { CopyIcon } from "@nwb/icons/react";
 import DuplicarBem from "@/components/DuplicarBem";
+import { useEmpresaAtiva } from "@/components/SeletorEmpresa";
 import { reduzirFoto } from "@/lib/reduzir-foto";
 import LeitorCodigo from "@/components/LeitorCodigo";
 import { PERMISSAO_DO_ITEM } from "@/lib/admin-navigation";
@@ -764,6 +765,7 @@ export default function GenericModuleManagement({
     string,
     unknown
   > | null>(null);
+  const { nome: nomeEmpresaAtiva } = useEmpresaAtiva();
   const [bemDuplicado, setBemDuplicado] = useState<Record<string, unknown> | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [dataFimIndeterminada, setDataFimIndeterminada] = useState(false);
@@ -2572,6 +2574,7 @@ export default function GenericModuleManagement({
                 <p className="mt-1 max-w-2xl text-[12px] leading-5 text-[var(--muted)]">
                   
                   {isReadOnly ? 'Somente consulta.' : 'Preencha os dados e salve.'}
+                  {nomeEmpresaAtiva ? <> Empresa: <b className="text-[var(--ink)]">{nomeEmpresaAtiva}</b></> : null}
                 </p>
               </div>
               <button

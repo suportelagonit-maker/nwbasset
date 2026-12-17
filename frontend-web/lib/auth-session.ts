@@ -118,7 +118,13 @@ export async function getAuthSession(): Promise<AuthSession> {
   };
 }
 
-export type Acesso = { permissoes: string[] | null; verComo: string | null; podeVerComo: boolean };
+export type Acesso = {
+  permissoes: string[] | null;
+  verComo: string | null;
+  podeVerComo: boolean;
+  /** Empresas da pessoa agora, direto do servidor: o cookie é do momento da entrada. */
+  empresas: EmpresaSessionOption[];
+};
 
 /** Permissões em vigor na empresa ativa e o estado do "Ver como". */
 export async function getAcesso(): Promise<Acesso | null> {
@@ -142,12 +148,18 @@ export async function getAcesso(): Promise<Acesso | null> {
       return null;
     }
 
-    const body = (await response.json()) as { permissoes?: string[]; ver_como?: string | null; pode_ver_como?: boolean };
+    const body = (await response.json()) as {
+      data?: { empresas?: EmpresaSessionOption[] };
+      permissoes?: string[];
+      ver_como?: string | null;
+      pode_ver_como?: boolean;
+    };
 
     return {
       permissoes: body.permissoes ?? null,
       verComo: body.ver_como ?? null,
       podeVerComo: body.pode_ver_como === true,
+      empresas: (body.data?.empresas ?? []).map(({ id, nome_fantasia, cnpj, logo_url }) => ({ id, nome_fantasia, cnpj, logo_url })),
     };
   } catch {
     return null;
