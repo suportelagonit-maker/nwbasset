@@ -419,7 +419,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
                           </span>
                           <div>
                             <p className="font-semibold">{departamento.nome}</p>
-                            <p className="mt-1 text-xs text-[var(--muted)]">
+                            <p className="mt-1 text-xs text-[var(--muted)] max-md:hidden">
                               ID {departamento.id} {departamento.descricao ? `| ${departamento.descricao}` : '| Sem descrição informada'}
                             </p>
                           </div>

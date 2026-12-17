@@ -49,17 +49,17 @@ export default function ExportacoesModuleManagement(_: { empresaId: number | nul
         </p>
       </div>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid gap-2 md:mt-6 md:gap-5 md:grid-cols-2 xl:grid-cols-3">
         {exportacoes.map((item) => (
-          <article key={item.path} className="rounded-[24px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4.5">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.format}</p>
-            <h3 className="mt-1.5 text-[15px] font-semibold text-[var(--ink)]">{item.label}</h3>
+          <article key={item.path} className="flex items-center justify-between gap-3 rounded-[18px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-2.5 md:block md:rounded-[24px] md:p-4.5">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)] max-md:hidden">{item.format}</p>
+            <h3 className="md:mt-1.5 text-[15px] font-semibold text-[var(--ink)]">{item.label}</h3>
 
             <a
               href={item.path}
-              className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[var(--accent)] px-4.5 text-[13px] font-semibold text-white transition hover:opacity-90"
+              className="inline-flex h-10 shrink-0 md:mt-4 items-center justify-center rounded-full bg-[var(--accent)] px-4.5 text-[13px] font-semibold text-white transition hover:opacity-90"
             >
-              Baixar arquivo
+              Baixar<span className="max-md:sr-only">&nbsp;arquivo</span>
             </a>
           </article>
         ))}

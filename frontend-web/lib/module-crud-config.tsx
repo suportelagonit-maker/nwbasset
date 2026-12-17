@@ -103,11 +103,25 @@ function formatDate(value: unknown): string | null {
   return texto === '' ? null : texto;
 }
 
+/** O número interno (ID) só ajuda no computador; no celular ele é ruído. */
 function primaryCell(title: unknown, subtitle: unknown) {
+  const texto = String(subtitle ?? 'Sem detalhes');
+  const resto = texto.replace(/(?:^| \| )ID \d+(?: \| )?/, '');
+  const temId = resto !== texto;
+
   return (
     <div>
       <p className="font-semibold">{String(title ?? 'Sem identificação')}</p>
-      <p className="mt-1 text-xs text-[var(--muted)]">{String(subtitle ?? 'Sem detalhes')}</p>
+      <p className={`mt-1 text-xs text-[var(--muted)] ${resto === '' || resto === 'Sem descrição' ? 'max-md:hidden' : ''}`}>
+        {temId && resto !== '' ? (
+          <>
+            <span className="max-md:hidden">{texto}</span>
+            <span className="md:hidden">{resto}</span>
+          </>
+        ) : (
+          texto
+        )}
+      </p>
     </div>
   );
 }
@@ -661,7 +675,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
               {item.imagem_principal_url ? (
                 <img src={String(item.imagem_principal_url)} alt={String(item.descricao ?? 'Bem patrimonial')} className="h-full w-full object-cover" />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+                <div className="flex h-full w-full items-center justify-center px-1 text-center text-[10px] leading-tight font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
                   Sem foto
                 </div>
               )}
@@ -697,7 +711,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         render: (item) => (
           <a
             href={`/dashboard/bens/${item.id}/depreciacao`}
-            className="inline-flex rounded-full border border-[var(--line)] bg-white px-3 py-1 text-[11px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
+            className="inline-flex items-center rounded-full border border-[var(--line)] bg-white px-3 py-1 text-[11px] max-md:min-h-[44px] max-md:px-4 max-md:text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
           >
             Memória de cálculo
           </a>
@@ -805,7 +819,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         render: (item) => (
           <a
             href={`/dashboard/inventario/${item.id}/contagem`}
-            className="inline-flex rounded-full bg-[var(--accent)] px-3 py-1 text-[11px] font-semibold text-white transition hover:opacity-90"
+            className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--accent)] px-3 py-1 text-[11px] max-md:min-h-[44px] max-md:px-4 max-md:text-[13px] font-semibold text-white transition hover:opacity-90"
           >
             {String(item.status ?? '') === 'FINALIZADO' ? 'Ver contagem' : 'Contar em campo'}
           </a>
@@ -944,7 +958,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
     ],
     columns: [
       { label: 'Tipo de bem', render: (item) => primaryCell(item.nome, `ID ${item.id ?? '-'}`) },
-      { label: 'Criado em', render: (item) => String(item.created_at ?? 'Não informado') },
+      { label: 'Criado em', render: (item) => formatDate(item.created_at) ?? 'Não informado' },
     ],
   },
   'baixas-bens': {
@@ -1141,9 +1155,8 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'descricao', label: 'Descrição', type: 'textarea' },
     ],
     columns: [
-      { label: 'Divergência', render: (item) => primaryCell(TIPO_DIVERGENCIA_LABEL[String(item.tipo_divergencia)] ?? item.tipo_divergencia, `ID ${item.id}`) },
+      { label: 'Divergência', render: (item, context) => primaryCell(context.getLookupLabel('bens', item.bem_patrimonial_id), TIPO_DIVERGENCIA_LABEL[String(item.tipo_divergencia)] ?? item.tipo_divergencia) },
       { label: 'Inventário', render: (item, context) => context.getLookupLabel('inventarios', item.inventario_id) },
-      { label: 'Bem', render: (item, context) => context.getLookupLabel('bens', item.bem_patrimonial_id) },
       { label: 'Descrição', render: (item) => String(item.descricao ?? 'Sem descrição') },
       { label: 'Situação', render: (item, context) => <TratarDivergencia divergencia={item} onMudou={context.recarregar} /> },
     ],

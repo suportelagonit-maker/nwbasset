@@ -73,7 +73,7 @@ export default async function PermissoesPage() {
         title="Permissões por perfil"
         subtitle="Matriz operacional das permissões padrão para cada perfil. As caixas abaixo representam os acessos habilitados em cada papel."
       >
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <article className="panel-surface rounded-[18px] border border-[var(--line)] p-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Perfis</p>
             <p className="mt-1 text-2xl font-semibold text-[var(--ink)]">{grouped.length}</p>
@@ -86,15 +86,15 @@ export default async function PermissoesPage() {
 
         <section className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {grouped.map(({ role, items }) => (
-            <article key={role} className="panel-surface rounded-[18px] border border-[var(--line)] p-4">
-              <header className="flex items-center justify-between gap-2">
+            <details key={role} className="panel-surface self-start rounded-[18px] border border-[var(--line)] p-4">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-[var(--ink)]">{roleLabel(role)}</h2>
                 <span className="inline-flex rounded-full bg-[rgba(245,158,11,0.12)] px-2 py-1 text-[11px] font-semibold text-[#b45309]">
-                  {items.length}
+                  {items.length} {items.length === 1 ? 'permissão' : 'permissões'}
                 </span>
-              </header>
+              </summary>
 
-              <div className="mt-3 max-h-[360px] space-y-1.5 overflow-y-auto pr-1">
+              <div className="mt-3 space-y-1.5 md:max-h-[360px] md:overflow-y-auto md:pr-1">
                 {items.map((permission) => (
                   <label
                     key={`${role}-${permission}`}
@@ -109,12 +109,12 @@ export default async function PermissoesPage() {
                     />
                     <span className="min-w-0">
                       <span className="block text-[12px] font-medium text-[var(--ink)]">{normalizePermissionLabel(permission)}</span>
-                      <span className="mt-0.5 block truncate font-mono text-[10px] text-[var(--muted)]">{permission}</span>
+                      <span className="mt-0.5 block truncate font-mono text-[10px] text-[var(--muted)] max-md:hidden">{permission}</span>
                     </span>
                   </label>
                 ))}
               </div>
-            </article>
+            </details>
           ))}
         </section>
       </AdminShell>

@@ -91,7 +91,7 @@ function Topico({
             <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[var(--ink)] md:text-[16px]">
               <Destaque texto={topico.titulo} termo={termo} />
             </span>
-            <span className="mt-0.5 block text-[13px] leading-5 text-[var(--muted)]">
+            <span className="mt-0.5 block text-[13px] leading-5 text-[var(--muted)] max-md:line-clamp-2">
               <Destaque texto={topico.objetivo} termo={termo} />
             </span>
           </span>
@@ -269,15 +269,15 @@ export default function CentralAjuda() {
               type="search"
               value={termo}
               onChange={(event) => setTermo(event.target.value)}
-              placeholder="Pesquisar: plaqueta, inventário, PDF, senha..."
-              className="h-11 w-full rounded-full border border-[var(--line)] bg-[var(--nc-card)] pl-10 pr-4 text-[14px] text-[var(--ink)] outline-none transition focus:border-[rgba(var(--accent-rgb),0.6)] focus:shadow-[0_0_0_3px_rgba(var(--accent-rgb),0.12)]"
+              placeholder="Pesquisar na ajuda"
+              className="h-11 w-full rounded-full border border-[var(--line)] bg-[var(--nc-card)] pl-10 pr-4 text-[16px] md:text-[14px] text-[var(--ink)] outline-none transition focus:border-[rgba(var(--accent-rgb),0.6)] focus:shadow-[0_0_0_3px_rgba(var(--accent-rgb),0.12)]"
             />
           </label>
 
           <Link
             href={INICIO_HREF}
             prefetch={false}
-            className="order-2 ml-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-white transition hover:opacity-90 md:order-3"
+            className="order-2 ml-auto inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--accent)] md:h-10 px-4 text-[13px] font-semibold text-white transition hover:opacity-90 md:order-3"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
               <path d="M5 10.5 12 4l7 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-3v5H6a1 1 0 0 1-1-1v-8.5Z" />
@@ -289,40 +289,42 @@ export default function CentralAjuda() {
 
       <main className="mx-auto max-w-[1240px] px-4 py-6 md:px-6 md:py-8">
         {/* Abertura */}
-        <section className="rounded-[24px] border border-[var(--line)] bg-[var(--nc-card)] px-5 py-6 md:px-8 md:py-8">
+        <section className="rounded-[24px] border border-[var(--line)] bg-[var(--nc-card)] px-4 py-4 md:px-8 md:py-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--accent-deep)]">Central de Ajuda · NWB Asset</p>
-          <h1 className="mt-2 font-[family-name:var(--font-heading)] text-[1.7rem] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[2.2rem]">
+          <h1 className="mt-1 font-[family-name:var(--font-heading)] text-[1.3rem] leading-tight md:mt-2 font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[2.2rem]">
             Passo a passo de todas as funcionalidades
           </h1>
-          <p className="mt-2 max-w-3xl text-[14px] leading-6 text-[var(--muted)]">
+          <p className="mt-2 max-w-3xl text-[14px] leading-6 text-[var(--muted)] max-md:hidden">
             Cada tópico mostra a tela do sistema e o caminho exato — onde clicar, o que preencher e por quê. Use a busca para encontrar um assunto ou abra as seções abaixo.
           </p>
           <a
             href="/ajuda/do-zero-ao-inventario.pdf"
             target="_blank"
             rel="noreferrer"
-            className="admin-btn-primary mr-3 mt-4 !h-11 !px-5 !text-[14px]"
+            className="admin-btn-primary mr-3 mt-4 !h-11 max-md:mr-0 max-md:w-full max-md:!px-3 !px-5 !text-[14px]"
           >
-            Pelo celular: do cadastro ao inventário (PDF)
+            <span className="max-md:hidden">Pelo celular: do cadastro ao inventário (PDF)</span>
+            <span className="md:hidden">Guia pelo celular (PDF)</span>
           </a>
           <a
             href="/ajuda/guia-do-operador.pdf"
             target="_blank"
             rel="noreferrer"
-            className="admin-btn-secondary mt-4 !h-11 !px-5 !text-[14px]"
+            className="admin-btn-secondary mt-4 !h-11 max-md:mt-2 max-md:w-full !px-5 !text-[14px]"
           >
-            Passo a passo completo (PDF)
+            <span className="max-md:hidden">Passo a passo completo (PDF)</span>
+            <span className="md:hidden">Guia completo (PDF)</span>
           </a>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-2 md:mt-5 md:flex md:flex-wrap">
             {AJUDA_SECOES.map((secao) => (
               <a
                 key={secao.id}
                 href={`#secao-${secao.id}`}
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-3.5 py-2 text-[12.5px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-3 py-2 md:min-h-0 md:px-3.5 text-[12.5px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
               >
                 <span className="text-[var(--accent-deep)] [&>svg]:h-4 [&>svg]:w-4">{renderAdminIcon(secao.icone)}</span>
                 {secao.titulo}
-                <span className="rounded-full bg-[rgba(17,24,39,0.06)] px-1.5 py-0.5 text-[10px] tabular-nums text-[var(--muted)]">{secao.topicos.length}</span>
+                <span className="rounded-full bg-[rgba(17,24,39,0.06)] px-1.5 py-0.5 text-[10px] tabular-nums max-md:hidden text-[var(--muted)]">{secao.topicos.length}</span>
               </a>
             ))}
           </div>
@@ -342,10 +344,10 @@ export default function CentralAjuda() {
             )}
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={expandirTudo} className="inline-flex h-8 items-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]">
+            <button type="button" onClick={expandirTudo} className="inline-flex h-11 items-center md:h-8 rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]">
               Expandir tudo
             </button>
-            <button type="button" onClick={recolherTudo} className="inline-flex h-8 items-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]">
+            <button type="button" onClick={recolherTudo} className="inline-flex h-11 items-center md:h-8 rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]">
               Recolher tudo
             </button>
           </div>
@@ -365,7 +367,7 @@ export default function CentralAjuda() {
                     <p className="text-[13px] text-[var(--muted)]">{secao.descricao}</p>
                   </div>
                 </div>
-                <div className="space-y-3">
+                <div className="space-y-2 md:space-y-3">
                   {secao.topicos.map((topico) => (
                     <Topico
                       key={topico.id}

@@ -386,7 +386,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
                         </span>
                         <div>
                           <p className="font-semibold">{filial.nome}</p>
-                          <p className="mt-1 text-xs text-[var(--muted)]">ID {filial.id} {filial.cnpj ? `| ${filial.cnpj}` : '| Sem CNPJ informado'}</p>
+                          <p className="mt-1 text-xs text-[var(--muted)] max-md:hidden">ID {filial.id} {filial.cnpj ? `| ${filial.cnpj}` : '| Sem CNPJ informado'}</p>
                         </div>
                       </div>
                     </td>

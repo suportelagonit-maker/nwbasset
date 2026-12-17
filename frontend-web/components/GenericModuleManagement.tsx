@@ -2614,10 +2614,10 @@ export default function GenericModuleManagement({
                     
                     <div>
                       
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)] max-md:hidden">
                         Etapas do cadastro
                       </p>
-                      <p className="mt-0.5 text-[12px] leading-4.5 text-[var(--muted)]">
+                      <p className="mt-0.5 text-[12px] leading-4.5 text-[var(--muted)] max-md:hidden">
                         
                         {currentStep?.description ??
                           "Cadastro dividido em etapas para facilitar a leitura."}
@@ -2626,6 +2626,7 @@ export default function GenericModuleManagement({
                     <p className="text-[13px] font-semibold text-[var(--ink)]">
                       
                       Etapa {activeStepIndex + 1} de {modalSteps.length}
+                      <span className="md:hidden">: {currentStep?.label}</span>
                     </p>
                   </div>
                   <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
@@ -2637,8 +2638,10 @@ export default function GenericModuleManagement({
                         <button
                           key={step.key}
                           type="button"
+                          aria-label={`Etapa ${index + 1}: ${step.label}`}
+                          aria-current={isActive ? "step" : undefined}
                           onClick={() => setActiveStepIndex(index)}
-                          className={`flex min-w-[142px] flex-1 items-center gap-2.5 rounded-[16px] border px-2.5 py-2 text-left transition md:min-w-0 ${isActive ? "border-[var(--blue)] bg-[rgba(37,99,235,0.08)]" : isCompleted ? "border-[rgba(34,197,94,0.18)] bg-[rgba(74,222,128,0.08)]" : "border-[var(--line)] bg-[var(--nc-card)] hover:border-[var(--blue)]"}`}
+                          className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[16px] border px-2.5 py-1.5 text-left transition md:justify-start md:py-2 ${isActive ? "border-[var(--blue)] bg-[rgba(37,99,235,0.08)]" : isCompleted ? "border-[rgba(34,197,94,0.18)] bg-[rgba(74,222,128,0.08)]" : "border-[var(--line)] bg-[var(--nc-card)] hover:border-[var(--blue)]"}`}
                         >
                           
                           <span
@@ -2647,7 +2650,7 @@ export default function GenericModuleManagement({
                             
                             {index + 1}
                           </span>
-                          <span className="min-w-0">
+                          <span className="min-w-0 max-md:hidden">
                             
                             <span className="block text-[13px] font-semibold leading-4 text-[var(--ink)]">
                               {step.label}
@@ -3573,9 +3576,9 @@ export default function GenericModuleManagement({
             </div>
             <div className="sticky bottom-0 mt-2.5 -mx-3 border-t border-[var(--line)] bg-[var(--bg-panel)] px-3 pt-2.5 pb-1 backdrop-blur md:-mx-3.5 md:px-3.5">
               
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex gap-2 sm:items-center sm:justify-between">
                 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 max-md:flex-1 max-md:empty:hidden">
                   
                   {hasSteps && activeStepIndex > 0 ? (
                     <button
@@ -3588,12 +3591,12 @@ export default function GenericModuleManagement({
                     </button>
                   ) : null}
                 </div>
-                <div className="flex items-center justify-end gap-3">
+                <div className="flex items-center justify-end gap-3 max-md:flex-1">
                   
                   <button
                     type="button"
                     onClick={requestPrimaryAction}
-                    className="inline-flex h-9 min-w-[128px] items-center justify-center rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-white transition hover:opacity-90"
+                    className="max-md:w-full inline-flex h-9 min-w-[128px] items-center justify-center rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-white transition hover:opacity-90"
                   >
                     
                     {isReadOnly

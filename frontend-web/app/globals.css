@@ -1165,3 +1165,331 @@ pre {
     display: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Celular: organização comum a todas as telas                          */
+/* ------------------------------------------------------------------ */
+
+.tabela-detalhes {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* Leitura: nada abaixo de 12px, e rótulo em caixa alta sem espaçar demais. */
+  :is(.conteudo-com-barra, .admin-modal-overlay, .modal-overlay)
+    :is([class~='text-[9px]'], [class~='text-[10px]'], [class~='text-[11px]']),
+  .admin-modal-kicker,
+  .admin-modal-copy,
+  .admin-step-copy,
+  .admin-summary-label,
+  .modal-kicker,
+  .modal-subtitle,
+  .app-update-bar small {
+    font-size: 12px;
+  }
+
+  .admin-field,
+  .admin-step-title,
+  .admin-summary-value {
+    font-size: 13px;
+  }
+
+  .conteudo-com-barra .uppercase {
+    letter-spacing: 0.04em;
+  }
+
+  .conteudo-com-barra .uppercase.truncate {
+    white-space: normal;
+  }
+
+  /* Toque: 44px em todo botão; texto longo quebra dentro dele. */
+  :is(.conteudo-com-barra, .admin-modal-overlay, .modal-overlay)
+    :is(button, a, select, label):is(
+      [class~='h-7'],
+      [class~='h-8'],
+      [class~='h-9'],
+      [class~='h-10'],
+      [class~='h-11'],
+      .admin-btn-primary,
+      .admin-btn-secondary
+    ),
+  .admin-btn-primary,
+  .admin-btn-secondary {
+    height: auto;
+    min-height: 44px;
+  }
+
+  :is(.conteudo-com-barra, .admin-modal-overlay, .modal-overlay) :is(button, a):is([class~='h-10'], [class~='h-11']):not([class*='w-1']) {
+    padding-block: 5px;
+    line-height: 1.25;
+  }
+
+  .bi-report button {
+    min-height: 40px;
+  }
+
+  :is(.conteudo-com-barra, .admin-modal-overlay, .modal-overlay)
+    :is(button, a):is([class~='w-7'], [class~='w-8'], [class~='w-9'], [class~='w-10']) {
+    min-width: 44px;
+  }
+
+  .conteudo-com-barra :is(select, input:not([type='checkbox']):not([type='radio'])) {
+    font-size: 16px;
+  }
+
+  .admin-input,
+  .admin-select {
+    height: 46px;
+  }
+
+  /* Um filho largo de grade não empurra a página para o lado. */
+  .conteudo-com-barra .grid > * {
+    min-width: 0;
+  }
+
+  /* Cabeçalho: o nome que está no menu é o título; a frase vira apoio. */
+  .conteudo-com-barra .panel-surface p.uppercase:has(+ h2:not(.titulo-proprio)) {
+    font-size: 20px;
+    line-height: 26px;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: var(--ink);
+  }
+
+  .conteudo-com-barra .panel-surface p.uppercase + h2:not(.titulo-proprio) {
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 19px;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+
+  .conteudo-com-barra .panel-surface p.uppercase + h2:not(.titulo-proprio) + p:not(.explica) {
+    display: none;
+  }
+
+  /* Cartões da lista: sem caixa dentro de caixa, só o essencial à vista. */
+  .overflow-hidden:not(.panel-surface):has(> .overflow-x-auto > .tabela-cartoes) {
+    margin-top: 12px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .tabela-cartoes tbody > tr {
+    position: relative;
+    padding: 12px 0;
+  }
+
+  .tabela-cartoes tbody > tr > td {
+    padding: 4px 0;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo]:not([data-rotulo='']):not(:first-child) {
+    gap: 0 10px;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo]:not([data-rotulo='']):not(:first-child)::before {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo]:not([data-rotulo='']):not(:first-child) > * {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo='Status'] {
+    text-transform: capitalize;
+  }
+
+  .tabela-cartoes tbody > tr[data-recolhe] > td:first-child {
+    padding-right: 48px;
+    cursor: pointer;
+  }
+
+  .tabela-cartoes tbody > tr[data-recolhe]:not([data-aberto]) > td[data-secundario] {
+    display: none !important;
+  }
+
+  .tabela-detalhes {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    display: flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: var(--muted);
+  }
+
+  .tabela-detalhes::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    margin-top: -4px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  tr[data-aberto] .tabela-detalhes::before {
+    margin-top: 5px;
+    transform: rotate(225deg);
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo='Ações'] {
+    padding-top: 6px;
+  }
+
+  .tabela-cartoes tbody > tr > td[data-rotulo='Ações'] :is(button, a) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Janelas: Fechar ao lado do título, conteúdo com a altura que sobra e o
+     botão de concluir sempre no mesmo lugar, do tamanho do polegar. */
+  .admin-modal-shell > div:first-child:has(h3),
+  .modal-card > .modal-header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .admin-modal-shell > div:first-child:has(h3) > :first-child,
+  .modal-header > :first-child {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .admin-modal-shell > div:first-child:has(h3) > button,
+  .modal-header > button {
+    flex: none;
+  }
+
+  .admin-modal-shell > div:first-child p:has(+ h3),
+  .modal-header .modal-kicker {
+    display: none;
+  }
+
+  .admin-modal-shell > div:first-child h3,
+  .modal-title {
+    margin-top: 0;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+
+  .admin-modal-content,
+  .modal-body {
+    min-height: 0;
+    max-height: none;
+  }
+
+  .panel-surface.overflow-hidden > .overflow-x-auto > .tabela-cartoes {
+    padding-inline: 18px;
+  }
+
+  .admin-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-field input[type='date'] {
+    min-width: 0;
+    padding-inline: 8px;
+    letter-spacing: -0.02em;
+  }
+
+  .admin-modal-copy,
+  .modal-subtitle {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .admin-modal-content::-webkit-scrollbar,
+  .modal-body::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .admin-step-shell:not(:has(button)) {
+    display: none;
+  }
+
+  .admin-modal-footer > div,
+  .modal-footer > div {
+    flex: 1;
+  }
+
+  .admin-modal-footer > div:empty {
+    display: none;
+  }
+
+  .admin-modal-footer button,
+  .modal-footer button {
+    flex: 1;
+  }
+}
+
+/* Tablet e telas de toque: a tabela continua tabela, mas as ações ficam
+   sempre à vista e os botões têm tamanho de dedo. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tabela-cartoes :is(th, td)[data-secundario='coluna'] {
+    display: none;
+  }
+
+  .overflow-x-auto > table.tabela-cartoes {
+    min-width: 100%;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .tabela-cartoes :is(th:last-child, td[data-rotulo='Ações']) {
+    position: sticky;
+    right: 0;
+    background: var(--nc-card);
+  }
+
+  .tabela-cartoes thead th:last-child {
+    background: var(--nc-surface-elevated);
+  }
+}
+
+@media (min-width: 768px) and (pointer: coarse) {
+  :is(.conteudo-com-barra, .admin-modal-overlay, .modal-overlay)
+    :is(button, a):is(
+      [class~='h-8'],
+      [class~='h-9'],
+      [class~='h-10'],
+      .admin-btn-primary,
+      .admin-btn-secondary
+    ),
+  .tabela-cartoes td[data-rotulo='Ações'] :is(button, a) {
+    min-width: 42px;
+    min-height: 42px;
+  }
+
+  .admin-input,
+  .admin-select {
+    height: 42px;
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 768px) {
+  .conteudo-com-barra h2 {
+    line-height: 1.2;
+  }
+
+  .admin-btn-primary,
+  .admin-btn-secondary {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}

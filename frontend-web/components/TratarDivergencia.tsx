@@ -72,7 +72,7 @@ export default function TratarDivergencia({ divergencia, onMudou }: Props) {
         exige="inventarios.atualizar"
         type="button"
         onClick={() => setAberto(true)}
-        className="min-h-[32px] text-left text-[12px] font-semibold text-[var(--accent-deep)] underline underline-offset-2"
+        className="min-h-[44px] text-left md:min-h-[32px] text-[12px] font-semibold text-[var(--accent-deep)] underline underline-offset-2"
       >
         {tratada ? 'Reabrir' : 'Marcar como tratada'}
       </BotaoPermitido>

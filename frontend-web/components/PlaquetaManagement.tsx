@@ -885,7 +885,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
           </div>
         </div>
 
-        <section className="panel-surface rounded-[22px] p-4 md:rounded-[28px] md:p-6">
+        <section className="panel-surface rounded-[22px] p-4 max-md:hidden md:rounded-[28px] md:p-6">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Modelo da etiqueta patrimonial</p>
@@ -912,7 +912,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Plaquetas cadastradas</p>
-              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)] max-md:hidden">
                 Cadastre manualmente, importe em lote e vincule ao bem quando a etiqueta física for aplicada.
               </p>
             </div>
@@ -964,7 +964,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                               className="origin-top-left scale-50 shadow-none"
                             />
                           </div>
-                          <p className="text-xs text-[var(--muted)]">ID {plaqueta.id}</p>
+                          <p className="text-xs text-[var(--muted)] max-md:hidden">ID {plaqueta.id}</p>
                         </div>
                       </td>
                       <td className="py-4 pr-4">

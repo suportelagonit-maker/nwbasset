@@ -549,7 +549,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Contagem</p>
-            <h2 className="mt-1.5 text-[1.3rem] font-semibold tracking-[-0.03em] text-[var(--ink)]">{nome || 'Inventário'}</h2>
+            <h2 className="titulo-proprio mt-1.5 text-[1.3rem] font-semibold tracking-[-0.03em] text-[var(--ink)]">{nome || 'Inventário'}</h2>
           </div>
 
           <div className="flex items-center gap-2">

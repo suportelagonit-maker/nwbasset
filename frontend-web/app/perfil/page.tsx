@@ -30,13 +30,13 @@ export default async function PerfilPage() {
           <article className="panel-surface rounded-[22px] p-4 md:rounded-[28px] md:p-6">
             <h3 className="text-lg font-semibold text-[var(--ink)]">Informações da sessão</h3>
 
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-4">
+            <div className="mt-4 grid grid-cols-2 gap-3 md:mt-5 md:gap-4">
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-4 max-md:hidden">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Nome</p>
                 <p className="mt-2 text-sm font-medium text-[var(--ink)]">{session.userName ?? 'Não informado'}</p>
               </div>
 
-              <div className="rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-4">
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-4 max-md:hidden">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">E-mail</p>
                 <p className="mt-2 text-sm font-medium text-[var(--ink)]">{session.userEmail ?? 'Não informado'}</p>
               </div>

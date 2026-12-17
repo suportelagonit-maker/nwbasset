@@ -244,7 +244,7 @@ function KpiTile({ label, value, hint, tone = 'neutral' }: { label: string; valu
       <p className="mt-1.5 truncate font-[family-name:var(--font-heading)] text-[1.3rem] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[1.5rem]">
         {value}
       </p>
-      {hint ? <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 md:truncate text-[11px] text-[var(--muted)]">{hint}</p> : null}
     </article>
   );
 }
@@ -1396,7 +1396,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
           </div>
         </div>
 
-        <div className="flex gap-1 overflow-x-auto border-b border-[var(--line)] px-3 pt-2 print:hidden">
+        <div className="flex gap-1 border-b border-[var(--line)] px-3 pt-2 max-md:flex-wrap max-md:pb-2 md:overflow-x-auto print:hidden">
           {TABS.map((item) => (
             <button
               key={item.key}
@@ -1404,7 +1404,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
               onClick={() => setTab(item.key)}
               aria-pressed={tab === item.key}
               className={[
-                'whitespace-nowrap rounded-t-[12px] border-b-2 px-3.5 py-2.5 text-[13px] font-semibold transition',
+                'min-h-[44px] whitespace-nowrap rounded-t-[12px] border-b-2 px-3 py-2.5 md:px-3.5 text-[13px] font-semibold transition',
                 tab === item.key ? 'border-[var(--accent)] text-[var(--ink)]' : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]',
               ].join(' ')}
             >

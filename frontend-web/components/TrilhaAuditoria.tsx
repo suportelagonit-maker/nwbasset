@@ -123,8 +123,8 @@ export default function TrilhaAuditoria() {
     <section className="panel-surface rounded-[22px] p-4 md:rounded-[28px] md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Auditoria</p>
-          <h2 className="mt-1.5 text-[1.45rem] font-semibold tracking-[-0.04em] text-[var(--ink)]">Trilha de eventos</h2>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Trilha de eventos</p>
+          <h2 className="mt-1.5 text-[1.45rem] font-semibold tracking-[-0.04em] text-[var(--ink)]">Acessos e operações no patrimônio</h2>
           <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
             Quem entrou, quem mexeu no quê e quando. Junta os acessos e as operações no patrimônio numa linha do
             tempo só.
@@ -132,8 +132,8 @@ export default function TrilhaAuditoria() {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="admin-field">
+      <div className="mt-4 grid grid-cols-2 gap-3 md:mt-5 xl:grid-cols-4">
+        <label className="admin-field max-sm:col-span-2">
           Tipo
           <select value={fonte} onChange={(e) => aplicarFiltro(() => setFonte(e.target.value))} className="admin-input">
             {FONTES.map((f) => (
@@ -150,7 +150,7 @@ export default function TrilhaAuditoria() {
           <input type="date" value={dataFinal} onChange={(e) => aplicarFiltro(() => setDataFinal(e.target.value))} className="admin-input" />
         </label>
         <form
-          className="admin-field"
+          className="admin-field max-sm:col-span-2"
           onSubmit={(e) => {
             e.preventDefault();
             aplicarFiltro(() => undefined);
@@ -176,7 +176,7 @@ export default function TrilhaAuditoria() {
             {linhas.map((linha) => (
               <div
                 key={`${linha.fonte}-${linha.id}`}
-                className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3"
+                className="flex items-start justify-between gap-x-3 gap-y-1 rounded-2xl max-md:flex-col border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3"
               >
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2">

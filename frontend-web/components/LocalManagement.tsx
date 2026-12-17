@@ -588,7 +588,7 @@ export default function LocalManagement({
                           </span>
                           <div>
                             <p className="font-semibold">{local.nome}</p>
-                            <p className="mt-1 text-xs text-[var(--muted)]">
+                            <p className="mt-1 text-xs text-[var(--muted)] max-md:hidden">
                               ID {local.id}
                             </p>
                           </div>

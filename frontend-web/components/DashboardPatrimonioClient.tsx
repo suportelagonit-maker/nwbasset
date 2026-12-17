@@ -179,7 +179,7 @@ function Kpi({
       )}
       <p className={`mt-1 flex items-center gap-1.5 text-[12px] font-medium ${TONE_TEXT[tone]}`}>
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${TONE_DOT[tone]}`} />
-        <span className="truncate">{hint}</span>
+        <span className="md:truncate">{hint}</span>
       </p>
     </>
   );

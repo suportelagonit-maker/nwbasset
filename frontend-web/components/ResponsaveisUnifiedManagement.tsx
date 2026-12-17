@@ -89,8 +89,8 @@ export default function ResponsaveisUnifiedManagement({
 
   return (
     <div className="space-y-4">
-      <section className="panel-surface rounded-[24px] border border-[var(--line)] p-4 md:p-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+      <section className="panel-surface rounded-[24px] border border-[var(--line)] p-4 max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none md:p-5">
+        <div className="flex flex-col gap-3 max-md:hidden lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Escolha o que ver</p>
             <h2 className="mt-1 text-[1.25rem] font-semibold tracking-[-0.03em] text-[var(--ink)]">Responsáveis</h2>
@@ -104,7 +104,7 @@ export default function ResponsaveisUnifiedManagement({
           ) : null}
         </div>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2 md:mt-4 md:gap-3">
           {tabs.map((tab) => {
             const active = tab.key === activeSlug;
             const icon = tab.key === 'responsaveis' ? <UsersIcon /> : <ShieldIcon />;
@@ -113,9 +113,10 @@ export default function ResponsaveisUnifiedManagement({
               <button
                 key={tab.key}
                 type="button"
+                aria-pressed={active}
                 onClick={() => handleTabChange(tab)}
                 className={[
-                  'rounded-[16px] border px-4 py-3 text-left transition',
+                  'min-h-[48px] rounded-[16px] border px-3 py-2 text-left transition md:px-4 md:py-3',
                   active
                     ? 'border-[rgba(var(--accent-rgb),0.42)] bg-[rgba(var(--accent-rgb),0.1)]'
                     : 'border-[var(--line)] bg-[var(--nc-card)] hover:border-[rgba(var(--accent-rgb),0.3)] hover:bg-[rgba(var(--accent-rgb),0.04)]',
@@ -125,7 +126,7 @@ export default function ResponsaveisUnifiedManagement({
                   <div className="flex items-center gap-2.5">
                     <span
                       className={[
-                        'inline-flex h-8 w-8 items-center justify-center rounded-lg',
+                        'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-md:hidden',
                         active ? 'bg-[rgba(var(--accent-rgb),0.2)] text-[var(--accent-deep)]' : 'bg-[var(--nc-surface-interactive)] text-[var(--ink)]',
                       ].join(' ')}
                     >
@@ -135,13 +136,13 @@ export default function ResponsaveisUnifiedManagement({
                   </div>
 
                   {active ? (
-                    <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
+                    <span className="rounded-full bg-[var(--accent)] max-md:hidden px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
                       Ativa
                     </span>
                   ) : null}
                 </div>
 
-                <p className="mt-2 text-[12px] leading-5 text-[var(--muted)]">{tab.description}</p>
+                <p className="mt-2 text-[12px] leading-5 text-[var(--muted)] max-md:hidden">{tab.description}</p>
               </button>
             );
           })}
