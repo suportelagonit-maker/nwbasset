@@ -44,6 +44,21 @@ export const AJUDA_SECOES: AjudaSecao[] = [
     icone: 'home',
     topicos: [
       {
+        id: 'bem-ou-inventario',
+        titulo: 'Bem patrimonial ou inventário: qual é a diferença?',
+        objetivo: 'Bem é o cadastro de cada coisa que a instituição tem. Inventário é a conferência do que já está cadastrado.',
+        passos: [
+          { onde: 'Chegou coisa nova › Bens', acao: 'Comprou ou recebeu em doação? Cadastre em Bens › Novo bem, com produto, valor, local, responsável, foto e documento, e cole a etiqueta. Faz-se uma vez para cada bem.' },
+          { onde: 'Quer conferir o que já temos › Inventário', acao: 'Abra um inventário, vá de sala em sala e leia as etiquetas com o celular. Faz-se de tempos em tempos, com todos os bens juntos.', porque: 'O sistema mostra o que foi encontrado, o que sumiu e o que está fora do lugar.' },
+          { onde: 'Exemplo: um laptop novo', acao: 'Registre a etiqueta, cadastre o laptop em Bens e cole a etiqueta nele. Meses depois, no inventário, leia essa etiqueta para confirmar que ele continua na sala.' },
+        ],
+        dicas: [
+          'Não abra um inventário para cadastrar um item: a etiqueta vai aparecer como "não identificada", porque o bem ainda não existe.',
+          'Abra o inventário depois de cadastrar os bens. A lista é montada na hora em que ele é criado.',
+        ],
+        palavras: ['diferença', 'bem', 'inventário', 'cadastrar', 'conferir', 'inventariar', 'não identificado', 'produto novo'],
+      },
+      {
         id: 'entrar',
         titulo: 'Como entrar no sistema',
         objetivo: 'Acessar o NWB Asset com a sua conta NWB ID — o acesso é único, pelo crachá da equipe; não há senha própria do sistema.',

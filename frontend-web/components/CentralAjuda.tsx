@@ -303,7 +303,7 @@ export default function CentralAjuda() {
             rel="noreferrer"
             className="admin-btn-primary mr-3 mt-4 !h-11 !px-5 !text-[14px]"
           >
-            Pelo celular: do zero ao inventário (PDF)
+            Pelo celular: do cadastro ao inventário (PDF)
           </a>
           <a
             href="/ajuda/guia-do-operador.pdf"

@@ -1,9 +1,10 @@
 "use client";
-import { BotaoPermitido } from "@/components/Permissoes";
+import { BotaoPermitido, usePode } from "@/components/Permissoes";
 import type { ChangeEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
+import Link from "next/link";
 import { CopyIcon } from "@nwb/icons/react";
 import DuplicarBem from "@/components/DuplicarBem";
 import { useEmpresaAtiva } from "@/components/SeletorEmpresa";
@@ -722,12 +723,29 @@ function hydrateAssetDetailsFromDescription(
   }
   return nextForm;
 }
+/** Quem chega com um item novo costuma abrir um inventário em vez de cadastrar o bem. */
+function AvisoBemOuInventario() {
+  const pode = usePode();
+  return (
+    <div className="mt-3 flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3 text-sm leading-6 text-[var(--ink)]">
+      <p className="min-w-[220px] flex-1">
+        <b>Chegou um item novo?</b> Cadastre em Bens. O inventário serve para conferir o que já está cadastrado.
+      </p>
+      {pode("bens.criar") ? (
+        <Link href="/dashboard/modulos/bens" prefetch={false} className="admin-btn-secondary shrink-0">
+          Ir para Bens
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 /** O que a pessoa faz em cada tela, em uma frase. */
 const DESCRICAO_DA_TELA: Record<string, string> = {
   bens: "Todos os bens da empresa ativa. Clique no olho para ver a ficha e no lápis para corrigir.",
   "tipos-bens": "Os grandes grupos de bens. Cada um tem a sua regra de depreciação.",
   "tipos-produtos": "Os nomes usados no cadastro dos bens, como Notebook ou Cadeira.",
-  inventarios: "Abra um inventário e conte os bens pelo celular, lendo as etiquetas.",
+  inventarios: "Confira se os bens cadastrados continuam no lugar, lendo as etiquetas com o celular.",
   divergencias: "O que a contagem encontrou de diferente do cadastro, e o que foi feito.",
   conciliacoes: "O resultado de cada inventário: quantos bens eram esperados e quantos foram encontrados.",
   auditorias: "Registro de quem conferiu cada inventário.",
@@ -2264,6 +2282,7 @@ export default function GenericModuleManagement({
                 {DESCRICAO_DA_TELA[config.key] ?? "Cadastros da empresa ativa."}
               </p>
             ) : null}
+            {config.key === "inventarios" ? <AvisoBemOuInventario /> : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {config.allowCreate !== false ? (
