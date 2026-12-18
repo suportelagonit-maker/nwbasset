@@ -572,7 +572,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/memoria-calculo.jpg',
         open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
         passos: [
-          { onde: 'Lista de bens › coluna Depreciação', acao: 'Clique em Memória de cálculo na linha do bem. No celular, toque antes na seta do cartão para ver os detalhes.' },
+          { onde: 'Lista de bens › coluna Depreciação', acao: 'Toque no nome ou na foto do bem: a ficha mostra quanto ele vale hoje. Toque em Ver mês a mês para a memória de cálculo.' },
           { onde: 'Cabeçalho', acao: 'Confira a regra aplicada, o método, a taxa, a base depreciável (aquisição menos residual) e o mês de início.', porque: 'É aqui que se explica o número para um auditor, sem precisar abrir planilha.' },
           { onde: 'Fiscal / Societária', acao: 'Alterne entre as duas bases para comparar.' },
           { onde: 'Tabela', acao: 'Cada linha é um mês: depreciação do mês, acumulado e valor contábil que sobra.' },
@@ -590,7 +590,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         objetivo: 'Mudar o valor de um bem ao longo da vida e deixar a depreciação recalcular sozinha a partir do mês do evento.',
         open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
         passos: [
-          { onde: 'Lista de bens › Memória de cálculo', acao: 'Abra a memória do bem (no celular, toque antes na seta do cartão) e role até o bloco Eventos de valor.' },
+          { onde: 'Lista de bens › Memória de cálculo', acao: 'Toque no nome do bem, depois em Ver mês a mês, e role até o bloco Eventos de valor.' },
           { onde: 'Registrar evento', acao: 'Escolha o tipo: Acréscimo/benfeitoria (quanto foi acrescido), Reavaliação (o novo valor contábil), Impairment (quanto reduzir) ou Baixa parcial (quanto do valor sai). Informe a competência e o valor.', porque: 'A depreciação é recalculada do mês do evento para a frente, sem mexer no que já passou (CPC 27).' },
           { onde: 'Nova vida útil (opcional)', acao: 'Na benfeitoria ou reavaliação, se a vida útil mudou, informe os novos anos; em branco, mantém o tempo que faltava.' },
           { onde: 'Conferir', acao: 'A memória acima recalcula na hora — a quota do mês do evento muda.' },

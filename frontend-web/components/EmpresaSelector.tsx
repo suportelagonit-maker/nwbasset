@@ -203,7 +203,7 @@ export default function EmpresaSelector() {
       </div>
 
       {friendlyError ? (
-        <p className="w-full text-[12px] text-[#c2410c] sm:text-right">{friendlyError.text}</p>
+        <p className="w-full text-[12px] text-[var(--ink)] sm:text-right">{friendlyError.text}</p>
       ) : null}
     </div>
   );

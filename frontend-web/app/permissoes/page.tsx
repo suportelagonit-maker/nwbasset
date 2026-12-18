@@ -89,7 +89,7 @@ export default async function PermissoesPage() {
             <details key={role} className="panel-surface self-start rounded-[18px] border border-[var(--line)] p-4">
               <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-[var(--ink)]">{roleLabel(role)}</h2>
-                <span className="inline-flex rounded-full bg-[rgba(245,158,11,0.12)] px-2 py-1 text-[11px] font-semibold text-[#b45309]">
+                <span className="inline-flex rounded-full bg-[rgba(245,158,11,0.12)] px-2 py-1 text-[11px] font-semibold text-[var(--ink)]">
                   {items.length} {items.length === 1 ? 'permissão' : 'permissões'}
                 </span>
               </summary>

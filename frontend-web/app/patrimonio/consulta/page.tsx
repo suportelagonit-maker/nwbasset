@@ -84,7 +84,7 @@ export default async function PatrimonioConsultaPage({
       <div className="relative z-[1] w-full max-w-3xl rounded-[32px] border border-[rgba(var(--accent-rgb),0.12)] bg-[var(--nc-card)]/92 p-6 shadow-[0_30px_80px_rgba(15,23,42,0.10)] backdrop-blur">
         <div className="mb-6 flex items-center justify-between gap-4">
           <LogoNwbAsset altura={40} />
-          <span className="inline-flex rounded-full border border-[rgba(var(--accent-rgb),0.28)] bg-[#fff8ec] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-deep)]">
+          <span className="inline-flex rounded-full border border-[rgba(var(--accent-rgb),0.28)] bg-[rgba(var(--accent-rgb),0.1)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-deep)]">
             Consulta patrimonial
           </span>
         </div>
@@ -113,19 +113,19 @@ export default async function PatrimonioConsultaPage({
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[var(--muted)]">{payload.data.bem.descricao}</p>
               ) : null}
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-[20px] border border-[var(--line)] bg-[#fffaf2] p-4">
+                <div className="rounded-[20px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4">
                   <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Plaqueta</p>
                   <p className="mt-2 text-lg font-semibold text-[var(--ink)]">{payload.data.plaqueta.numero_plaqueta}</p>
                 </div>
-                <div className="rounded-[20px] border border-[var(--line)] bg-[#fffaf2] p-4">
+                <div className="rounded-[20px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4">
                   <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Tombo</p>
                   <p className="mt-2 text-lg font-semibold text-[var(--ink)]">{payload.data.bem.numero_tombo}</p>
                 </div>
-                <div className="rounded-[20px] border border-[var(--line)] bg-[#fffaf2] p-4">
+                <div className="rounded-[20px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4">
                   <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Status</p>
                   <p className="mt-2 text-lg font-semibold text-[var(--ink)]">{payload.data.bem.status_bem}</p>
                 </div>
-                <div className="rounded-[20px] border border-[var(--line)] bg-[#fffaf2] p-4">
+                <div className="rounded-[20px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4">
                   <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Conservação</p>
                   <p className="mt-2 text-lg font-semibold text-[var(--ink)]">{payload.data.bem.estado_conservacao}</p>
                 </div>

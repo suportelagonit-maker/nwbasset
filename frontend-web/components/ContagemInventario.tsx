@@ -59,7 +59,7 @@ type RetornoLeitura = {
 };
 
 const CORES: Record<string, string> = {
-  CONTADO: 'bg-[rgba(74,222,128,0.16)] text-[#15803d]',
+  CONTADO: 'bg-[rgba(74,222,128,0.16)] text-[var(--mint-deep)]',
   JA_CONTADO: 'bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-deep)]',
   LOCAL_DIFERENTE: 'bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-deep)]',
   RESPONSAVEL_DIFERENTE: 'bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-deep)]',

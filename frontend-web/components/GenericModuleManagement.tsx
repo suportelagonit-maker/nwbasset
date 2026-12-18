@@ -8,6 +8,7 @@ import Link from "next/link";
 import { CopyIcon } from "@nwb/icons/react";
 import CampoValor from "@/components/CampoValor";
 import { moedaEstrangeira } from "@/lib/moeda";
+import FichaBem from "@/components/FichaBem";
 import DuplicarBem from "@/components/DuplicarBem";
 import { useEmpresaAtiva } from "@/components/SeletorEmpresa";
 import { reduzirFoto } from "@/lib/reduzir-foto";
@@ -75,6 +76,8 @@ export type ModuleColumnConfig = {
       getLookupLabel: (lookupKey: string, id: unknown) => string;
       /** Recarrega a lista depois de uma ação feita dentro da célula. */
       recarregar: () => void;
+      /** Abre o registro para consulta. */
+      abrir: (record: Record<string, unknown>) => void;
     },
   ) => ReactNode;
 };
@@ -804,6 +807,7 @@ export default function GenericModuleManagement({
     unknown
   > | null>(null);
   const { nome: nomeEmpresaAtiva, empresaId: empresaAtivaId, usuario } = useEmpresaAtiva();
+  const [ficha, setFicha] = useState<Record<string, unknown> | null>(null);
   const [bemDuplicado, setBemDuplicado] = useState<Record<string, unknown> | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [dataFimIndeterminada, setDataFimIndeterminada] = useState(false);
@@ -1345,6 +1349,10 @@ export default function GenericModuleManagement({
     setModalMode("create");
   }
   function openViewModal(record: Record<string, unknown>) {
+    if (isAssetModule) {
+      setFicha(record);
+      return;
+    }
     setError(null);
     setSelectedRecord(record);
     setForm(createInitialForm(record));
@@ -2143,6 +2151,26 @@ export default function GenericModuleManagement({
           setMessageTitle(null);
         }}
       />
+      {ficha ? (
+        <FichaBem
+          bem={ficha}
+          rotulo={getLookupLabel}
+          onFechar={() => setFicha(null)}
+          onEditar={() => {
+            setFicha(null);
+            openEditModal(ficha);
+          }}
+          onDuplicar={
+            ficha.status_bem === "baixado"
+              ? undefined
+              : () => {
+                  setFicha(null);
+                  void loadLookups();
+                  setBemDuplicado(ficha);
+                }
+          }
+        />
+      ) : null}
       {bemDuplicado ? (
         <DuplicarBem
           bem={bemDuplicado}
@@ -2383,6 +2411,7 @@ export default function GenericModuleManagement({
                                   lookups,
                                   getLookupLabel,
                                   recarregar: () => void loadRecords(),
+                                  abrir: openViewModal,
                                 })}
                               </td>
                             ))}

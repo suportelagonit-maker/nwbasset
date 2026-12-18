@@ -154,7 +154,7 @@ export default function MemoriaCalculoDepreciacao({ bemId }: { bemId: number }) 
                 {METODOS[dados.regra.metodo ?? ''] ?? dados.regra.metodo}
               </p>
               <p className="mt-0.5 text-[11px] leading-4 text-[var(--muted)]">
-                {dados.regra.vida_util_anos} anos · {Number(dados.regra.taxa_anual_percentual ?? 0).toFixed(2)}% a.a.
+                {dados.regra.vida_util_anos} anos · {Number(dados.regra.taxa_anual_percentual ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.a.
                 {dados.regra.coeficiente_aceleracao > 1 ? ` · acelerada ${dados.regra.coeficiente_aceleracao}×` : ''}
               </p>
             </div>

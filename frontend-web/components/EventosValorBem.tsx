@@ -209,7 +209,7 @@ export default function EventosValorBem({ bemId, onMudou }: { bemId: number; onM
         </div>
       ) : null}
 
-      {recado ? <p className="mt-3 text-[13px] font-medium text-[#15803d]">{recado}</p> : null}
+      {recado ? <p className="mt-3 text-[13px] font-medium text-[var(--mint-deep)]">{recado}</p> : null}
       {erro ? <p className="mt-3 text-[13px] font-medium text-[var(--rose)]">{erro}</p> : null}
 
       {!carregando && eventos.length > 0 ? (

@@ -414,7 +414,7 @@ export default function LeitorCodigo({
 
           {lido ? (
             <div className="mt-3 rounded-2xl border border-[rgba(34,197,94,0.25)] bg-[rgba(74,222,128,0.08)] px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#15803d]">Código lido</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--mint-deep)]">Código lido</p>
               <p className="mt-1 break-all font-mono text-[15px] font-semibold text-[var(--ink)]">{lido}</p>
               <div className="mt-3 flex flex-wrap justify-end gap-2">
                 <button

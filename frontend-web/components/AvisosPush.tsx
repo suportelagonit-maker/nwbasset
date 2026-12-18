@@ -253,7 +253,7 @@ export default function AvisosPush() {
           </p>
         </div>
         {ligadoAqui ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[rgba(74,222,128,0.16)] px-3 py-1 text-[11px] font-semibold text-[#15803d]">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[rgba(74,222,128,0.16)] px-3 py-1 text-[11px] font-semibold text-[var(--mint-deep)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
             Ligado neste aparelho
           </span>
@@ -356,7 +356,7 @@ export default function AvisosPush() {
         </>
       ) : null}
 
-      {recado ? <p className="mt-4 text-[13px] font-medium text-[#15803d]">{recado}</p> : null}
+      {recado ? <p className="mt-4 text-[13px] font-medium text-[var(--mint-deep)]">{recado}</p> : null}
       {erro ? <p className="mt-4 text-[13px] font-medium text-[var(--rose)]">{erro}</p> : null}
     </article>
   );

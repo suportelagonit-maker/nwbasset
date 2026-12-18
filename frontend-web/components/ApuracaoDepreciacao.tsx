@@ -227,7 +227,7 @@ export default function ApuracaoDepreciacao({ empresaId }: { empresaId: number |
         </div>
       </div>
 
-      {recado ? <p className="mt-4 text-[13px] font-medium text-[#15803d]">{recado}</p> : null}
+      {recado ? <p className="mt-4 text-[13px] font-medium text-[var(--mint-deep)]">{recado}</p> : null}
       {erro ? <p className="mt-4 text-[13px] font-medium text-[var(--rose)]">{erro}</p> : null}
 
       {fechados.length > 0 ? (

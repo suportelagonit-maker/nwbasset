@@ -688,9 +688,9 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
     columns: [
       {
         label: 'Bem',
-        render: (item) => (
-          <div className="flex items-start gap-3">
-            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[#eef2f7]">
+        render: (item, context) => (
+          <button type="button" className="abre-ficha" title="Ver a ficha do bem" onClick={() => context.abrir(item)}>
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--nc-surface-elevated)]">
               {item.imagem_principal_url ? (
                 <img src={String(item.imagem_principal_url)} alt={String(item.nome ?? 'Bem patrimonial')} className="h-full w-full object-cover" />
               ) : (
@@ -700,7 +700,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
               )}
             </div>
             {primaryCell(item.nome, `Tombo ${item.numero_tombo ?? 'Sem tombo'} | ID ${item.id}`)}
-          </div>
+          </button>
         ),
       },
       {
@@ -727,13 +727,14 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       },
       {
         label: 'Depreciação',
-        render: (item) => (
-          <a
-            href={`/dashboard/bens/${item.id}/depreciacao`}
-            className="inline-flex items-center whitespace-nowrap rounded-full border border-[var(--line)] bg-white px-3 py-1 text-[11px] max-md:min-h-[44px] max-md:px-4 max-md:text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
+        render: (item, context) => (
+          <button
+            type="button"
+            onClick={() => context.abrir(item)}
+            className="inline-flex items-center whitespace-nowrap rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 py-1 text-[11px] max-md:min-h-[44px] max-md:px-4 max-md:text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
           >
-            Memória de cálculo
-          </a>
+            Ver depreciação
+          </button>
         ),
       },
     ],
@@ -778,7 +779,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
                 href={`/patrimonio/etiqueta?ids=${item.id}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex rounded-full border border-[var(--line)] bg-white px-3 py-1 text-[11px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
+                className="inline-flex rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 py-1 text-[11px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
               >
                 Etiqueta
               </a>
@@ -786,7 +787,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
                 href={`/patrimonio/consulta?codigo=${encodeURIComponent(String(item.codigo_barras_conteudo ?? item.codigo_plaqueta ?? ''))}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex rounded-full border border-[var(--line)] bg-white px-3 py-1 text-[11px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
+                className="inline-flex rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 py-1 text-[11px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
               >
                 Consulta
               </a>

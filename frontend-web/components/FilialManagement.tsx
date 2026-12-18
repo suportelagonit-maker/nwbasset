@@ -108,7 +108,7 @@ function BranchIcon() {
 function StatusBadge({ status, matriz = false }: { status: string; matriz?: boolean }) {
   if (matriz) {
     return (
-      <span className="inline-flex rounded-full bg-[rgba(37,99,235,0.12)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
+      <span className="inline-flex rounded-full bg-[rgba(37,99,235,0.12)] px-3 py-1 text-xs font-semibold text-[var(--accent-deep)]">
         Matriz
       </span>
     );

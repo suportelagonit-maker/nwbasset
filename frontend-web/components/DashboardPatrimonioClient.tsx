@@ -147,7 +147,7 @@ const TONE_DOT: Record<Tone, string> = {
 const TONE_TEXT: Record<Tone, string> = {
   neutral: 'text-[var(--muted)]',
   accent: 'text-[var(--accent-deep)]',
-  mint: 'text-[#15803d]',
+  mint: 'text-[var(--mint-deep)]',
   blue: 'text-[var(--blue-deep)]',
   rose: 'text-[var(--rose)]',
 };
@@ -518,7 +518,7 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
       </section>
 
       {friendlyError ? (
-        <div className="rounded-[18px] border border-[rgba(239,68,68,0.18)] bg-[rgba(254,242,242,0.92)] px-4 py-3 text-sm text-[#b42318]">
+        <div className="rounded-[18px] border border-[rgba(239,68,68,0.18)] bg-[rgba(225,29,72,0.08)] px-4 py-3 text-sm text-[var(--rose)]">
           <p className="font-semibold">{friendlyError.title}</p>
           <p className="mt-1">{friendlyError.text}</p>
           {friendlyError.help ? <p className="mt-1 text-xs opacity-80">{friendlyError.help}</p> : null}

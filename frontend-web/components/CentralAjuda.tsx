@@ -125,7 +125,7 @@ function Topico({
           ) : null}
 
           {topico.requer ? (
-            <p className="mt-4 rounded-[14px] border border-[rgba(37,99,235,0.2)] bg-[rgba(37,99,235,0.06)] px-3.5 py-2.5 text-[12.5px] leading-5 text-[#1e3a8a]">
+            <p className="mt-4 rounded-[14px] border border-[rgba(37,99,235,0.2)] bg-[rgba(37,99,235,0.06)] px-3.5 py-2.5 text-[12.5px] leading-5 text-[var(--ink)]">
               <span className="font-semibold">Pré-requisito: </span>
               <Destaque texto={topico.requer} termo={termo} />
             </p>

@@ -138,7 +138,7 @@ export default function LerEtiqueta() {
         <section className="panel-surface overflow-hidden rounded-[22px]">
           {ficha.imagem_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={ficha.imagem_url} alt="" className="h-[200px] w-full object-cover" />
+            <img src={ficha.imagem_url} alt="" className="aspect-[4/3] w-full object-cover" />
           ) : null}
           <div className="p-4">
             <p className="text-[13px] font-semibold text-[var(--accent-deep)]">Tombo {ficha.numero_tombo ?? 'não informado'}</p>

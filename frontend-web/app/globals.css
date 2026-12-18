@@ -1675,3 +1675,380 @@ pre {
   padding-left: 48px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Ficha do bem: foto grande e dados. No celular ocupa a tela toda. */
+.ficha-bem {
+  max-width: 1040px;
+  border-radius: 24px;
+}
+
+.admin-modal-shell.ficha-bem > .ficha-bem__topo {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 16px 12px 20px;
+}
+
+.ficha-bem__topo > div {
+  min-width: 0;
+}
+
+.ficha-bem__topo h3 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ficha-bem__topo p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.ficha-bem__situacao {
+  border-radius: 999px;
+  background: rgba(40, 189, 115, 0.16);
+  padding: 1px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mint-deep);
+}
+
+.ficha-bem__situacao--outra {
+  background: rgba(225, 29, 72, 0.14);
+  color: var(--rose);
+}
+
+.ficha-bem__x {
+  display: flex;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--nc-surface-elevated);
+  color: var(--ink);
+}
+
+.ficha-bem__x svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ficha-bem__corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding: 20px;
+}
+
+.ficha-bem__fotos {
+  position: sticky;
+  top: 0;
+}
+
+.ficha-bem__foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--nc-surface-elevated);
+  cursor: zoom-in;
+}
+
+.ficha-bem__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ficha-bem__foto--vazia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: default;
+}
+
+.ficha-bem__miniaturas {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+  padding: 2px;
+}
+
+.ficha-bem__miniaturas button {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 14px;
+}
+
+.ficha-bem__miniaturas button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.ficha-bem__miniaturas img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ficha-bem__dados {
+  display: grid;
+  gap: 22px;
+}
+
+.ficha-bem__dados h4 {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ficha-bem__dados dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ficha-bem__dados dl > div:last-child {
+  border-bottom: 0;
+}
+
+.ficha-bem__dados dt {
+  flex: none;
+  color: var(--muted);
+}
+
+.ficha-bem__dados dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ficha-bem__nota {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
+.ficha-bem__depreciacao {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--nc-surface-elevated);
+  padding: 14px 16px 16px;
+}
+
+.ficha-bem__depreciacao .admin-btn-secondary {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.ficha-bem__valor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.ficha-bem__valor b {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ficha-bem__barra {
+  height: 8px;
+  margin: 8px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.ficha-bem__barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.ficha-bem__dados ul {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-bem__dados ul a {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.ficha-bem__dados ul small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.ficha-bem__acoes {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 12px 20px;
+}
+
+.ficha-bem__acoes:empty {
+  display: none;
+}
+
+.ficha-bem__ampliada {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
+}
+
+.ficha-bem__ampliada img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.ficha-bem__ampliada .ficha-bem__x {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+}
+
+/* O nome e a foto, na lista, abrem a ficha. */
+.abre-ficha {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+
+.abre-ficha:hover p:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .admin-modal-shell.ficha-bem {
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0 !important;
+    padding: 0;
+  }
+
+  .admin-modal-shell.ficha-bem > .ficha-bem__topo {
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px 16px;
+  }
+
+  .ficha-bem__corpo {
+    display: block;
+    padding: 0 0 24px;
+  }
+
+  .ficha-bem__fotos {
+    position: static;
+  }
+
+  .ficha-bem__foto {
+    border: 0;
+    border-radius: 0;
+    aspect-ratio: 4 / 3.4;
+  }
+
+  .ficha-bem__foto--vazia {
+    aspect-ratio: auto;
+    min-height: 140px;
+  }
+
+  .ficha-bem__miniaturas {
+    padding-inline: 16px;
+  }
+
+  .ficha-bem__dados {
+    padding: 18px 16px 0;
+  }
+
+  .ficha-bem__acoes {
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .ficha-bem__acoes button {
+    flex: 1;
+    height: 46px;
+  }
+}
+
+/* Tema escuro: os tons "deep" são texto, e escuros sumiam no fundo preto. */
+:root.dark {
+  --accent-deep: #d3a272;
+  --blue-deep: #7db3f5;
+  --teal-deep: #7db3f5;
+}
+
+/* Ícones do topo: desenho de 36px, área de toque de 44px. */
+@media (max-width: 767px) {
+  header :is(button, a):is([aria-label='Abrir menu'], [aria-label='Buscar'], [aria-label^='Mudar para tema'], [aria-label='Minha conta']) {
+    position: relative;
+  }
+
+  header :is(button, a):is([aria-label='Abrir menu'], [aria-label='Buscar'], [aria-label^='Mudar para tema'], [aria-label='Minha conta'])::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}

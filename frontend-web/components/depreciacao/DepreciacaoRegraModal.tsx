@@ -290,7 +290,7 @@ export default function DepreciacaoRegraModal({
         </div>
 
         {vidaUtilMuitoBaixa && form.depreciavel ? (
-          <div className="mt-3 rounded-[14px] border border-[rgba(217,119,6,0.28)] bg-[rgba(245,158,11,0.12)] px-3 py-2 text-[12px] text-[#92400e]">
+          <div className="mt-3 rounded-[14px] border border-[rgba(217,119,6,0.28)] bg-[rgba(245,158,11,0.12)] px-3 py-2 text-[12px] text-[var(--ink)]">
             Atenção: vida útil inferior a 2 anos pode gerar distorção contábil.
           </div>
         ) : null}
