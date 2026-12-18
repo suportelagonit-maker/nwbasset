@@ -6,6 +6,8 @@ import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 import Link from "next/link";
 import { CopyIcon } from "@nwb/icons/react";
+import CampoValor from "@/components/CampoValor";
+import { moedaEstrangeira } from "@/lib/moeda";
 import DuplicarBem from "@/components/DuplicarBem";
 import { useEmpresaAtiva } from "@/components/SeletorEmpresa";
 import { reduzirFoto } from "@/lib/reduzir-foto";
@@ -16,6 +18,10 @@ import PatrimonioEtiquetaCard from "./PatrimonioEtiquetaCard";
 import SystemConfirmDialog from "./SystemConfirmDialog";
 import SystemFeedbackStack from "./SystemFeedbackStack";
 import { useEscapeToClose } from "@/hooks/use-escape-to-close";
+import { AvisoRascunho, RascunhosPendentes } from "@/components/Rascunhos";
+import { useRascunho } from "@/hooks/use-rascunho";
+import { enviar } from "@/lib/enviar";
+import { aproveitarRascunhoAntigo, guardarArquivos, lerArquivos, prefixoDoEscopo } from "@/lib/rascunhos";
 export type ModuleLookupConfig = {
   key: string;
   path: string;
@@ -29,6 +35,7 @@ export type ModuleFieldConfig = {
     | "email"
     | "date"
     | "number"
+    | "money"
     | "textarea"
     | "select"
     | "checkbox-group";
@@ -54,6 +61,9 @@ export type ModuleFieldConfig = {
     lookups: Record<string, Record<string, unknown>[]>,
   ) => boolean;
   clearOnChange?: string[];
+  /** Só em "money": símbolo da moeda e casas depois da vírgula. */
+  simbolo?: (form: Record<string, string>) => string;
+  casas?: number;
   disabled?: (form: Record<string, string>) => boolean;
 };
 export type ModuleColumnConfig = {
@@ -125,12 +135,6 @@ type PendingDocumentUpload = {
   tipoDocumento: string;
   previewUrl: string;
   mimeType: string;
-};
-type AssetDraftPayload = {
-  version: 1;
-  form: Record<string, string>;
-  activeStepIndex: number;
-  savedAt: string;
 };
 const documentTypeOptions = [
   { value: "NF_E", label: "NF-e" },
@@ -523,6 +527,22 @@ function resolveRegraDepreciacaoPorCategoria(
   return ordenadas[0] ?? null;
 }
 
+/** Bem em outra moeda: o valor em reais sai do valor e da cotação. */
+function converterMoeda(antes: Record<string, string>, depois: Record<string, string>) {
+  if (!moedaEstrangeira(depois.moeda)) {
+    // Voltou para real: o número já digitado continua valendo.
+    const valor = moedaEstrangeira(antes.moeda) ? depois.valor_moeda : depois.valor_aquisicao;
+    return { ...depois, moeda: "BRL", valor_moeda: "", cotacao: "", valor_aquisicao: valor ?? "" };
+  }
+  const valorMoeda = moedaEstrangeira(antes.moeda) ? depois.valor_moeda : depois.valor_aquisicao;
+  const pronto = Boolean(valorMoeda) && Boolean(depois.cotacao);
+  return {
+    ...depois,
+    valor_moeda: valorMoeda ?? "",
+    valor_aquisicao: pronto ? (Number(valorMoeda) * Number(depois.cotacao)).toFixed(2) : "",
+  };
+}
+
 function calcularCamposAutomaticosDepreciacao(
   form: Record<string, string>,
   lookups: Record<string, Record<string, unknown>[]>,
@@ -783,7 +803,7 @@ export default function GenericModuleManagement({
     string,
     unknown
   > | null>(null);
-  const { nome: nomeEmpresaAtiva } = useEmpresaAtiva();
+  const { nome: nomeEmpresaAtiva, empresaId: empresaAtivaId, usuario } = useEmpresaAtiva();
   const [bemDuplicado, setBemDuplicado] = useState<Record<string, unknown> | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [dataFimIndeterminada, setDataFimIndeterminada] = useState(false);
@@ -804,9 +824,6 @@ export default function GenericModuleManagement({
   const [assetPreview, setAssetPreview] = useState<AssetPreviewState | null>(
     null,
   );
-  const [draftSnapshot, setDraftSnapshot] =
-    useState<AssetDraftPayload | null>(null);
-  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moduloPermissao = PERMISSAO_DO_ITEM[config.key] ?? "bens";
   const isReadOnly = modalMode === "view";
   const isPlaquetasModule = config.key === "plaquetas";
@@ -845,31 +862,12 @@ export default function GenericModuleManagement({
   const steppedBodyMinHeightClassName =
     config.steppedBodyMinHeightClassName ?? "min-h-[420px] lg:min-h-[448px]";
   const isAssetModule = config.key === "bens";
-  /*
-   * Auto-save do cadastro em andamento. Vale para qualquer modulo que permite
-   * criar (nao so bens): o rascunho do formulario fica no localStorage,
-   * recuperado ao reabrir e apagado ao salvar. E uma conveniencia por
-   * navegador — nao sobe ao servidor nem atravessa dispositivos.
-   */
-  const supportsDraft = config.allowCreate !== false;
-  const draftStorageKey = useMemo(
-    () => `nwbasset:${slug}:draft:v1:${empresaId ?? "sem-empresa"}`,
-    [empresaId, slug],
-  );
   const isTipoProdutoModule = config.key === "tipos-produtos";
   const isCompactHeader = headerVariant === "compact";
   const isAssetAttachmentsStep = isAssetModule && currentStep?.key === "anexos";
   const isResponsaveisModule = config.key === "responsaveis";
   const isResponsabilidadeBensModule = config.key === "responsabilidade-bens";
   const isTransferenciasBensModule = config.key === "transferencias-bens";
-  const hasDraft = useMemo(() => {
-    if (!draftSnapshot?.form) {
-      return false;
-    }
-    return Object.values(draftSnapshot.form).some(
-      (value) => String(value ?? "").trim() !== "",
-    );
-  }, [draftSnapshot]);
   const selectedImages = getRecordImages(selectedRecord);
   const selectedDocuments = getRecordDocuments(selectedRecord);
   const visibleImages = selectedImages.slice(0, 5);
@@ -1069,159 +1067,117 @@ export default function GenericModuleManagement({
     () => Object.values(responsavelFieldErrors).some((error) => Boolean(error)),
     [responsavelFieldErrors],
   );
-  const hasCreateData = useMemo(() => {
-    return Object.values(form).some((value) => String(value ?? "").trim() !== "");
-  }, [form]);
-  const hasEditChanges = useMemo(() => {
-    if (modalMode !== "edit" || !selectedRecord) {
-      return false;
-    }
-    const initial = createInitialForm(selectedRecord);
-    return JSON.stringify(initial) !== JSON.stringify(form);
-  }, [form, modalMode, selectedRecord]);
-  const shouldConfirmClose =
-    !isReadOnly &&
-    ((modalMode === "create" && hasCreateData) ||
-      (modalMode === "edit" && hasEditChanges) ||
-      pendingImages.length > 0 ||
-      pendingDocuments.length > 0);
+  /*
+   * Rascunho automatico, no cadastro novo e na edicao, com as fotos e os
+   * documentos que ainda nao foram enviados.
+   */
+  const escopoRascunho = `modulo-${slug}`;
+  const [carregandoAnexos, setCarregandoAnexos] = useState(false);
+  const tituloDoRegistro = String(
+    selectedRecord?.nome ?? selectedRecord?.descricao ?? `nº ${selectedRecord?.id ?? ""}`,
+  );
+  const rascunho = useRascunho({
+    escopo: escopoRascunho,
+    alvo: modalMode === "create" ? "novo" : (selectedRecord?.id as number | undefined),
+    titulo:
+      modalMode === "create"
+        ? config.createLabel
+        : `Editar ${selectedRecord?.numero_tombo ? `${selectedRecord.numero_tombo} - ` : ""}${tituloDoRegistro}`,
+    ativo: modalMode === "create" || modalMode === "edit",
+    dados: form,
+    aplicar: setForm,
+    passo: activeStepIndex,
+    aplicarPasso: (passo) =>
+      setActiveStepIndex(Math.min(Math.max(passo, 0), Math.max(modalSteps.length - 1, 0))),
+    anexos: pendingImages.length + pendingDocuments.length,
+    carregandoAnexos,
+  });
+  const chaveDosAnexos = useRef<string | null>(null);
 
-  function readDraft(): AssetDraftPayload | null {
-    if (!supportsDraft || typeof window === "undefined") {
-      return null;
-    }
-    try {
-      const raw = window.localStorage.getItem(draftStorageKey);
-      if (!raw) {
-        return null;
-      }
-      const normalized = raw.trim();
-      if (!normalized || (!normalized.startsWith("{") && !normalized.startsWith("["))) {
-        window.localStorage.removeItem(draftStorageKey);
-        return null;
-      }
-      const parsed = JSON.parse(normalized) as Partial<AssetDraftPayload> | null;
-      if (!parsed || parsed.version !== 1 || !parsed.form) {
-        window.localStorage.removeItem(draftStorageKey);
-        return null;
-      }
-      return {
-        version: 1,
-        form: parsed.form,
-        activeStepIndex: Number(parsed.activeStepIndex ?? 0),
-        savedAt: String(parsed.savedAt ?? ""),
-      };
-    } catch {
-      window.localStorage.removeItem(draftStorageKey);
-      return null;
-    }
-  }
+  useEffect(() => {
+    aproveitarRascunhoAntigo(
+      `nwbasset:${slug}:draft:v1:${empresaId ?? "sem-empresa"}`,
+      `${prefixoDoEscopo(usuario, empresaAtivaId, escopoRascunho)}novo`,
+      config.createLabel,
+    );
+    // Uma vez por tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
 
-  function clearDraft() {
-    if (!supportsDraft || typeof window === "undefined") {
+  useEffect(() => {
+    const chave = rascunho.chave;
+    chaveDosAnexos.current = null;
+    if (!chave || !isAssetModule) {
       return;
     }
-    window.localStorage.removeItem(draftStorageKey);
-    setDraftSnapshot(null);
-  }
-  function requestDiscardDraft() {
-    if (!hasDraft) {
-      clearDraft();
-      return;
-    }
-    setConfirmDialog({
-      title: "Descartar rascunho local",
-      description:
-        "O rascunho local será removido e não poderá ser recuperado.",
-      confirmLabel: "Descartar",
-      tone: "danger",
-      action: () => {
-        clearDraft();
-        setMessageTitle("Rascunho descartado");
-        setMessage("O rascunho local foi descartado com sucesso.");
-      },
+    let cancelado = false;
+    setCarregandoAnexos(true);
+    void lerArquivos(chave).then((guardados) => {
+      if (cancelado) {
+        return;
+      }
+      chaveDosAnexos.current = chave;
+      if (guardados) {
+        setPendingImages((atuais) => [
+          ...guardados.imagens.map((item) => ({ ...item, previewUrl: URL.createObjectURL(item.file) })),
+          ...atuais,
+        ]);
+        setPendingDocuments((atuais) => [
+          ...guardados.documentos.map((item) => ({
+            ...item,
+            tipoDocumento: item.tipoDocumento ?? "DANFE",
+            mimeType: item.file.type,
+            previewUrl: URL.createObjectURL(item.file),
+          })),
+          ...atuais,
+        ]);
+      }
+      setCarregandoAnexos(false);
     });
-  }
-  function requestCloseModal() {
-    if (!shouldConfirmClose) {
-      resetModal();
-      return;
-    }
-    setConfirmDialog({
-      title: "Descartar alterações",
-      description:
-        "Existem dados não salvos. Ao fechar, eles serão descartados.",
-      confirmLabel: "Fechar sem salvar",
-      tone: "danger",
-      action: () => {
-        // "Fechar sem salvar" descarta de verdade: cancela o salvamento
-        // automatico pendente e apaga o rascunho local, senao ele reaparece
-        // no banner de recuperacao (e ate depois de recarregar a pagina).
-        if (draftTimerRef.current) {
-          clearTimeout(draftTimerRef.current);
-          draftTimerRef.current = null;
-        }
-        if (modalMode === "create") {
-          clearDraft();
-        }
-        resetModal();
-      },
-    });
-  }
-
-  function persistDraft(nextForm: Record<string, string>, stepIndex: number) {
-    if (!supportsDraft || modalMode !== "create" || isReadOnly || typeof window === "undefined") {
-      return;
-    }
-    const payload: AssetDraftPayload = {
-      version: 1,
-      form: nextForm,
-      activeStepIndex: stepIndex,
-      savedAt: new Date().toISOString(),
+    return () => {
+      cancelado = true;
+      setCarregandoAnexos(false);
     };
-    window.localStorage.setItem(draftStorageKey, JSON.stringify(payload));
-    setDraftSnapshot(payload);
+  }, [rascunho.chave, isAssetModule]);
+
+  useEffect(() => {
+    const chave = rascunho.chave;
+    if (!chave || carregandoAnexos || chaveDosAnexos.current !== chave) {
+      return;
+    }
+    void guardarArquivos(chave, {
+      imagens: pendingImages.map(({ id, file, name }) => ({ id, file, name })),
+      documentos: pendingDocuments.map(({ id, file, name, tipoDocumento }) => ({ id, file, name, tipoDocumento })),
+    });
+  }, [rascunho.chave, carregandoAnexos, pendingImages, pendingDocuments]);
+
+  function descartarAnexosPendentes() {
+    pendingImages.forEach((image) => URL.revokeObjectURL(image.previewUrl));
+    pendingDocuments.forEach((document) => URL.revokeObjectURL(document.previewUrl));
+    setPendingImages([]);
+    setPendingDocuments([]);
+  }
+
+  function continuarRascunho(alvo: string) {
+    if (alvo === "novo") {
+      openCreateModal();
+      return;
+    }
+    const registro = records.find((item) => String(item.id) === alvo);
+    if (registro) {
+      openEditModal(registro);
+    } else {
+      setErrorTitle("Rascunho sem registro");
+      setError("O registro deste rascunho não existe mais. Você pode descartar o rascunho.");
+    }
   }
 
   // Esc fecha a camada de cima: a pré-visualização de anexo, senão a janela de
-  // cadastro (com a mesma confirmação do botão "Fechar"). A confirmação e o
+  // cadastro (o que foi preenchido fica no rascunho). A confirmação e o
   // leitor de etiqueta tratam o próprio Esc.
   const camadaPorCima = Boolean(confirmDialog) || leitor !== null;
   useEscapeToClose(Boolean(assetPreview) && !camadaPorCima, () => closeAssetPreview());
-  useEscapeToClose(Boolean(modalMode) && !assetPreview && !camadaPorCima, () => requestCloseModal());
-
-  useEffect(() => {
-    if (!supportsDraft) {
-      return;
-    }
-    setDraftSnapshot(readDraft());
-  }, [draftStorageKey, supportsDraft, modalMode]);
-
-  useEffect(() => {
-    if (!supportsDraft || modalMode !== "create" || isReadOnly) {
-      return;
-    }
-    if (draftTimerRef.current) {
-      clearTimeout(draftTimerRef.current);
-    }
-    draftTimerRef.current = setTimeout(() => {
-      // So guarda se o usuario mexeu de fato: formulario igual ao inicial
-      // (apenas valores-padrao) nao gera rascunho nem o banner de recuperacao.
-      const pristine = createInitialForm(null);
-      if (JSON.stringify(form) === JSON.stringify(pristine)) {
-        clearDraft();
-        return;
-      }
-      persistDraft(form, activeStepIndex);
-    }, 700);
-
-    return () => {
-      if (draftTimerRef.current) {
-        clearTimeout(draftTimerRef.current);
-        draftTimerRef.current = null;
-      }
-    };
-  }, [activeStepIndex, form, supportsDraft, isReadOnly, modalMode]);
+  useEscapeToClose(Boolean(modalMode) && !assetPreview && !camadaPorCima, () => resetModal());
 
   async function refreshAll() {
     await Promise.all([loadRecords(), loadLookups()]);
@@ -1368,10 +1324,7 @@ export default function GenericModuleManagement({
     return nextForm;
   }
   function resetModal() {
-    pendingImages.forEach((image) => URL.revokeObjectURL(image.previewUrl));
-    pendingDocuments.forEach((document) =>
-      URL.revokeObjectURL(document.previewUrl),
-    );
+    descartarAnexosPendentes();
     setModalMode(null);
     setSelectedRecord(null);
     setForm(createInitialForm(null));
@@ -1381,30 +1334,13 @@ export default function GenericModuleManagement({
     setUploadingDocuments(false);
     setUploadDocumentType("DANFE");
     setDocumentTypeMenuOpen(false);
-    setPendingImages([]);
-    setPendingDocuments([]);
   }
   function openCreateModal() {
     setError(null);
     setSelectedRecord(null);
     const initialForm = createInitialForm(null);
-    const draft = readDraft();
-    if (supportsDraft && draft) {
-      setForm({ ...initialForm, ...draft.form });
-      setActiveStepIndex(
-        Math.min(
-          Math.max(draft.activeStepIndex, 0),
-          Math.max((modalSteps.length || 1) - 1, 0),
-        ),
-      );
-      setMessageTitle("Rascunho recuperado");
-      setMessage(
-        `Recuperamos automaticamente o rascunho local do cadastro de ${config.label.toLowerCase()}.`,
-      );
-    } else {
-      setForm(initialForm);
-      setActiveStepIndex(0);
-    }
+    setForm(initialForm);
+    setActiveStepIndex(0);
     setDataFimIndeterminada(false);
     setModalMode("create");
   }
@@ -1434,6 +1370,9 @@ export default function GenericModuleManagement({
       field.clearOnChange?.forEach((clearField) => {
         next[clearField] = "";
       });
+      if (isAssetModule && ["moeda", "valor_moeda", "cotacao"].includes(field.name)) {
+        return converterMoeda(current, next);
+      }
       if (isTransferenciasBensModule && field.name === "bem_patrimonial_id") {
         const bemSelecionado = (lookups.bens ?? []).find(
           (bem) => String(bem.id ?? "") === String(value ?? ""),
@@ -1472,7 +1411,7 @@ export default function GenericModuleManagement({
           }
           return [field.name, Number(rawValue)];
         }
-        if (field.type === "number") {
+        if (field.type === "number" || field.type === "money") {
           if (rawValue === "") {
             return [field.name, null];
           }
@@ -1501,7 +1440,7 @@ export default function GenericModuleManagement({
         ? `/api/admin/${config.endpoint}/${selectedRecord.id}`
         : `/api/admin/${config.endpoint}`;
     const method = modalMode === "edit" ? "PUT" : "POST";
-    const response = await fetch(endpoint, {
+    const response = await enviar(endpoint, {
       method,
       headers: {
         Accept: "application/json",
@@ -1539,9 +1478,7 @@ export default function GenericModuleManagement({
         ? `${config.label}: alterações salvas com sucesso.`
         : `${config.label}: cadastro salvo com sucesso.`,
     );
-    if (modalMode === "create") {
-      clearDraft();
-    }
+    rascunho.limpar();
     if (!closeAfterSave) {
       setSelectedRecord(payload.data);
       setForm(createInitialForm(payload.data));
@@ -1577,6 +1514,7 @@ export default function GenericModuleManagement({
       if (!uploadsOk) {
         return;
       }
+      rascunho.limpar();
       resetModal();
       await loadRecords();
       return;
@@ -2353,6 +2291,11 @@ export default function GenericModuleManagement({
             </div>
           </section>
         ) : null}
+        <RascunhosPendentes
+          escopo={escopoRascunho}
+          oculto={loading || Boolean(modalMode)}
+          onAbrir={continuarRascunho}
+        />
         <div
           className={[
             "flex flex-wrap items-center justify-between gap-3",
@@ -2408,47 +2351,6 @@ export default function GenericModuleManagement({
                   </tr>
                 ) : (
                   <>
-                    {supportsDraft && hasDraft ? (
-                      <tr className="border-t border-[var(--line)] bg-[rgba(var(--accent-rgb),0.08)] text-[13px] text-[var(--ink)]">
-                        <td
-                          colSpan={config.columns.length + 1}
-                          className="px-4 py-3.5"
-                        >
-                          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                            <div>
-                              <p className="text-sm font-semibold">
-                                Rascunho local de {config.createLabel.toLowerCase()}
-                              </p>
-                              <p className="text-xs text-[var(--muted)]">
-                                Salvo automaticamente em{" "}
-                                {draftSnapshot?.savedAt
-                                  ? new Date(
-                                      draftSnapshot.savedAt,
-                                    ).toLocaleString("pt-BR")
-                                  : "agora"}
-                                . Este item ainda não foi cadastrado no banco.
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <BotaoPermitido exige={`${moduloPermissao}.criar`}
-                                type="button"
-                                onClick={openCreateModal}
-                                className="inline-flex h-8 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                              >
-                                Continuar rascunho
-                              </BotaoPermitido>
-                              <button
-                                type="button"
-                                onClick={requestDiscardDraft}
-                                className="inline-flex h-8 items-center justify-center rounded-full border border-[rgba(190,18,60,0.2)] bg-[var(--nc-card)] px-3 text-xs font-semibold text-[var(--rose)] transition hover:bg-[rgba(190,18,60,0.06)]"
-                              >
-                                Descartar
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    ) : null}
                     {filteredRecords.length === 0 ? (
                       <tr>
                         
@@ -2598,13 +2500,14 @@ export default function GenericModuleManagement({
               </div>
               <button
                 type="button"
-                onClick={requestCloseModal}
+                onClick={resetModal}
                 className="inline-flex h-9 items-center justify-center self-start rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
               >
                 
                 Fechar
               </button>
             </div>
+            <AvisoRascunho rascunho={rascunho} aoRecomecar={descartarAnexosPendentes} />
             <div className="admin-modal-content mt-2.5 pr-1">
               
               {hasSteps ? (
@@ -3523,6 +3426,16 @@ export default function GenericModuleManagement({
                             <label key={field.name} className="admin-field">
                               
                               {field.label}
+                              {field.type === "money" ? (
+                                <CampoValor
+                                  value={form[field.name] ?? ""}
+                                  onChange={(valor) => updateField(field, valor)}
+                                  simbolo={field.simbolo?.(form)}
+                                  casas={field.casas}
+                                  disabled={inputDisabled}
+                                  placeholder={field.placeholder}
+                                />
+                              ) : (
                               <input
                                 type={field.type}
                                 value={form[field.name] ?? ""}
@@ -3536,6 +3449,7 @@ export default function GenericModuleManagement({
                                 placeholder={getFieldPlaceholder(field)}
                                 className={inputClassName}
                               />
+                              )}
                               {field.helpText ? (
                                 <span className="mt-1 block text-[11px] leading-4 text-[var(--muted)]">
                                   {field.helpText}

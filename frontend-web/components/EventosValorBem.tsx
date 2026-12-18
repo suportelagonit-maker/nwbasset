@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
+import { AvisoRascunho } from '@/components/Rascunhos';
+import CampoValor from '@/components/CampoValor';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 
 /**
  * Eventos de valor de um bem: acréscimo, reavaliação, impairment e baixa
@@ -49,6 +53,28 @@ export default function EventosValorBem({ bemId, onMudou }: { bemId: number; onM
   const [erro, setErro] = useState<string | null>(null);
   const [recado, setRecado] = useState<string | null>(null);
 
+  const rascunho = useRascunho({
+    escopo: 'evento-valor',
+    alvo: bemId,
+    titulo: 'Evento de valor',
+    ativo: abrindo,
+    dados: { tipo, competencia, valor, novaVidaAnos, descricao },
+    aplicar: preencher,
+  });
+
+  function preencher(dados: { tipo: string; competencia: string; valor: string; novaVidaAnos: string; descricao: string }) {
+    setTipo(dados.tipo);
+    setCompetencia(dados.competencia);
+    setValor(dados.valor);
+    setNovaVidaAnos(dados.novaVidaAnos);
+    setDescricao(dados.descricao);
+  }
+
+  function fechar() {
+    setAbrindo(false);
+    preencher({ tipo: 'ACRESCIMO', competencia: mesAtual(), valor: '', novaVidaAnos: '', descricao: '' });
+  }
+
   const carregar = useCallback(async () => {
     setCarregando(true);
     try {
@@ -72,7 +98,7 @@ export default function EventosValorBem({ bemId, onMudou }: { bemId: number; onM
     setErro(null);
     setRecado(null);
     try {
-      const r = await fetch(`/api/admin/bens/${bemId}/eventos-valor`, {
+      const r = await enviar(`/api/admin/bens/${bemId}/eventos-valor`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -90,10 +116,8 @@ export default function EventosValorBem({ bemId, onMudou }: { bemId: number; onM
         throw new Error(primeiro ?? c?.message ?? 'Não foi possível registrar o evento.');
       }
       setRecado(c?.message ?? 'Evento registrado.');
-      setValor('');
-      setNovaVidaAnos('');
-      setDescricao('');
-      setAbrindo(false);
+      rascunho.limpar();
+      fechar();
       await carregar();
       onMudou?.();
     } catch (falha) {
@@ -135,7 +159,7 @@ export default function EventosValorBem({ bemId, onMudou }: { bemId: number; onM
         </div>
         <button
           type="button"
-          onClick={() => setAbrindo((v) => !v)}
+          onClick={() => (abrindo ? fechar() : setAbrindo(true))}
           className="inline-flex h-9 shrink-0 items-center rounded-full bg-[var(--accent)] px-4 text-[12px] font-semibold text-white transition hover:opacity-90"
         >
           {abrindo ? 'Fechar' : '+ Registrar evento'}
@@ -144,6 +168,9 @@ export default function EventosValorBem({ bemId, onMudou }: { bemId: number; onM
 
       {abrindo ? (
         <div className="mt-4 grid gap-3 rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <AvisoRascunho rascunho={rascunho} />
+          </div>
           <label className="admin-field">
             Tipo
             <select value={tipo} onChange={(e) => setTipo(e.target.value)} className="admin-input">
@@ -158,7 +185,7 @@ export default function EventosValorBem({ bemId, onMudou }: { bemId: number; onM
           </label>
           <label className="admin-field">
             Valor (R$)
-            <input type="text" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" className="admin-input" />
+            <CampoValor value={valor} onChange={setValor} />
             <span className="text-[11px] text-[var(--muted)]">{tipoAtual?.ajuda}</span>
           </label>
           <label className="admin-field">

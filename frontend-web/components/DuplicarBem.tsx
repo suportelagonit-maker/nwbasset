@@ -4,6 +4,9 @@ import { useState } from 'react';
 
 import LeitorCodigo from '@/components/LeitorCodigo';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+import { AvisoRascunho } from '@/components/Rascunhos';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 type Registro = Record<string, unknown>;
@@ -35,6 +38,21 @@ export default function DuplicarBem({
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
 
+  const rascunho = useRascunho({
+    escopo: 'duplicar-bem',
+    alvo: String(bem.id),
+    titulo: `Duplicar ${texto(bem.nome)}`,
+    ativo: true,
+    dados: { copias, fotos, documentos },
+    aplicar: (guardado) => {
+      // Etiqueta usada em outro bem enquanto o rascunho esperava volta em branco.
+      const disponivel = (etiqueta: string) => livres.length === 0 || livres.some((item) => numeroDa(item) === etiqueta);
+      setCopias(guardado.copias.map((copia) => (disponivel(copia.etiqueta) ? copia : { ...copia, etiqueta: '' })));
+      setFotos(guardado.fotos);
+      setDocumentos(guardado.documentos);
+    },
+  });
+
   useEscapeToClose(leitura === null && !salvando, onFechar);
 
   const livres = plaquetas
@@ -62,7 +80,7 @@ export default function DuplicarBem({
     setSalvando(true);
     setErro('');
     try {
-      const resposta = await fetch(`/api/admin/bens/${bem.id}/duplicar`, {
+      const resposta = await enviar(`/api/admin/bens/${bem.id}/duplicar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -80,6 +98,7 @@ export default function DuplicarBem({
         throw new Error(Object.values(corpo?.errors ?? {}).flat()[0] ?? corpo?.message ?? 'Não foi possível duplicar o bem.');
       }
 
+      rascunho.limpar();
       const etiquetas = copias.map((copia) => copia.etiqueta).join(', ');
       onSalvo(copias.length === 1 ? `Cópia criada com a etiqueta ${etiquetas}.` : `${copias.length} cópias criadas, com as etiquetas ${etiquetas}.`);
     } catch (falha) {
@@ -103,6 +122,7 @@ export default function DuplicarBem({
             <button type="button" className="admin-btn-secondary shrink-0" onClick={onFechar} disabled={salvando}>Fechar</button>
           </div>
 
+          <AvisoRascunho rascunho={rascunho} />
           <div className="admin-modal-content mt-3 space-y-3 pr-1">
             <p className="text-sm leading-6 text-[var(--muted)]">
               Tudo é copiado. Informe só o que muda em cada peça.

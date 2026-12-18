@@ -11,6 +11,8 @@ type DepreciacaoRegraModalProps = {
   tiposBem: string[];
   form: RegraDepreciacaoForm;
   saving: boolean;
+  aviso?: React.ReactNode;
+  erro?: string | null;
   onClose: () => void;
   onChange: (nextForm: RegraDepreciacaoForm) => void;
   onTipoBemChange: (tipoBem: string) => void;
@@ -36,6 +38,8 @@ export default function DepreciacaoRegraModal({
   tiposBem,
   form,
   saving,
+  aviso,
+  erro,
   onClose,
   onChange,
   onTipoBemChange,
@@ -72,6 +76,8 @@ export default function DepreciacaoRegraModal({
           </button>
         </div>
 
+        {aviso}
+        {erro ? <p role="alert" className="mt-2 text-[13px] font-medium text-[var(--rose)]">{erro}</p> : null}
         <div className="admin-modal-content mt-3 pr-1">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="admin-field">

@@ -9,6 +9,9 @@ import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 import SystemConfirmDialog from "./SystemConfirmDialog";
 import SystemFeedbackStack from "./SystemFeedbackStack";
 import { useEscapeToClose } from "@/hooks/use-escape-to-close";
+import { AvisoRascunho, RascunhosPendentes } from "@/components/Rascunhos";
+import { useRascunho } from "@/hooks/use-rascunho";
+import { enviar } from "@/lib/enviar";
 
 type FilialItem = {
   id: number;
@@ -159,6 +162,28 @@ export default function LocalManagement({
   );
   const [confirmBusy, setConfirmBusy] = useState(false);
   const isReadOnly = modalMode === "view";
+
+  const rascunho = useRascunho({
+    escopo: "locais",
+    alvo: modalMode === "create" ? "novo" : selectedLocal?.id,
+    titulo: modalMode === "create" ? "Novo local" : `Editar local ${selectedLocal?.nome ?? ""}`,
+    ativo: modalMode === "create" || modalMode === "edit",
+    dados: form,
+    aplicar: setForm,
+  });
+
+  function continuarRascunho(alvo: string) {
+    if (alvo === "novo") {
+      openCreateModal();
+      return;
+    }
+    const registro = locais.find((item) => String(item.id) === alvo);
+    if (registro) {
+      openEditModal(registro);
+    } else {
+      setError("O local deste rascunho não existe mais. Você pode descartar o rascunho.");
+    }
+  }
 
   useEffect(() => {
     if (!modalMode) {
@@ -384,7 +409,7 @@ export default function LocalManagement({
         : "/api/locais";
     const method = modalMode === "edit" ? "PUT" : "POST";
 
-    const response = await fetch(endpoint, {
+    const response = await enviar(endpoint, {
       method,
       headers: {
         "Content-Type": "application/json",
@@ -423,6 +448,7 @@ export default function LocalManagement({
         ? "Local atualizado com sucesso."
         : "Local cadastrado com sucesso.",
     );
+    rascunho.limpar();
     resetModal();
     await loadLocais();
   }
@@ -542,6 +568,7 @@ export default function LocalManagement({
           </div>
         </div>
         
+        <RascunhosPendentes escopo="locais" oculto={loading || Boolean(modalMode)} onAbrir={continuarRascunho} />
         <div className="mt-6 overflow-hidden rounded-[24px] border border-[var(--line)]">
           <div className="overflow-x-auto">
             <table className="min-w-full border-collapse">
@@ -673,6 +700,7 @@ export default function LocalManagement({
               </button>
             </div>
 
+            <AvisoRascunho rascunho={rascunho} />
             <div className="admin-modal-content mt-3 pr-1">
               <section className="admin-step-shell">
                 <div className="flex items-center justify-between gap-3">

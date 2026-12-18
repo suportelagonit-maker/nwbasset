@@ -26,10 +26,13 @@ class BemPatrimonial extends Model
 
     public const DOACAO_RECEBIDA = 'DOACAO_RECEBIDA';
 
+    public const MOEDAS = ['BRL', 'USD', 'EUR', 'GBP', 'CAD', 'CHF', 'JPY', 'ARS'];
+
     protected $table = 'bens_patrimoniais';
 
     protected $attributes = [
         'forma_aquisicao' => self::COMPRA,
+        'moeda' => 'BRL',
     ];
 
     protected $fillable = [
@@ -49,6 +52,9 @@ class BemPatrimonial extends Model
         'data_aquisicao',
         'data_inicio_uso',
         'valor_aquisicao',
+        'moeda',
+        'valor_moeda',
+        'cotacao',
         'valor_credito_icms',
         'data_credito_icms',
         'valor_residual',
@@ -67,6 +73,8 @@ class BemPatrimonial extends Model
             'data_aquisicao' => 'date',
             'data_inicio_uso' => 'date',
             'valor_aquisicao' => 'decimal:2',
+            'valor_moeda' => 'decimal:2',
+            'cotacao' => 'decimal:6',
             'valor_credito_icms' => 'decimal:2',
             'data_credito_icms' => 'date',
             'valor_residual' => 'decimal:2',

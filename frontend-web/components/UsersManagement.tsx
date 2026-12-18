@@ -10,6 +10,9 @@ import LiberadosPortal from './LiberadosPortal';
 import SystemConfirmDialog from './SystemConfirmDialog';
 import SystemFeedbackStack from './SystemFeedbackStack';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+import { AvisoRascunho, RascunhosPendentes } from '@/components/Rascunhos';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 
 type UsuarioItem = {
   id: number;
@@ -175,6 +178,29 @@ export default function UsersManagement() {
   useEffect(() => {
     void Promise.all([loadUsuarios(), loadCatalogo()]);
   }, []);
+
+  const rascunho = useRascunho({
+    escopo: 'usuarios',
+    alvo: modalMode === 'create' ? 'novo' : selectedUsuario?.id,
+    titulo: modalMode === 'create' ? 'Novo usuário' : `Editar usuário ${selectedUsuario?.nome ?? ''}`,
+    ativo: modalMode === 'create' || modalMode === 'edit',
+    dados: form,
+    aplicar: setForm,
+    semGuardar: ['password'],
+  });
+
+  function continuarRascunho(alvo: string) {
+    if (alvo === 'novo') {
+      openCreateModal();
+      return;
+    }
+    const registro = usuarios.find((item) => String(item.id) === alvo);
+    if (registro) {
+      openEditModal(registro);
+    } else {
+      setError('O usuário deste rascunho não existe mais. Você pode descartar o rascunho.');
+    }
+  }
 
   useEffect(() => {
     if (!modalMode) {
@@ -353,7 +379,7 @@ export default function UsersManagement() {
       permissoes: permissionsPayload(),
     };
 
-    const response = await fetch(endpoint, {
+    const response = await enviar(endpoint, {
       method,
       headers: {
         'Content-Type': 'application/json',
@@ -385,6 +411,7 @@ export default function UsersManagement() {
 
     try {
       await persistUsuario();
+      rascunho.limpar();
       await loadUsuarios();
       setMessage(modalMode === 'edit' ? 'Usuário atualizado com sucesso.' : 'Usuário cadastrado com sucesso.');
       resetModal();
@@ -497,6 +524,7 @@ export default function UsersManagement() {
           </div>
         </div>
 
+        <RascunhosPendentes escopo="usuarios" oculto={loading || Boolean(modalMode)} onAbrir={continuarRascunho} />
         <div className="overflow-x-auto">
           <table className="min-w-full border-collapse">
             <thead>
@@ -651,6 +679,7 @@ export default function UsersManagement() {
               </button>
             </div>
 
+            <AvisoRascunho rascunho={rascunho} />
             <div className="admin-modal-content mt-4 grid min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
               <section className="space-y-4 rounded-[24px] border border-[var(--line)] bg-[var(--nc-card)] p-4">
                 <div className="grid gap-3 md:grid-cols-2">

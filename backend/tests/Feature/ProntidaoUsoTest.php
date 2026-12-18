@@ -354,6 +354,14 @@ class ProntidaoUsoTest extends TestCase
         $this->postJson('/api/v1/bens', [...$base, 'numero_tombo' => '9002'])->assertSuccessful()->assertJsonPath('data.forma_aquisicao', 'COMPRA');
         $this->postJson('/api/v1/bens', [...$base, 'numero_tombo' => '9003', 'forma_aquisicao' => 'OUTRA'])->assertStatus(422);
 
+        // Outra moeda: o servidor faz a conta em reais, mesmo que a tela mande outro valor.
+        $importado = $this->postJson('/api/v1/bens', [...$base, 'numero_tombo' => '9004', 'moeda' => 'USD', 'valor_moeda' => 1190.10, 'cotacao' => 5.4321, 'valor_aquisicao' => 1])
+            ->assertSuccessful()->assertJsonPath('data.moeda', 'USD')->assertJsonPath('data.valor_aquisicao', '6464.74');
+        $this->postJson('/api/v1/bens', [...$base, 'numero_tombo' => '9005', 'moeda' => 'USD', 'valor_moeda' => 10])->assertStatus(422)->assertJsonValidationErrors('cotacao');
+        $this->putJson('/api/v1/bens/'.$importado->json('data.id'), ['moeda' => 'BRL', 'valor_aquisicao' => 1190.10])
+            ->assertOk()->assertJsonPath('data.valor_aquisicao', '1190.10')->assertJsonPath('data.valor_moeda', null);
+        DB::table('bens_patrimoniais')->where('id', $importado->json('data.id'))->delete();
+
         \Illuminate\Support\Facades\Cache::flush();
         $resumo = $this->getJson('/api/v1/dashboard/patrimonio/resumo')->assertOk();
         $this->assertEquals(6000, $resumo->json('valor_total_patrimonio'));

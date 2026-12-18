@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
+import { AvisoRascunho } from '@/components/Rascunhos';
+import CampoValor from '@/components/CampoValor';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 
 /**
  * CIAP de um bem: crédito de ICMS apropriado em 48 meses (Bloco G).
@@ -43,6 +47,24 @@ export default function CiapBem({ bemId }: { bemId: number }) {
   const [erro, setErro] = useState<string | null>(null);
   const [mostrarTudo, setMostrarTudo] = useState(false);
 
+  const rascunho = useRascunho({
+    escopo: 'credito-icms',
+    alvo: bemId,
+    titulo: 'Crédito de ICMS',
+    ativo: editando,
+    dados: { valor, data },
+    aplicar: (guardado) => {
+      setValor(guardado.valor);
+      setData(guardado.data);
+    },
+  });
+
+  function fechar() {
+    setEditando(false);
+    setValor(dados?.valor_credito_icms ? String(dados.valor_credito_icms) : '');
+    setData('');
+  }
+
   const carregar = useCallback(async () => {
     setCarregando(true);
     try {
@@ -68,7 +90,7 @@ export default function CiapBem({ bemId }: { bemId: number }) {
     setSalvando(true);
     setErro(null);
     try {
-      const r = await fetch(`/api/admin/bens/${bemId}/ciap`, {
+      const r = await enviar(`/api/admin/bens/${bemId}/ciap`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -79,6 +101,7 @@ export default function CiapBem({ bemId }: { bemId: number }) {
       const c = (await r.json().catch(() => null)) as { message?: string } | null;
       if (handleUnauthorizedClientResponse(r.status, c?.message)) return;
       if (!r.ok) throw new Error(c?.message ?? 'Não foi possível salvar.');
+      rascunho.limpar();
       setEditando(false);
       await carregar();
     } catch (falha) {
@@ -103,7 +126,7 @@ export default function CiapBem({ bemId }: { bemId: number }) {
         </div>
         <button
           type="button"
-          onClick={() => setEditando((v) => !v)}
+          onClick={() => (editando ? fechar() : setEditando(true))}
           className="inline-flex h-9 shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)]"
         >
           {editando ? 'Fechar' : dados?.tem_credito ? 'Editar crédito' : 'Informar crédito'}
@@ -112,9 +135,12 @@ export default function CiapBem({ bemId }: { bemId: number }) {
 
       {editando ? (
         <div className="mt-4 grid gap-3 rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <AvisoRascunho rascunho={rascunho} />
+          </div>
           <label className="admin-field">
             Crédito de ICMS (R$)
-            <input type="text" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00 (vazio = sem crédito)" className="admin-input" />
+            <CampoValor value={valor} onChange={setValor} placeholder="Vazio = sem crédito" />
           </label>
           <label className="admin-field">
             Mês inicial do crédito

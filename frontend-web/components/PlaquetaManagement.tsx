@@ -8,6 +8,9 @@ import { buscarTudo } from '@/lib/buscar-tudo';
 import ImprimirEtiquetas from '@/components/ImprimirEtiquetas';
 import { BotaoPermitido } from '@/components/Permissoes';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
+import { AvisoRascunho, RascunhosPendentes } from '@/components/Rascunhos';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 
 import PatrimonioEtiquetaCard from './PatrimonioEtiquetaCard';
 import SystemConfirmDialog from './SystemConfirmDialog';
@@ -126,6 +129,28 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
     filial_id: '',
     bem_patrimonial_id: '',
   });
+  const rascunho = useRascunho({
+    escopo: 'plaquetas',
+    alvo: 'novo',
+    titulo: 'Nova etiqueta impressa',
+    ativo: showCreateModal,
+    dados: createForm,
+    aplicar: setCreateForm,
+  });
+  const rascunhoVinculo = useRascunho({
+    escopo: 'plaquetas-vinculo',
+    alvo: bindPlaqueta?.id,
+    titulo: `Vincular etiqueta ${bindPlaqueta?.numero_plaqueta ?? ''}`,
+    ativo: bindPlaqueta !== null,
+    dados: bindForm,
+    aplicar: setBindForm,
+  });
+
+  function fecharCadastro() {
+    setShowCreateModal(false);
+    setCreateForm({ numero_plaqueta: '', codigo_barras_conteudo: '', observacoes: '' });
+  }
+
   const [importFile, setImportFile] = useState<File | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -279,7 +304,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
     setSaving(true);
 
     try {
-      const response = await fetch('/api/admin/plaquetas/estoque', {
+      const response = await enviar('/api/admin/plaquetas/estoque', {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -308,12 +333,8 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         throw new Error(message || 'Não foi possível cadastrar a plaqueta.');
       }
 
-      setShowCreateModal(false);
-      setCreateForm({
-        numero_plaqueta: '',
-        codigo_barras_conteudo: '',
-        observacoes: '',
-      });
+      rascunho.limpar();
+      fecharCadastro();
       setMessage('Plaqueta em estoque cadastrada com sucesso.');
       setError(null);
       await loadData();
@@ -410,6 +431,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
         throw new Error(message || 'Não foi possível vincular a plaqueta ao bem.');
       }
 
+      rascunhoVinculo.limpar();
       setBindPlaqueta(null);
       setBindForm({ filial_id: '', bem_patrimonial_id: '' });
       setMessage('Plaqueta vinculada ao bem patrimonial com sucesso.');
@@ -424,7 +446,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
   }
 
   function openBindModal(plaqueta: PlaquetaItem) {
-    setShowCreateModal(false);
+    fecharCadastro();
     setShowImportModal(false);
     setShowScannerModal(false);
     setBindPlaqueta(plaqueta);
@@ -861,7 +883,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                 type="button"
                 className="admin-btn-secondary"
                 onClick={() => {
-                  setShowCreateModal(false);
+                  fecharCadastro();
                   setBindPlaqueta(null);
                   setShowScannerModal(false);
                   setShowImportModal(true);
@@ -925,6 +947,15 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             </div>
           </div>
 
+          <RascunhosPendentes escopo="plaquetas" oculto={loading || showCreateModal} onAbrir={() => setShowCreateModal(true)} />
+          <RascunhosPendentes
+            escopo="plaquetas-vinculo"
+            oculto={loading || bindPlaqueta !== null}
+            onAbrir={(alvo) => {
+              const plaqueta = plaquetas.find((item) => String(item.id) === alvo);
+              if (plaqueta) openBindModal(plaqueta);
+            }}
+          />
           <div className="mt-6 overflow-x-auto">
             <table className="w-full border-collapse md:min-w-[920px]">
               <thead>
@@ -1047,11 +1078,12 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                 <h3 className="modal-title">Nova etiqueta impressa</h3>
                 <p className="modal-subtitle">Cadastre a numeração e o código de barras exatamente como vieram da gráfica.</p>
               </div>
-              <button type="button" className="admin-btn-secondary" onClick={() => setShowCreateModal(false)}>
+              <button type="button" className="admin-btn-secondary" onClick={fecharCadastro}>
                 Fechar
               </button>
             </div>
 
+            <AvisoRascunho rascunho={rascunho} />
             <div className="modal-body space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="admin-field">
@@ -1099,7 +1131,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             </div>
 
             <div className="modal-footer">
-              <button type="button" className="admin-btn-secondary" onClick={() => setShowCreateModal(false)}>
+              <button type="button" className="admin-btn-secondary" onClick={fecharCadastro}>
                 Cancelar
               </button>
               <button type="button" className="admin-btn-primary" disabled={saving} onClick={() => void handleCreate()}>
@@ -1246,6 +1278,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
               </button>
             </div>
 
+            <AvisoRascunho rascunho={rascunhoVinculo} />
             <div className="modal-body space-y-5">
               <div className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
                 <PatrimonioEtiquetaCard

@@ -9,6 +9,9 @@ import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 import SystemConfirmDialog from './SystemConfirmDialog';
 import SystemFeedbackStack from './SystemFeedbackStack';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+import { AvisoRascunho, RascunhosPendentes } from '@/components/Rascunhos';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 
 type FilialItem = {
   id: number;
@@ -141,6 +144,28 @@ export default function FilialManagement(_: { empresaId: number | null }) {
   const [confirmBusy, setConfirmBusy] = useState(false);
   const isReadOnly = modalMode === 'view';
 
+  const rascunho = useRascunho({
+    escopo: 'filiais',
+    alvo: modalMode === 'create' ? 'novo' : selectedFilial?.id,
+    titulo: modalMode === 'create' ? 'Nova filial' : `Editar filial ${selectedFilial?.nome ?? ''}`,
+    ativo: modalMode === 'create' || modalMode === 'edit',
+    dados: form,
+    aplicar: setForm,
+  });
+
+  function continuarRascunho(alvo: string) {
+    if (alvo === 'novo') {
+      openCreateModal();
+      return;
+    }
+    const registro = filiais.find((item) => String(item.id) === alvo);
+    if (registro) {
+      openEditModal(registro);
+    } else {
+      setError('A filial deste rascunho não existe mais. Você pode descartar o rascunho.');
+    }
+  }
+
   useEffect(() => {
     if (!modalMode) {
       return;
@@ -237,7 +262,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
     const endpoint = modalMode === 'edit' && selectedFilial ? `/api/filiais/${selectedFilial.id}` : '/api/filiais';
     const method = modalMode === 'edit' ? 'PUT' : 'POST';
 
-    const response = await fetch(endpoint, {
+    const response = await enviar(endpoint, {
       method,
       headers: {
         'Content-Type': 'application/json',
@@ -268,6 +293,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
     }
 
     setMessage(modalMode === 'edit' ? 'Filial atualizada com sucesso.' : 'Filial cadastrada com sucesso.');
+    rascunho.limpar();
     resetModal();
     await loadFiliais();
   }
@@ -351,6 +377,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
           </div>
         </div>
 
+        <RascunhosPendentes escopo="filiais" oculto={loading || Boolean(modalMode)} onAbrir={continuarRascunho} />
         <div className="mt-6 overflow-hidden rounded-[24px] border border-[var(--line)]">
           <div className="overflow-x-auto">
             <table className="min-w-full border-collapse">
@@ -454,6 +481,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
               </button>
             </div>
 
+            <AvisoRascunho rascunho={rascunho} />
             <div className="admin-modal-content mt-3 pr-1">
             <section className="admin-step-shell">
               <div className="flex items-center justify-between gap-3">

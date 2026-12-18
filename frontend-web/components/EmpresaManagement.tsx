@@ -5,6 +5,9 @@ import { useEffect, useState, useTransition } from 'react';
 
 import type { EmpresaItem } from '@/lib/admin-api';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
+import { AvisoRascunho, RascunhosPendentes } from '@/components/Rascunhos';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 
 import EmpresaModal from './EmpresaModal';
 import SystemConfirmDialog from './SystemConfirmDialog';
@@ -139,6 +142,35 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
   const [removeLogoRequested, setRemoveLogoRequested] = useState(false);
+
+  const rascunho = useRascunho({
+    escopo: 'empresas',
+    alvo: modalMode === 'create' ? 'novo' : selectedEmpresa?.id,
+    titulo: modalMode === 'create' ? 'Nova empresa' : `Editar ${selectedEmpresa?.nome_fantasia ?? 'empresa'}`,
+    ativo: modalMode === 'create' || modalMode === 'edit',
+    dados: { ...empresaForm, ...enderecoForm },
+    aplicar: (guardado) => {
+      const so = <T extends object>(modelo: T) =>
+        Object.fromEntries(Object.keys(modelo).map((campo) => [campo, (guardado as Record<string, unknown>)[campo]])) as T;
+      setEmpresaForm(so(initialEmpresaForm));
+      setEnderecoForm(so(initialEnderecoForm));
+    },
+    passo: modalStep - 1,
+    aplicarPasso: (passo) => setModalStep(passo === 1 ? 2 : 1),
+  });
+
+  function continuarRascunho(alvo: string) {
+    if (alvo === 'novo') {
+      openCreateModal();
+      return;
+    }
+    const registro = empresas.find((item) => String(item.id) === alvo);
+    if (registro) {
+      void openEditModal(registro);
+    } else {
+      setError('A empresa deste rascunho não existe mais. Você pode descartar o rascunho.');
+    }
+  }
 
   useEffect(() => {
     if (!modalMode) {
@@ -309,7 +341,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
     const endpoint = modalMode === 'edit' && selectedEmpresa ? `/api/empresas/${selectedEmpresa.id}` : '/api/empresas';
     const method = modalMode === 'edit' ? 'PUT' : 'POST';
 
-    const response = await fetch(endpoint, {
+    const response = await enviar(endpoint, {
       method,
       headers: {
         'Content-Type': 'application/json',
@@ -507,6 +539,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
 
     try {
       const savedEmpresa = await persistEmpresa();
+      rascunho.limpar();
       const savedEmpresaWithLogo = (await persistEmpresaLogo(savedEmpresa.id)) ?? savedEmpresa;
 
       startTransition(() => {
@@ -611,6 +644,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
           </div>
         </div>
 
+        <RascunhosPendentes escopo="empresas" oculto={Boolean(modalMode)} onAbrir={continuarRascunho} />
         <div className="mt-6 overflow-hidden rounded-[24px] border border-[var(--line)]">
           <div className="overflow-x-auto">
             <table className="min-w-full border-collapse">
@@ -681,6 +715,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
           empresaForm={empresaForm}
           enderecoForm={enderecoForm}
           error={error}
+          aviso={<AvisoRascunho rascunho={rascunho} />}
           logoPreviewUrl={logoPreviewUrl}
           hasLogo={Boolean(logoPreviewUrl)}
           onClose={resetModal}

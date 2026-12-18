@@ -101,6 +101,7 @@ export default function EmpresaModal({
   empresaForm,
   enderecoForm,
   error,
+  aviso,
   logoPreviewUrl,
   hasLogo,
   onClose,
@@ -120,6 +121,7 @@ export default function EmpresaModal({
   empresaForm: EmpresaFormState;
   enderecoForm: EnderecoFormState;
   error: string | null;
+  aviso?: React.ReactNode;
   logoPreviewUrl: string | null;
   hasLogo: boolean;
   onClose: () => void;
@@ -160,6 +162,7 @@ export default function EmpresaModal({
           </button>
         </div>
 
+        {aviso}
         <div className="admin-modal-content mt-2.5 pr-1">
         <section className="admin-step-shell">
           <div className="flex items-center justify-between gap-3">

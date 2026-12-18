@@ -9,6 +9,9 @@ import FontesConsultaButton from '@/components/FontesConsultaButton';
 import type { MetodoDepreciacao, RegraDepreciacaoForm, RegraDepreciacaoTipoBem } from '@/components/depreciacao/types';
 import ApuracaoDepreciacao from '@/components/ApuracaoDepreciacao';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
+import { AvisoRascunho, RascunhosPendentes } from '@/components/Rascunhos';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 
 type DepreciacaoUnifiedManagementProps = {
   empresaId: number | null;
@@ -150,6 +153,28 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
   const [modalOpen, setModalOpen] = useState(false);
   const [regraEditando, setRegraEditando] = useState<RegraDepreciacaoTipoBem | null>(null);
   const [form, setForm] = useState<RegraDepreciacaoForm>(defaultForm());
+
+  const rascunho = useRascunho({
+    escopo: 'regras-depreciacao',
+    alvo: regraEditando?.id ?? 'novo',
+    titulo: regraEditando ? `Editar regra de ${regraEditando.tipo_bem}` : 'Nova regra de depreciação',
+    ativo: modalOpen,
+    dados: form,
+    aplicar: setForm,
+  });
+
+  function continuarRascunho(alvo: string) {
+    if (alvo === 'novo') {
+      abrirModalNovaRegra();
+      return;
+    }
+    const regra = regras.find((item) => String(item.id) === alvo);
+    if (regra) {
+      abrirModalEdicao(regra);
+    } else {
+      setError('A regra deste rascunho não existe mais. Você pode descartar o rascunho.');
+    }
+  }
 
   const metodoLinhaRetaId = useMemo(() => {
     const metodoLinhaReta = metodos.find((metodo) => metodo.codigo === 'LINHA_RETA');
@@ -314,7 +339,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
       const endpoint = regraEditando ? `/api/admin/regras-depreciacao/${regraEditando.id}` : '/api/admin/regras-depreciacao';
       const method = regraEditando ? 'PUT' : 'POST';
 
-      const response = await fetch(endpoint, {
+      const response = await enviar(endpoint, {
         method,
         headers: {
           Accept: 'application/json',
@@ -348,8 +373,11 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
         throw new Error(payload?.message ?? `Falha ao salvar regra: ${response.status}`);
       }
 
+      rascunho.limpar();
       setMessage(regraEditando ? 'Regra de depreciação atualizada com sucesso.' : 'Regra de depreciação criada com sucesso.');
-      fecharModal();
+      setModalOpen(false);
+      setRegraEditando(null);
+      setForm(defaultForm());
       await carregarDados();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Não foi possível salvar a regra de depreciação.');
@@ -430,6 +458,8 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
           <div className="mt-5 rounded-2xl border border-[rgba(190,18,60,0.18)] bg-[rgba(190,18,60,0.08)] px-4 py-3 text-sm text-[var(--rose)]">{error}</div>
         ) : null}
 
+        <RascunhosPendentes escopo="regras-depreciacao" oculto={loading || modalOpen} onAbrir={continuarRascunho} />
+
         <DepreciacaoRulesTable
           loading={loading}
           regras={regras}
@@ -446,6 +476,8 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
         tiposBem={tiposBemDisponiveis}
         form={form}
         saving={saving}
+        erro={error}
+        aviso={<AvisoRascunho rascunho={rascunho} />}
         onClose={fecharModal}
         onChange={setForm}
         onTipoBemChange={atualizarTipoBemComPreset}

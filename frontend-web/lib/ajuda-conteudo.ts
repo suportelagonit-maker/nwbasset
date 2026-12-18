@@ -303,7 +303,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
           { onde: 'Etapa 4 · Anexos', acao: 'Envie fotos do bem e o documento: nota fiscal, garantia ou termo de doação, em PDF ou foto. Clique em Concluir e confirme.' },
         ],
         dicas: [
-          'O sistema guarda um rascunho local do cadastro: se fechar sem salvar, ao abrir Novo bem de novo ele pergunta se quer continuar de onde parou.',
+          'O que você preenche é guardado sozinho neste aparelho, com as fotos. Se fechar ou cair a internet, toque em Continuar no rascunho que aparece acima da lista. Ele fica por 30 dias e não passa para outro aparelho.',
           'O Tombo (numeração patrimonial) é gerado automaticamente ao salvar.',
           'A doação recebida soma no patrimônio, mas aparece separada no painel e no Relatório BI, porque não foi um gasto.',
         ],

@@ -9,6 +9,9 @@ import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 import SystemConfirmDialog from './SystemConfirmDialog';
 import SystemFeedbackStack from './SystemFeedbackStack';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+import { AvisoRascunho, RascunhosPendentes } from '@/components/Rascunhos';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar } from '@/lib/enviar';
 
 type FilialItem = {
   id: number;
@@ -118,6 +121,28 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
   const isReadOnly = modalMode === 'view';
+
+  const rascunho = useRascunho({
+    escopo: 'departamentos',
+    alvo: modalMode === 'create' ? 'novo' : selectedDepartamento?.id,
+    titulo: modalMode === 'create' ? 'Novo departamento' : `Editar departamento ${selectedDepartamento?.nome ?? ''}`,
+    ativo: modalMode === 'create' || modalMode === 'edit',
+    dados: form,
+    aplicar: setForm,
+  });
+
+  function continuarRascunho(alvo: string) {
+    if (alvo === 'novo') {
+      openCreateModal();
+      return;
+    }
+    const registro = departamentos.find((item) => String(item.id) === alvo);
+    if (registro) {
+      openEditModal(registro);
+    } else {
+      setError('O departamento deste rascunho não existe mais. Você pode descartar o rascunho.');
+    }
+  }
 
   useEffect(() => {
     if (!modalMode) {
@@ -262,7 +287,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
       modalMode === 'edit' && selectedDepartamento ? `/api/departamentos/${selectedDepartamento.id}` : '/api/departamentos';
     const method = modalMode === 'edit' ? 'PUT' : 'POST';
 
-    const response = await fetch(endpoint, {
+    const response = await enviar(endpoint, {
       method,
       headers: {
         'Content-Type': 'application/json',
@@ -294,6 +319,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
     }
 
     setMessage(modalMode === 'edit' ? 'Departamento atualizado com sucesso.' : 'Departamento cadastrado com sucesso.');
+    rascunho.limpar();
     resetModal();
     await loadDepartamentos();
   }
@@ -383,7 +409,8 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
               Atualizar
             </button>
           </div>
-        </div>        <div className="mt-6 overflow-hidden rounded-[24px] border border-[var(--line)]">
+        </div>        <RascunhosPendentes escopo="departamentos" oculto={loading || Boolean(modalMode)} onAbrir={continuarRascunho} />
+        <div className="mt-6 overflow-hidden rounded-[24px] border border-[var(--line)]">
           <div className="overflow-x-auto">
             <table className="min-w-full border-collapse">
               <thead>
@@ -472,6 +499,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
               </button>
             </div>
 
+            <AvisoRascunho rascunho={rascunho} />
             <div className="admin-modal-content mt-3 pr-1">
             <section className="admin-step-shell">
               <div className="flex items-center justify-between gap-3">

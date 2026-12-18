@@ -1,4 +1,5 @@
 import type { ModuleConfig } from '@/components/GenericModuleManagement';
+import { formatarValor, MOEDAS, moedaEstrangeira, simboloDaMoeda } from '@/lib/moeda';
 import TratarDivergencia from '@/components/TratarDivergencia';
 
 /** Rótulo legível dos códigos de tipo de divergência gravados no banco. */
@@ -313,7 +314,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         key: 'valores',
         label: 'Valores e status',
         description: 'Diga se o bem foi comprado ou recebido em doação, quando e quanto vale.',
-        fields: ['forma_aquisicao', 'doador', 'data_aquisicao', 'valor_aquisicao', 'data_inicio_uso', 'valor_residual', 'vida_util_anos', 'status_bem', 'estado_conservacao', 'conta_contabil', 'centro_custo'],
+        fields: ['forma_aquisicao', 'doador', 'data_aquisicao', 'moeda', 'valor_moeda', 'cotacao', 'valor_aquisicao', 'data_inicio_uso', 'valor_residual', 'vida_util_anos', 'status_bem', 'estado_conservacao', 'conta_contabil', 'centro_custo'],
         compactSummary: true,
         formGridClassName: 'sm:grid-cols-2 xl:grid-cols-3',
       },
@@ -636,13 +637,31 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         visibleWhen: (form) => form.forma_aquisicao === 'DOACAO_RECEBIDA',
       },
       { name: 'data_aquisicao', label: 'Data de aquisição', type: 'date', helpText: 'Data da nota ou do recebimento.' },
+      { name: 'moeda', label: 'Moeda', type: 'select', defaultValue: 'BRL', options: MOEDAS },
+      {
+        name: 'valor_moeda',
+        label: 'Valor na moeda da compra',
+        type: 'money',
+        simbolo: (form) => simboloDaMoeda(form.moeda),
+        visibleWhen: (form) => moedaEstrangeira(form.moeda),
+      },
+      {
+        name: 'cotacao',
+        label: 'Cotação do dia da compra',
+        type: 'money',
+        casas: 6,
+        placeholder: 'Ex.: 5,40',
+        helpText: 'Quantos reais vale 1 unidade da moeda.',
+        visibleWhen: (form) => moedaEstrangeira(form.moeda),
+      },
       {
         name: 'valor_aquisicao',
-        label: 'Valor de aquisição',
-        type: 'number',
+        label: 'Valor de aquisição em reais',
+        type: 'money',
+        disabled: (form) => moedaEstrangeira(form.moeda),
         helpText: 'Preço de uma unidade. Doação: valor estimado.',
       },
-      { name: 'valor_residual', label: 'Valor residual (automático)', type: 'number', readOnly: true },
+      { name: 'valor_residual', label: 'Valor residual (automático)', type: 'money', readOnly: true },
       {
         name: 'data_inicio_uso',
         label: 'Início de uso',
@@ -699,7 +718,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         render: (item) =>
           primaryCell(
             `${formatCurrency(item.valor_aquisicao)}${item.forma_aquisicao === 'DOACAO_RECEBIDA' ? ' (doação)' : ''}`,
-            `Residual ${formatCurrency(item.valor_residual)}${item.vida_util_anos ? ` | Vida útil ${item.vida_util_anos} anos` : ''}`,
+            `${moedaEstrangeira(item.moeda) ? `${simboloDaMoeda(item.moeda)} ${formatarValor(String(item.valor_moeda ?? ''))} | ` : ''}Residual ${formatCurrency(item.valor_residual)}${item.vida_util_anos ? ` | Vida útil ${item.vida_util_anos} anos` : ''}`,
           ),
       },
       {
@@ -975,7 +994,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'bem_patrimonial_id', label: 'Bem patrimonial', type: 'select', valueType: 'number', lookupKey: 'bens', disabled: (form) => !form.filial_id, filterOption: (option, form) => !form.filial_id || String(option.filial_id ?? '') === String(form.filial_id ?? '') },
       { name: 'data_baixa', label: 'Data da baixa', type: 'date' },
       { name: 'motivo_baixa', label: 'Motivo da baixa', type: 'select', options: [...baixaMotivoOptions] },
-      { name: 'valor_baixa', label: 'Valor da baixa', type: 'number' },
+      { name: 'valor_baixa', label: 'Valor da baixa', type: 'money' },
       { name: 'observacoes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
@@ -1109,8 +1128,8 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
       { name: 'empresa_id', label: 'Empresa', type: 'number', hidden: true, valueType: 'number', defaultValue: ({ empresaId }) => String(empresaId ?? '') },
       { name: 'bem_patrimonial_id', label: 'Bem patrimonial', type: 'select', valueType: 'number', lookupKey: 'bens' },
       { name: 'metodo_depreciacao_id', label: 'Método de depreciação', type: 'select', valueType: 'number', lookupKey: 'metodos' },
-      { name: 'valor_aquisicao', label: 'Valor de aquisição', type: 'number' },
-      { name: 'valor_residual', label: 'Valor residual', type: 'number' },
+      { name: 'valor_aquisicao', label: 'Valor de aquisição', type: 'money' },
+      { name: 'valor_residual', label: 'Valor residual', type: 'money' },
       { name: 'vida_util_anos', label: 'Vida útil (anos)', type: 'number', valueType: 'number' },
       { name: 'data_calculo', label: 'Data do cálculo', type: 'date' },
     ],

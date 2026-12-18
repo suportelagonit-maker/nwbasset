@@ -14,6 +14,8 @@ type EmpresaAtiva = {
   /** Painel geral: indicadores somados de todas as empresas da pessoa. */
   podeGeral: boolean;
   superAdmin: boolean;
+  /** Identificador da pessoa (sem dado pessoal), para separar os rascunhos no aparelho. */
+  usuario: string | null;
 };
 
 const GERAL = 'geral';
@@ -25,6 +27,7 @@ const Contexto = createContext<EmpresaAtiva>({
   verComo: null,
   podeGeral: false,
   superAdmin: false,
+  usuario: null,
 });
 
 export function EmpresaAtivaProvider({ children, ...valor }: EmpresaAtiva & { children: ReactNode }) {

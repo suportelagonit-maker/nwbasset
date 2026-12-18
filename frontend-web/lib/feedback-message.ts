@@ -160,8 +160,8 @@ export function toFriendlyError(raw: string | null | undefined): FriendlyFeedbac
     return {
       tone: 'error',
       title: 'Falha de conexão',
-      text: 'Não foi possível comunicar com a API do sistema.',
-      help: 'Verifique se o backend está ativo e se a URL da API está correta.',
+      text: 'Sem conexão com o sistema.',
+      help: 'Confira a internet e tente de novo.',
     };
   }
 

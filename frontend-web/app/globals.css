@@ -1566,3 +1566,112 @@ pre {
     letter-spacing: 0.06em;
   }
 }
+
+/* Rascunho automático: aviso dentro do formulário e faixa na lista. */
+.aviso-rascunho {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.aviso-rascunho b {
+  color: var(--ink);
+}
+
+.aviso-rascunho--alerta {
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.12);
+  padding: 8px 12px;
+  color: var(--ink);
+}
+
+.aviso-rascunho button {
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rascunhos-pendentes {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rascunhos-pendentes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 16px;
+  background: rgba(var(--accent-rgb), 0.08);
+  padding: 12px 14px;
+}
+
+.rascunhos-pendentes li > span:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.rascunhos-pendentes small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rascunhos-pendentes__acoes {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .aviso-rascunho button {
+    min-height: 44px;
+  }
+
+  .rascunhos-pendentes__acoes {
+    width: 100%;
+  }
+
+  .rascunhos-pendentes__acoes button {
+    flex: 1;
+  }
+}
+
+/* Campo de dinheiro: símbolo da moeda dentro da caixa. */
+.campo-valor {
+  position: relative;
+  display: block;
+}
+
+.campo-valor > span {
+  position: absolute;
+  inset: 0 auto 0 12px;
+  display: flex;
+  width: 34px;
+  align-items: center;
+  font-weight: 600;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.campo-valor > .admin-input {
+  padding-left: 48px;
+  font-variant-numeric: tabular-nums;
+}

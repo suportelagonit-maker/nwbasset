@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import BarraInferior from '@/components/BarraInferior';
 import CascaNwbAsset from '@/components/CascaNwbAsset';
 import { PermissoesProvider } from '@/components/Permissoes';
@@ -38,6 +40,7 @@ export default async function AdminShell({ children }: AdminShellProps) {
         podeGeral={!verComo && (session.isSuperAdmin || empresas.length > 1)}
         verComo={verComo}
         superAdmin={session.isSuperAdmin}
+        usuario={session.userEmail ? createHash('sha256').update(session.userEmail.toLowerCase()).digest('hex').slice(0, 16) : null}
       >
       <CascaNwbAsset
         userName={session.userName}

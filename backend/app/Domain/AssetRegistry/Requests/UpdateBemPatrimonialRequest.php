@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 
 class UpdateBemPatrimonialRequest extends FormRequest
 {
+    use ConverteMoeda;
+
     public function authorize(): bool
     {
         return true;
@@ -84,6 +86,7 @@ class UpdateBemPatrimonialRequest extends FormRequest
             'modelo' => ['nullable', 'string', 'max:120'],
             'data_aquisicao' => ['nullable', 'date'],
             'valor_aquisicao' => ['nullable', 'numeric', 'min:0'],
+            ...$this->regrasDeMoeda(),
             'valor_residual' => ['nullable', 'numeric', 'min:0'],
             'vida_util_anos' => ['nullable', 'integer', 'min:0'],
             'status_bem' => ['nullable', 'string', 'max:40'],

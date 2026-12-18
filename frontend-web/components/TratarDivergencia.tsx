@@ -4,6 +4,9 @@ import { useState } from 'react';
 
 import { BotaoPermitido } from '@/components/Permissoes';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+import { AvisoRascunho } from '@/components/Rascunhos';
+import { useRascunho } from '@/hooks/use-rascunho';
+import { enviar as enviarDados } from '@/lib/enviar';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 type Props = {
@@ -19,14 +22,28 @@ export default function TratarDivergencia({ divergencia, onMudou }: Props) {
   const [salvando, setSalvando] = useState(false);
   const tratada = divergencia.situacao === 'TRATADA';
 
-  useEscapeToClose(aberto, () => setAberto(false));
+  const rascunho = useRascunho({
+    escopo: 'tratar-divergencia',
+    alvo: String(divergencia.id),
+    titulo: 'Tratar divergência',
+    ativo: aberto && !tratada,
+    dados: { tratativa },
+    aplicar: (guardado) => setTratativa(guardado.tratativa),
+  });
+
+  function fechar() {
+    setAberto(false);
+    setTratativa('');
+  }
+
+  useEscapeToClose(aberto, fechar);
 
   async function enviar(acao: 'tratar' | 'reabrir') {
     setSalvando(true);
     setErro(null);
 
     try {
-      const resposta = await fetch(`/api/admin/divergencias/${divergencia.id}/${acao}`, {
+      const resposta = await enviarDados(`/api/admin/divergencias/${divergencia.id}/${acao}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(acao === 'tratar' ? { tratativa } : {}),
@@ -43,8 +60,8 @@ export default function TratarDivergencia({ divergencia, onMudou }: Props) {
         throw new Error(Object.values(corpo?.errors ?? {})[0]?.[0] ?? corpo?.message ?? 'Não foi possível salvar.');
       }
 
-      setAberto(false);
-      setTratativa('');
+      rascunho.limpar();
+      fechar();
       onMudou();
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar.');
@@ -89,6 +106,8 @@ export default function TratarDivergencia({ divergencia, onMudou }: Props) {
             <h3 className="admin-modal-title">{tratada ? 'Reabrir divergência' : 'Marcar como tratada'}</h3>
             <p className="admin-modal-copy max-w-none">{String(divergencia.descricao ?? '')}</p>
 
+            <AvisoRascunho rascunho={rascunho} />
+
             {tratada ? (
               <p className="mt-3 text-[13px] text-[var(--muted)]">
                 Ela volta para a lista de pendentes e o registro do que foi feito é apagado.
@@ -110,7 +129,7 @@ export default function TratarDivergencia({ divergencia, onMudou }: Props) {
             {erro ? <p className="mt-3 text-[13px] font-medium text-[var(--rose)]">{erro}</p> : null}
 
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setAberto(false)} disabled={salvando} className="admin-btn-secondary">
+              <button type="button" onClick={fechar} disabled={salvando} className="admin-btn-secondary">
                 Cancelar
               </button>
               <button
