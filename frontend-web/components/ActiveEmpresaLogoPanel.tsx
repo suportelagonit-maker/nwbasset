@@ -236,7 +236,7 @@ export default function ActiveEmpresaLogoPanel({
 
       <div className="mt-4 rounded-[18px] border border-dashed border-[var(--line)] bg-[var(--nc-surface-elevated)] p-4">
         <p className="text-[13px] leading-6 text-[var(--muted)]">
-          Este logo aparece no topo do sistema para a empresa selecionada e também pode ser usado na etiqueta patrimonial.
+          É o logo que sai nas etiquetas da empresa.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">

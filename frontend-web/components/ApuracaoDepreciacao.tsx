@@ -171,8 +171,7 @@ export default function ApuracaoDepreciacao({ empresaId }: { empresaId: number |
             Calcular e fechar a competência
           </h2>
           <p className="explica mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-            A depreciação é apurada mês a mês, a partir do mês em que cada bem entrou em uso. Fechar a competência
-            congela o valor: mesmo que uma taxa mude depois, o mês fechado não é recalculado.
+            O cálculo é feito mês a mês. Mês fechado não muda mais, mesmo que a taxa mude.
           </p>
         </div>
 

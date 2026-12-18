@@ -363,7 +363,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Departamentos</p>
             <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Estrutura departamental por unidade</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              O departamento fica abaixo da unidade administrativa e ajuda a separar a gestão patrimonial por área funcional.
+              As áreas que usam os bens, dentro de cada unidade.
             </p>
           </div>
 
@@ -463,7 +463,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
                   {modalMode === 'create' ? 'Novo departamento' : modalMode === 'edit' ? 'Editar departamento' : 'Visualizar departamento'}
                 </h3>
                 <p className="admin-modal-copy">
-                  O departamento fica abaixo da unidade administrativa e usa código gerado automaticamente.
+                  O código é criado pelo sistema.
                 </p>
               </div>
 
@@ -479,7 +479,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
                   <p className="admin-modal-kicker">Dados do cadastro</p>
                   <p className="mt-1 text-[12px] text-[var(--muted)]">Organize o departamento dentro da filial e da unidade administrativa corretas.</p>
                 </div>
-                <p className="text-[13px] font-semibold text-[var(--ink)]">{modalMode === 'create' ? 'Novo cadastro' : modalMode === 'edit' ? 'Edicao' : 'Consulta'}</p>
+                <p className="text-[13px] font-semibold text-[var(--ink)]">{modalMode === 'create' ? 'Novo cadastro' : modalMode === 'edit' ? 'Edição' : 'Consulta'}</p>
               </div>
             </section>
 
@@ -492,7 +492,7 @@ export default function DepartamentoManagement({ empresaId }: { empresaId: numbe
                       <option value="">Selecione uma filial</option>
                       {filiais.map((filial) => (
                         <option key={filial.id} value={filial.id}>
-                          {filial.nome} {filial.matriz ? '- Matriz' : ''}
+                          {filial.nome}{filial.matriz && !/matriz/i.test(filial.nome) ? ' - Matriz' : ''}
                         </option>
                       ))}
                     </select>

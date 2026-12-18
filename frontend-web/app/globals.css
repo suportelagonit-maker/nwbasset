@@ -240,7 +240,8 @@ body {
 
 .admin-modal-shell {
   width: 100%;
-  max-height: calc(100vh - 8px);
+  /* desconta o respiro do fundo: a janela inteira, com o rodapé, cabe na tela */
+  max-height: calc(100dvh - 36px);
   margin: auto;
   overflow: hidden;
   display: flex;
@@ -261,8 +262,8 @@ body {
 
 .admin-modal-content {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  max-height: calc(100vh - 132px);
   padding-right: 2px;
 }
 
@@ -420,7 +421,7 @@ body {
 
 .modal-card {
   width: 100%;
-  max-height: calc(100vh - 8px);
+  max-height: calc(100dvh - 36px);
   margin: auto;
   overflow: hidden;
   display: flex;
@@ -466,8 +467,8 @@ body {
 
 .modal-body {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  max-height: calc(100vh - 132px);
   margin-top: 12px;
   padding-right: 2px;
 }
@@ -562,8 +563,11 @@ body {
   background: var(--nc-surface-interactive);
 }
 
+/* align-content: sem ele, o campo vizinho de um que tem texto de ajuda estica
+   e a caixa desce. Cada campo começa no topo da linha. */
 .admin-field {
   display: grid;
+  align-content: start;
   gap: 4px;
   font-size: 11px;
   font-weight: 500;
@@ -1491,5 +1495,74 @@ pre {
   .admin-btn-secondary {
     flex-shrink: 0;
     white-space: nowrap;
+  }
+}
+
+/* Títulos de tela do mesmo tamanho em todo o sistema. */
+@media (min-width: 768px) {
+  .conteudo-com-barra .panel-surface p.uppercase + h2 {
+    margin-top: 4px;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+  }
+
+  .conteudo-com-barra .panel-surface p.uppercase + h2 + p {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+}
+
+/* Formulários e tabelas no computador: letra legível e linha centrada. */
+@media (min-width: 768px) {
+  .admin-field {
+    font-size: 12px;
+  }
+
+  .admin-input,
+  .admin-select,
+  .admin-textarea {
+    font-size: 13px;
+  }
+
+  .admin-input,
+  .admin-select {
+    height: 38px;
+  }
+
+  .tabela-cartoes tbody > tr > td {
+    vertical-align: middle;
+  }
+
+  /* Repete o que o título da janela já diz. */
+  .admin-step-shell:not(:has(button)) {
+    display: none;
+  }
+}
+
+.tabela-cartoes td[data-rotulo='Status'] {
+  text-transform: capitalize;
+}
+
+/* Fechar sempre ao lado do título, em qualquer largura. */
+.admin-modal-shell > div:first-child:has(h3),
+.modal-card > .modal-header {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.admin-modal-shell > div:first-child:has(h3) > button,
+.modal-card > .modal-header > button {
+  flex: none;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tabela-cartoes :is(th, td) {
+    padding-inline: 9px;
+  }
+
+  .tabela-cartoes th {
+    letter-spacing: 0.06em;
   }
 }

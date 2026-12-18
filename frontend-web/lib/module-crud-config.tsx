@@ -18,7 +18,7 @@ const STATUS_INVENTARIO_LABEL: Record<string, string> = {
 const filialLookup = {
   key: 'filiais',
   path: 'filiais',
-  label: (item: Record<string, unknown>) => `${item.nome ?? `Filial #${item.id ?? ''}`}${item.matriz ? ' - Matriz' : ''}`,
+  label: (item: Record<string, unknown>) => `${item.nome ?? `Filial #${item.id ?? ''}`}${item.matriz && !/matriz/i.test(String(item.nome ?? '')) ? ' - Matriz' : ''}`,
 } as const;
 
 const unidadeLookup = {
@@ -410,7 +410,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         valueType: 'number',
         lookupKey: 'tipos_produtos',
         placeholder: 'Selecione o produto',
-        helpText: 'O produto define a taxa de depreciação quando ela difere da do tipo (caminhão deprecia em 4 anos; automóvel, em 5).',
+        helpText: 'Pode mudar a taxa de depreciação.',
         visibleWhen: (form) => Boolean(form.categoria),
         filterOption: (option, form, lookups) => {
           const categoria = normalizeText(form.categoria ?? '');
@@ -626,7 +626,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         type: 'select',
         defaultValue: 'COMPRA',
         options: [{ value: 'COMPRA', label: 'Compra' }, { value: 'DOACAO_RECEBIDA', label: 'Doação recebida' }],
-        helpText: 'A doação soma no patrimônio, mas não conta como gasto.',
+        helpText: 'Doação soma no patrimônio, não no gasto.',
       },
       {
         name: 'doador',
@@ -635,26 +635,26 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         placeholder: 'Nome da pessoa ou empresa',
         visibleWhen: (form) => form.forma_aquisicao === 'DOACAO_RECEBIDA',
       },
-      { name: 'data_aquisicao', label: 'Data de aquisição', type: 'date', helpText: 'Compra: data da nota fiscal. Doação: dia em que recebeu.' },
+      { name: 'data_aquisicao', label: 'Data de aquisição', type: 'date', helpText: 'Data da nota ou do recebimento.' },
       {
         name: 'valor_aquisicao',
         label: 'Valor de aquisição',
         type: 'number',
-        helpText: 'Compra: preço de uma unidade. Doação: quanto custaria comprar um igual, no mesmo estado.',
+        helpText: 'Preço de uma unidade. Doação: valor estimado.',
       },
       { name: 'valor_residual', label: 'Valor residual (automático)', type: 'number', readOnly: true },
       {
         name: 'data_inicio_uso',
         label: 'Início de uso',
         type: 'date',
-        helpText: 'Quando o bem ficou disponível para uso. É daqui que a depreciação começa — não da data da nota. Em branco, vale a data de aquisição.',
+        helpText: 'A depreciação começa aqui. Vazio: data de aquisição.',
       },
       {
         name: 'conta_contabil',
         label: 'Conta contábil',
         type: 'text',
         placeholder: 'Ex.: 1.2.3.01.001',
-        helpText: 'Usada para levar a despesa de depreciação à contabilidade.',
+        helpText: 'Para o lançamento contábil.',
       },
       {
         name: 'centro_custo',
@@ -711,7 +711,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         render: (item) => (
           <a
             href={`/dashboard/bens/${item.id}/depreciacao`}
-            className="inline-flex items-center rounded-full border border-[var(--line)] bg-white px-3 py-1 text-[11px] max-md:min-h-[44px] max-md:px-4 max-md:text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
+            className="inline-flex items-center whitespace-nowrap rounded-full border border-[var(--line)] bg-white px-3 py-1 text-[11px] max-md:min-h-[44px] max-md:px-4 max-md:text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)]"
           >
             Memória de cálculo
           </a>

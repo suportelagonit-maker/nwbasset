@@ -596,7 +596,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
             ))}
           </select>
           <span className="mt-1 block text-[11px] leading-4 text-[var(--muted)]">
-            Informando o local, o sistema aponta os bens que estão fora do lugar cadastrado.
+            Aponta os bens fora do lugar.
           </span>
         </label>
 
@@ -615,7 +615,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
             ))}
           </select>
           <span className="mt-1 block text-[11px] leading-4 text-[var(--muted)]">
-            Preenchido, o sistema aponta o bem que está com pessoa diferente da cadastrada.
+            Aponta os bens com outra pessoa.
           </span>
         </label>
 
@@ -661,7 +661,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
             />
             <button
               type="submit"
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)]"
+              className="inline-flex h-[38px] max-md:h-11 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)]"
             >
               Contar
             </button>
@@ -693,8 +693,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
               Contar só alguns locais {tipo === 'ROTATIVO' ? '(rotativo ativo)' : '(inventário rotativo)'}
             </summary>
             <p className="mt-2 text-[12px] leading-5 text-[var(--muted)]">
-              Escolha os locais desta rodada. O que ficar de fora não entra na contagem nem vira divergência.
-              Só dá para mudar antes da primeira leitura.
+              Os locais de fora não entram na contagem. Só muda antes da primeira leitura.
             </p>
             <div className="mt-3 grid gap-1.5">
               {locais.map((local) => (

@@ -481,10 +481,9 @@ export default function UsersManagement() {
         <div className="flex flex-col gap-4 border-b border-[var(--line)] px-5 py-4 md:flex-row md:items-start md:justify-between">
           <div className="space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">Usuários e acessos</p>
-            <h2 className="text-[28px] font-semibold tracking-[-0.04em] text-[var(--ink)]">Gestão de usuários da empresa ativa</h2>
+            <h2 className="text-[22px] font-semibold tracking-[-0.04em] text-[var(--ink)]">Gestão de usuários da empresa ativa</h2>
             <p className="max-w-3xl text-sm leading-6 text-[var(--muted)]">
-              O usuário criado aqui fica vinculado somente à empresa selecionada no painel. O administrador da empresa pode
-              criar perfis operacionais e marcar as permissões por caixas de seleção.
+              Quem pode entrar nesta empresa e o que cada um faz.
             </p>
           </div>
 
@@ -639,15 +638,14 @@ export default function UsersManagement() {
                   {modalMode === 'create' ? 'Novo usuário' : modalMode === 'edit' ? 'Editar usuário' : 'Visualizar usuário'}
                 </h3>
                 <p className="admin-modal-copy">
-                  Este cadastro vale apenas para a empresa ativa. O administrador da empresa pode criar usuários operacionais e
-                  definir as permissões por caixas de seleção.
+                  Vale só para a empresa ativa.
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={resetModal}
-                className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--blue)] hover:text-[var(--blue)]"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 text-[13px] font-semibold text-[var(--ink)] transition hover:border-[var(--blue)] hover:text-[var(--blue)]"
               >
                 Fechar
               </button>
@@ -720,8 +718,7 @@ export default function UsersManagement() {
                   <div className="mb-3 space-y-1">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Permissões da empresa</p>
                     <p className="text-sm leading-6 text-[var(--muted)]">
-                      Marque somente os acessos que este usuário pode usar na empresa ativa. Ao trocar o perfil, o sistema carrega
-                      o conjunto padrão e você pode ajustar manualmente.
+                      O perfil já marca os acessos padrão. Ajuste se precisar.
                     </p>
                   </div>
 
@@ -783,8 +780,7 @@ export default function UsersManagement() {
                 <div className="admin-summary-card">
                   <p className="admin-summary-label">Regra de negócio</p>
                   <p className="text-sm leading-6 text-[var(--muted)]">
-                    O administrador da empresa não cria usuários para outras empresas. O escopo é sempre o da empresa atualmente
-                    selecionada no sistema.
+                    Vale só para a empresa selecionada.
                   </p>
                 </div>
               </aside>

@@ -329,7 +329,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Filiais</p>
             <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Estrutura de filiais da empresa</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              Toda empresa possui pelo menos uma filial matriz. Se a empresa não tiver outras unidades, essa matriz representa a própria operação principal.
+              A matriz é criada junto com a empresa. Cadastre outras só se houver outro endereço.
             </p>
           </div>
 
@@ -445,7 +445,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
                   {modalMode === 'create' ? 'Nova filial' : modalMode === 'edit' ? 'Editar filial' : 'Visualizar filial'}
                 </h3>
                 <p className="admin-modal-copy">
-                  A filial matriz representa a unidade principal da empresa. Novas filiais são unidades adicionais.
+                  Outro endereço da mesma empresa.
                 </p>
               </div>
 
@@ -461,7 +461,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
                   <p className="admin-modal-kicker">Dados do cadastro</p>
                   <p className="mt-1 text-[12px] text-[var(--muted)]">Informe o nome e o endereço da filial.</p>
                 </div>
-                <p className="text-[13px] font-semibold text-[var(--ink)]">{modalMode === 'create' ? 'Novo cadastro' : modalMode === 'edit' ? 'Edicao' : 'Consulta'}</p>
+                <p className="text-[13px] font-semibold text-[var(--ink)]">{modalMode === 'create' ? 'Novo cadastro' : modalMode === 'edit' ? 'Edição' : 'Consulta'}</p>
               </div>
             </section>
 
@@ -487,7 +487,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
                     <input type="text" value={maskCnpj(form.cnpj)} onChange={(event) => updateField('cnpj', maskCnpj(event.target.value))} disabled={isReadOnly} placeholder="00.000.000/0000-00" className="admin-input" />
                   </label>
                   <label className="admin-field md:col-span-2">
-                    Endereco
+                    Endereço
                     <input type="text" value={form.endereco} onChange={(event) => updateField('endereco', event.target.value)} disabled={isReadOnly} className="admin-input" />
                   </label>
                   <label className="admin-field">
@@ -495,7 +495,7 @@ export default function FilialManagement(_: { empresaId: number | null }) {
                     <input type="text" value={form.cep} onChange={(event) => updateField('cep', event.target.value)} disabled={isReadOnly} className="admin-input" />
                   </label>
                   <label className="admin-field">
-                    Numero
+                    Número
                     <input type="text" value={form.numero} onChange={(event) => updateField('numero', event.target.value)} disabled={isReadOnly} className="admin-input" />
                   </label>
                   <label className="admin-field md:col-span-2">

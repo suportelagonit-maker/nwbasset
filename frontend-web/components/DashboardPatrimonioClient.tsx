@@ -173,7 +173,7 @@ function Kpi({
       {loading ? (
         <span className="mt-2 block h-8 w-20 animate-pulse rounded-lg bg-[rgba(17,24,39,0.06)]" />
       ) : (
-        <p className="mt-1.5 truncate font-[family-name:var(--font-heading)] text-[clamp(1.1rem,5.4vw,1.6rem)] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[1.75rem]">
+        <p className="mt-1.5 truncate font-[family-name:var(--font-heading)] text-[clamp(1.1rem,5.4vw,1.6rem)] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[1.5rem]">
           {value}
         </p>
       )}
@@ -489,7 +489,7 @@ export default function DashboardPatrimonioClient({ filters, isGeneralView, empr
       <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
           <p className="text-[12px] font-medium text-[var(--muted)]">{todayLabel()}</p>
-          <h2 className="mt-0.5 font-[family-name:var(--font-heading)] text-[1.5rem] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[1.85rem]">
+          <h2 className="mt-0.5 font-[family-name:var(--font-heading)] text-[1.5rem] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[1.5rem]">
             {greeting}
           </h2>
           <p className="mt-1 text-[13px] text-[var(--muted)]">{contextLine}</p>

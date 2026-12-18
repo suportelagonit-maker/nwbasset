@@ -198,7 +198,7 @@ export default function EmpresaModal({
           <div className="admin-modal-block">
             {step === 1 ? (
               <div className="admin-modal-form-grid md:grid-cols-2 xl:grid-cols-6">
-                <div className="rounded-[18px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-3 md:col-span-2 xl:col-span-2 xl:row-span-3">
+                <div className="rounded-[18px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-3 md:col-span-2 xl:col-span-2 xl:row-span-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Logo da empresa</p>
                   <div className="mt-3 flex min-h-[148px] items-center justify-center overflow-hidden rounded-[16px] border border-dashed border-[var(--line)] bg-[var(--nc-card)] p-3">
                     {logoPreviewUrl ? (
@@ -265,14 +265,14 @@ export default function EmpresaModal({
                       onChange={(event) => onEmpresaChange('cnpj', maskCnpj(event.target.value))}
                       disabled={isReadOnly}
                       placeholder="00.000.000/0000-00"
-                      className="admin-input flex-1"
+                      className="admin-input min-w-0 flex-1 !px-2.5"
                     />
                     {!isReadOnly ? (
                       <button
                         type="button"
                         onClick={onConsultarCnpj}
                         disabled={isConsultandoCnpj}
-                        className="admin-btn-secondary shrink-0 px-4 disabled:cursor-not-allowed disabled:opacity-70"
+                        className="admin-btn-secondary shrink-0 !px-3 disabled:cursor-not-allowed disabled:opacity-70"
                       >
                         {isConsultandoCnpj ? 'Consultando...' : 'Consultar'}
                       </button>
@@ -287,7 +287,7 @@ export default function EmpresaModal({
                   E-mail
                   <input type="email" value={empresaForm.email} onChange={(event) => onEmpresaChange('email', event.target.value)} disabled={isReadOnly} className="admin-input" />
                 </label>
-                <label className="admin-field xl:col-span-1">
+                <label className="admin-field xl:col-span-2">
                   Telefone
                   <input
                     type="text"
@@ -298,7 +298,7 @@ export default function EmpresaModal({
                     className="admin-input"
                   />
                 </label>
-                <label className="admin-field xl:col-span-1">
+                <label className="admin-field xl:col-span-2">
                   Status
                   <select value={empresaForm.status} onChange={(event) => onEmpresaChange('status', event.target.value)} disabled={isReadOnly} className="admin-select">
                     <option value="ativo">Ativo</option>

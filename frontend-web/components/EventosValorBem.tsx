@@ -130,8 +130,7 @@ export default function EventosValorBem({ bemId, onMudou }: { bemId: number; onM
           <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Valor do bem</p>
           <h3 className="mt-1.5 text-lg font-semibold text-[var(--ink)]">Eventos de valor</h3>
           <p className="mt-1 text-[13px] leading-5 text-[var(--muted)]">
-            Benfeitoria, reavaliação, impairment ou baixa parcial. Cada um recalcula a depreciação a partir da
-            competência.
+            Mudanças de valor do bem. Cada uma recalcula a depreciação.
           </p>
         </div>
         <button

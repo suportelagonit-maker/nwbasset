@@ -399,7 +399,7 @@ export default function DepreciacaoUnifiedManagement({ empresaId }: DepreciacaoU
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Depreciações</p>
             <h2 className="mt-1.5 text-[1.65rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Regras de depreciação por tipo de bem</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              Cada tipo de ativo possui sua regra padrão com base fiscal/contábil, vigência e comportamento de depreciação.
+              Vida útil e taxa anual usadas no cálculo de cada tipo de bem.
             </p>
           </div>
 

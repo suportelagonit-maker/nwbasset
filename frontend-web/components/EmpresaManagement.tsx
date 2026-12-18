@@ -592,7 +592,7 @@ export default function EmpresaManagement({ initialEmpresas }: { initialEmpresas
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Empresas cadastradas</p>
             <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Empresas da instituição</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              Cada empresa tem os próprios bens, etiquetas e relatórios. Ao criar uma empresa, a filial matriz é criada junto.
+              Cada empresa tem seus bens, etiquetas e relatórios.
             </p>
           </div>
 

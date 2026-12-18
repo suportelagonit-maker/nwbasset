@@ -126,8 +126,7 @@ export default function TrilhaAuditoria() {
           <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Trilha de eventos</p>
           <h2 className="mt-1.5 text-[1.45rem] font-semibold tracking-[-0.04em] text-[var(--ink)]">Acessos e operações no patrimônio</h2>
           <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-            Quem entrou, quem mexeu no quê e quando. Junta os acessos e as operações no patrimônio numa linha do
-            tempo só.
+            Quem entrou, o que mudou e quando.
           </p>
         </div>
       </div>

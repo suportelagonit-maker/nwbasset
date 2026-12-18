@@ -311,7 +311,7 @@ export default function UnidadeAdministrativaManagement(_: { empresaId: number |
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Unidades Administrativas</p>
             <h2 className="mt-1.5 text-[1.6rem] font-semibold tracking-[-0.045em] text-[var(--ink)]">Estrutura administrativa por filial</h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              As unidades administrativas organizam a gestão interna abaixo da filial. Exemplo: Administrativo, Patrimônio, Financeiro, Operações.
+              Divisões de cada filial. Se só há um endereço, uma unidade “Sede” basta.
             </p>
           </div>
 
@@ -427,7 +427,7 @@ export default function UnidadeAdministrativaManagement(_: { empresaId: number |
                   {modalMode === 'create' ? 'Nova unidade administrativa' : modalMode === 'edit' ? 'Editar unidade administrativa' : 'Visualizar unidade administrativa'}
                 </h3>
                 <p className="admin-modal-copy">
-                  A unidade administrativa organiza a gestão abaixo da filial e pode representar setores como Administrativo, Patrimônio ou Operações.
+                  Divisão da filial, como “Sede”.
                 </p>
               </div>
 
@@ -447,7 +447,7 @@ export default function UnidadeAdministrativaManagement(_: { empresaId: number |
                   <p className="admin-modal-kicker">Dados do cadastro</p>
                   <p className="mt-1 text-[12px] text-[var(--muted)]">Vincule a unidade a uma filial e mantenha a hierarquia organizacional consistente.</p>
                 </div>
-                <p className="text-[13px] font-semibold text-[var(--ink)]">{modalMode === 'create' ? 'Novo cadastro' : modalMode === 'edit' ? 'Edicao' : 'Consulta'}</p>
+                <p className="text-[13px] font-semibold text-[var(--ink)]">{modalMode === 'create' ? 'Novo cadastro' : modalMode === 'edit' ? 'Edição' : 'Consulta'}</p>
               </div>
             </section>
 
@@ -465,7 +465,7 @@ export default function UnidadeAdministrativaManagement(_: { empresaId: number |
                       <option value="">Selecione uma filial</option>
                       {filiais.map((filial) => (
                         <option key={filial.id} value={filial.id}>
-                          {filial.nome} {filial.matriz ? '- Matriz' : ''}
+                          {filial.nome}{filial.matriz && !/matriz/i.test(filial.nome) ? ' - Matriz' : ''}
                         </option>
                       ))}
                     </select>

@@ -513,8 +513,7 @@ export default function LocalManagement({
               Locais físicos de alocação
             </h2>
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
-              O local representa o ponto físico onde o bem fica alocado, sempre
-              abaixo de filial, unidade administrativa e departamento.
+              Onde o bem fica de verdade: a sala, o depósito, a recepção.
             </p>
           </div>
 
@@ -661,8 +660,7 @@ export default function LocalManagement({
                       : "Visualizar local"}
                 </h3>
                 <p className="mt-1.5 max-w-2xl text-[11px] leading-5 text-[var(--muted)]">
-                  O local depende da hierarquia organizacional e usa código
-                  gerado automaticamente.
+                  O código é criado pelo sistema.
                 </p>
               </div>
 
@@ -689,7 +687,7 @@ export default function LocalManagement({
                     {modalMode === "create"
                       ? "Novo cadastro"
                       : modalMode === "edit"
-                        ? "Edicao"
+                        ? "Edição"
                         : "Consulta"}
                   </p>
                 </div>
@@ -711,7 +709,7 @@ export default function LocalManagement({
                         <option value="">Selecione uma filial</option>
                         {filiais.map((filial) => (
                           <option key={filial.id} value={filial.id}>
-                            {filial.nome} {filial.matriz ? "- Matriz" : ""}
+                            {filial.nome}{filial.matriz && !/matriz/i.test(filial.nome) ? ' - Matriz' : ''}
                           </option>
                         ))}
                       </select>

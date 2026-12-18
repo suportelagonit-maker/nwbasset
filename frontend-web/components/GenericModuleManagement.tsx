@@ -2656,7 +2656,7 @@ export default function GenericModuleManagement({
                               {step.label}
                             </span>
                             {step.description ? (
-                              <span className="mt-0.5 hidden text-[10px] leading-3.5 text-[var(--muted)] xl:block">
+                              <span className="hidden">
                                 {step.description}
                               </span>
                             ) : null}
@@ -2969,7 +2969,7 @@ export default function GenericModuleManagement({
                                 onClick={() =>
                                   setDocumentTypeMenuOpen((current) => !current)
                                 }
-                                className={`inline-flex h-9 items-center justify-center rounded-full px-3 text-xs font-semibold transition ${uploadingDocuments ? "bg-[#dbe3f1] text-[var(--muted)]" : "border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]"}`}
+                                className={`shrink-0 whitespace-nowrap inline-flex h-9 items-center justify-center rounded-full px-3 text-xs font-semibold transition ${uploadingDocuments ? "bg-[#dbe3f1] text-[var(--muted)]" : "border border-[var(--line)] bg-[var(--nc-card)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]"}`}
                                 disabled={uploadingDocuments}
                               >
                                 

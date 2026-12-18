@@ -98,8 +98,7 @@ export default function CiapBem({ bemId }: { bemId: number }) {
           <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Fiscal · ICMS</p>
           <h3 className="mt-1.5 text-lg font-semibold text-[var(--ink)]">CIAP — crédito de ICMS do ativo</h3>
           <p className="mt-1 text-[13px] leading-5 text-[var(--muted)]">
-            Para contribuinte de ICMS: o imposto pago na compra é creditado em 48 parcelas (Bloco G). Entidade sem
-            operação de ICMS não preenche.
+            Só para contribuinte de ICMS: crédito em 48 parcelas.
           </p>
         </div>
         <button

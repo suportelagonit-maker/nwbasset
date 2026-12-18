@@ -14,14 +14,19 @@ type DepreciacaoRulesTableProps = {
 function formatPercent(value: number | string | null | undefined) {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return '-';
-  return `${parsed.toFixed(4)}%`;
+  return `${parsed.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+}
+
+function formatDia(valor: string) {
+  const partes = valor.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : valor;
 }
 
 function formatVigencia(inicio?: string | null, fim?: string | null) {
   if (!inicio && !fim) return '-';
-  if (inicio && fim) return `${inicio} ate ${fim}`;
-  if (inicio) return `${inicio} (aberta)`;
-  return `ate ${fim}`;
+  if (inicio && fim) return `${formatDia(inicio)} até ${formatDia(fim)}`;
+  if (inicio) return `Desde ${formatDia(inicio)}`;
+  return `Até ${formatDia(String(fim))}`;
 }
 
 function formatMetodo(regra: RegraDepreciacaoTipoBem, metodoLabelMap: Map<number, string>) {
@@ -32,7 +37,7 @@ function formatMetodo(regra: RegraDepreciacaoTipoBem, metodoLabelMap: Map<number
 }
 
 export default function DepreciacaoRulesTable({ loading, regras, metodos, onEdit, onDelete }: DepreciacaoRulesTableProps) {
-  const metodoLabelMap = new Map(metodos.map((metodo) => [metodo.id, `${metodo.nome}${metodo.codigo ? ` (${metodo.codigo})` : ''}`]));
+  const metodoLabelMap = new Map(metodos.map((metodo) => [metodo.id, metodo.nome]));
 
   return (
     <div className="mt-6 overflow-hidden rounded-[24px] border border-[var(--line)]">
@@ -70,7 +75,7 @@ export default function DepreciacaoRulesTable({ loading, regras, metodos, onEdit
               regras.map((regra) => (
                 <tr key={regra.id} className="border-t border-[var(--line)] text-[13px] text-[var(--ink)]">
                   <td className="px-4 py-3.5">{regra.tipo_bem}</td>
-                  <td className="px-4 py-3.5">{(regra.base_regra || 'fiscal').toUpperCase()}</td>
+                  <td className="px-4 py-3.5"><span className="capitalize">{(regra.base_regra || 'fiscal').toLowerCase()}</span></td>
                   <td className="px-4 py-3.5">{formatMetodo(regra, metodoLabelMap)}</td>
                   <td className="px-4 py-3.5">{regra.vida_util_anos} {Number(regra.vida_util_anos) === 1 ? 'ano' : 'anos'}</td>
                   <td className="px-4 py-3.5">{formatPercent(regra.taxa_anual_percentual ?? regra.taxa_anual)}</td>

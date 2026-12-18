@@ -26,7 +26,7 @@ function calcularTaxaAutomatica(vidaUtilAnos: string) {
 function formatarTaxaPreview(valor: string) {
   const taxa = Number(valor);
   if (!Number.isFinite(taxa)) return '-';
-  return `${taxa.toFixed(4)}%`;
+  return `${taxa.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 }
 
 export default function DepreciacaoRegraModal({
@@ -51,7 +51,6 @@ export default function DepreciacaoRegraModal({
   const taxaAutomatica = calcularTaxaAutomatica(form.vidaUtilAnos);
   const taxaPreview = form.calcularTaxaAutomaticamente ? taxaAutomatica : form.taxaAnual;
   const residualPreview = Number(form.valorResidualPercentual || 0);
-  const metodoSelecionado = methods.find((method) => String(method.id) === form.metodoDepreciacaoId);
   const vidaUtilMuitoBaixa = Number.isFinite(vidaUtilNumero) && vidaUtilNumero > 0 && vidaUtilNumero < 2;
 
   return (
@@ -73,7 +72,8 @@ export default function DepreciacaoRegraModal({
           </button>
         </div>
 
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="admin-modal-content mt-3 pr-1">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="admin-field">
             Tipo de bem
             <select
@@ -116,11 +116,9 @@ export default function DepreciacaoRegraModal({
               {methods.map((method) => (
                 <option key={method.id} value={method.id}>
                   {method.nome}
-                  {method.codigo ? ` (${method.codigo})` : ''}
                 </option>
               ))}
             </select>
-            <span className="text-[11px] text-[var(--muted)]">{metodoSelecionado?.descricao || 'Linha reta e o metodo padrao.'}</span>
           </label>
 
           <label className="admin-field">
@@ -135,7 +133,7 @@ export default function DepreciacaoRegraModal({
               <option value="soma_digitos">Soma dos dígitos (mais no começo)</option>
               <option value="unidades_produzidas">Unidades produzidas (pela produção)</option>
             </select>
-            <span className="text-[11px] text-[var(--muted)]">É este que define a conta mês a mês.</span>
+            <span className="text-[11px] text-[var(--muted)]">Define a conta de cada mês.</span>
           </label>
 
           <label className="admin-field">
@@ -150,7 +148,7 @@ export default function DepreciacaoRegraModal({
               <option value="1.5">Dois turnos (1,5×)</option>
               <option value="2">Três turnos (2,0×)</option>
             </select>
-            <span className="text-[11px] text-[var(--muted)]">RIR art. 323: acelera a depreciação de bem usado em mais de um turno.</span>
+            <span className="text-[11px] text-[var(--muted)]">Para bem usado em mais de um turno.</span>
           </label>
 
           {form.metodoDepreciacao === 'unidades_produzidas' ? (
@@ -165,7 +163,7 @@ export default function DepreciacaoRegraModal({
                 disabled={saving}
                 placeholder="Ex.: 100000"
               />
-              <span className="text-[11px] text-[var(--muted)]">O total que o bem deve produzir na vida; a quota do mês sai da produção apontada.</span>
+              <span className="text-[11px] text-[var(--muted)]">Total que o bem deve produzir.</span>
             </label>
           ) : null}
 
@@ -306,12 +304,12 @@ export default function DepreciacaoRegraModal({
             </div>
             <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-card)] px-3 py-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Valor residual</p>
-              <p className="mt-1 text-[15px] font-semibold text-[var(--ink)]">{Number.isFinite(residualPreview) ? `${residualPreview.toFixed(4)}%` : '-'}</p>
+              <p className="mt-1 text-[15px] font-semibold text-[var(--ink)]">{Number.isFinite(residualPreview) ? `${residualPreview.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%` : '-'}</p>
             </div>
           </div>
-        </section>
+        </section>        </div>
 
-        <div className="mt-3 flex items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
+        <div className="admin-modal-footer flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

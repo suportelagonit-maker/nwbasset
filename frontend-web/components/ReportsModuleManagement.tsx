@@ -244,7 +244,7 @@ function KpiTile({ label, value, hint, tone = 'neutral' }: { label: string; valu
       <p className="mt-1.5 truncate font-[family-name:var(--font-heading)] text-[1.3rem] font-semibold tracking-[-0.04em] text-[var(--ink)] md:text-[1.5rem]">
         {value}
       </p>
-      {hint ? <p className="mt-0.5 md:truncate text-[11px] text-[var(--muted)]">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 xl:truncate text-[11px] text-[var(--muted)]">{hint}</p> : null}
     </article>
   );
 }
@@ -1396,7 +1396,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
           </div>
         </div>
 
-        <div className="flex gap-1 border-b border-[var(--line)] px-3 pt-2 max-md:flex-wrap max-md:pb-2 md:overflow-x-auto print:hidden">
+        <div className="flex gap-1 border-b border-[var(--line)] px-3 pt-2 max-lg:flex-wrap max-lg:pb-2 lg:overflow-x-auto print:hidden">
           {TABS.map((item) => (
             <button
               key={item.key}

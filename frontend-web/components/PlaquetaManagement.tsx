@@ -852,7 +852,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                 Controle de etiquetas patrimoniais
               </h2>
               <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--muted)]">
-                Cadastre ou importe as etiquetas já impressas pela gráfica e vincule cada código de barras ao bem patrimonial correto.
+                Registre os números das etiquetas antes de cadastrar os bens.
               </p>
             </div>
 
@@ -890,7 +890,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             <div>
               <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Modelo da etiqueta patrimonial</p>
               <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                O mesmo código impresso na gráfica pode ser lido pelo celular para localizar o bem no inventário.
+                É assim que a etiqueta sai impressa.
               </p>
             </div>
             <p className="text-xs font-medium text-[var(--muted)]">Exemplo visual</p>
@@ -913,7 +913,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
             <div>
               <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Plaquetas cadastradas</p>
               <p className="mt-2 text-sm leading-6 text-[var(--muted)] max-md:hidden">
-                Cadastre manualmente, importe em lote e vincule ao bem quando a etiqueta física for aplicada.
+                Etiquetas livres e as que já estão em um bem.
               </p>
             </div>
 

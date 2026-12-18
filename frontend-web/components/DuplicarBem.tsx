@@ -105,7 +105,7 @@ export default function DuplicarBem({
 
           <div className="admin-modal-content mt-3 space-y-3 pr-1">
             <p className="text-sm leading-6 text-[var(--muted)]">
-              Tudo é copiado: produto, marca, modelo, local, responsável, valor e origem. Informe só o que muda em cada peça.
+              Tudo é copiado. Informe só o que muda em cada peça.
             </p>
 
             {livres.length === 0 ? (
