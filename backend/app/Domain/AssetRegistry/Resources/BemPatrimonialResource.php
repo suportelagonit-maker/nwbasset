@@ -19,6 +19,7 @@ class BemPatrimonialResource extends JsonResource
             'responsavel_id' => $this->responsavel_id,
             'numero_tombo' => $this->numero_tombo,
             'numero_serie' => $this->numero_serie,
+            'nome' => $this->nome,
             'descricao' => $this->descricao,
             'categoria' => $this->categoria,
             'tipo_produto_id' => $this->tipo_produto_id,

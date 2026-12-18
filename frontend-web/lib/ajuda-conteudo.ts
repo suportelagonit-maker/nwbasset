@@ -335,7 +335,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/bens.jpg',
         open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
         passos: [
-          { onde: 'Lista de bens', acao: 'Cada linha mostra foto, descrição, tombo, estrutura, local/responsável, valores e status. Para achar um bem, digite em Buscar nesta lista o nome, o número ou a sala.' },
+          { onde: 'Lista de bens', acao: 'Cada linha mostra foto, nome do produto, tombo, estrutura, local/responsável, valores e status. Para achar um bem, digite em Buscar nesta lista o nome, o número ou a sala.' },
           { onde: 'Coluna Ações', acao: 'Clique no olho para ver a ficha completa, no lápis para editar, em Duplicar para cadastrar outra peça igual e na lixeira para excluir.', porque: 'A exclusão pede confirmação; para retirar um bem do patrimônio de forma auditável, prefira registrar uma Baixa Patrimonial.' },
           { onde: 'Edição', acao: 'A edição abre o mesmo assistente em quatro etapas; as etapas no alto mostram onde você está.' },
         ],

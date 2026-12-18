@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Domain\AssetRegistry\Models\BemPatrimonial;
 use App\Domain\AssetRegistry\Models\PlaquetaPatrimonial;
+use App\Domain\AssetRegistry\Models\TipoProduto;
+use App\Domain\Depreciation\Models\TipoBemPatrimonial;
+use App\Domain\Reports\Services\RelatorioPatrimonialService;
 use App\Domain\Organization\Models\Departamento;
 use App\Domain\Organization\Models\Empresa;
 use App\Domain\Organization\Models\Filial;
@@ -36,6 +39,29 @@ class ConsultaPublicaPlaquetaTest extends TestCase
         $resposta->assertJsonPath('data.bem.numero_tombo', 'TOMBO-1');
         $resposta->assertJsonPath('data.empresa.nome_fantasia', 'Cliente');
         $resposta->assertJsonPath('data.local.nome', 'Sala de TI');
+    }
+
+    public function test_nome_do_bem_e_o_produto_e_nao_a_descricao(): void
+    {
+        ['plaqueta' => $plaqueta] = $this->cenario();
+        $url = '/api/v1/public/plaquetas/lookup?codigo='.$plaqueta->codigo_barras_conteudo;
+
+        // Sem produto escolhido (cadastro antigo), vale a descricao.
+        $this->getJson($url)->assertOk()->assertJsonPath('data.bem.nome', 'Notebook');
+
+        $bem = $plaqueta->bemPatrimonial;
+        $tipo = TipoBemPatrimonial::query()->firstOrCreate(['empresa_id' => $bem->empresa_id, 'nome' => 'Equipamento de audio']);
+        $produto = TipoProduto::query()->create([
+            'empresa_id' => $bem->empresa_id, 'tipo_bem_id' => $tipo->id, 'nome' => 'Microfone C/F', 'ativo' => true,
+        ]);
+        $bem->update(['tipo_produto_id' => $produto->id, 'descricao' => 'Caixa com tres microfones.']);
+
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('data.bem.nome', 'Microfone C/F')
+            ->assertJsonPath('data.bem.descricao', 'Caixa com tres microfones.');
+
+        $linha = app(RelatorioPatrimonialService::class)->relatorioOrigem((int) $bem->empresa_id)->first();
+        $this->assertSame('Microfone C/F', $linha['nome']);
     }
 
     public function test_consulta_publica_nao_expoe_o_responsavel(): void

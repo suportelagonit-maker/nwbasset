@@ -10,7 +10,7 @@ type Plaqueta = {
   numero_plaqueta: string;
   codigo_plaqueta: string;
   codigo_barras_conteudo: string | null;
-  bem_patrimonial_descricao: string | null;
+  bem_patrimonial_nome: string | null;
 };
 
 /**
@@ -72,7 +72,7 @@ export default async function PatrimonioEtiquetaPage({
           </h1>
           <p className="mt-1.5 text-[14px] leading-6 text-[var(--muted)]">
             {session.empresaNome}
-            {plaquetas.length === 1 && plaquetas[0].bem_patrimonial_descricao ? ` · ${plaquetas[0].bem_patrimonial_descricao}` : ''}
+            {plaquetas.length === 1 && plaquetas[0].bem_patrimonial_nome ? ` · ${plaquetas[0].bem_patrimonial_nome}` : ''}
           </p>
           {plaquetas.length ? (
             <EtiquetaPrintActions copias={copias} />

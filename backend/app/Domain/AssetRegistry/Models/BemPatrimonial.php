@@ -82,6 +82,22 @@ class BemPatrimonial extends Model
         });
     }
 
+    public function tipoProduto(): BelongsTo
+    {
+        return $this->belongsTo(TipoProduto::class, 'tipo_produto_id');
+    }
+
+    /**
+     * Nome do bem nas telas: o produto escolhido no cadastro. A descricao e
+     * texto livre (observacoes), so serve de nome quando nao ha produto.
+     */
+    public function getNomeAttribute(): string
+    {
+        return trim((string) $this->tipoProduto?->nome)
+            ?: trim(strtok((string) $this->descricao, "\r\n") ?: '')
+            ?: 'Bem sem nome';
+    }
+
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class, 'empresa_id');

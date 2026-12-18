@@ -189,6 +189,7 @@ class ContagemInventarioService
             'bem' => $bem ? [
                 'id' => $bem->id,
                 'numero_tombo' => $bem->numero_tombo,
+                'nome' => $bem->nome,
                 'descricao' => $bem->descricao,
             ] : null,
         ];

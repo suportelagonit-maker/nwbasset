@@ -10,6 +10,7 @@ type Ficha = {
   id: number;
   numero_tombo: string | null;
   numero_serie: string | null;
+  nome: string | null;
   descricao: string | null;
   categoria: string | null;
   marca: string | null;
@@ -141,7 +142,10 @@ export default function LerEtiqueta() {
           ) : null}
           <div className="p-4">
             <p className="text-[13px] font-semibold text-[var(--accent-deep)]">Tombo {ficha.numero_tombo ?? 'não informado'}</p>
-            <h2 className="mt-1 text-[1.15rem] font-semibold leading-snug text-[var(--ink)]">{ficha.descricao}</h2>
+            <h2 className="mt-1 text-[1.15rem] font-semibold leading-snug text-[var(--ink)]">{ficha.nome}</h2>
+            {ficha.descricao && ficha.descricao !== ficha.nome ? (
+              <p className="mt-1 whitespace-pre-line text-[13px] leading-5 text-[var(--muted)]">{ficha.descricao}</p>
+            ) : null}
             <dl className="mt-4 divide-y divide-[var(--line)] text-[14px]">
               {linhas
                 .filter(([, valor]) => valor)

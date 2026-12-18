@@ -45,7 +45,7 @@ type DepreciacaoRow = {
   id: number | null;
   bem_patrimonial_id: number;
   numero_tombo: string | null;
-  descricao: string | null;
+  nome: string | null;
   metodo: string | null;
   taxa_anual: number;
   valor_depreciado_acumulado: number;
@@ -69,7 +69,7 @@ type DivergenciaRow = {
   inventario_id: number;
   inventario: string | null;
   numero_tombo: string | null;
-  descricao_bem: string | null;
+  nome_bem: string | null;
   tipo_divergencia: string;
   descricao: string | null;
   situacao?: string;
@@ -84,7 +84,7 @@ function situacaoDivergencia(row: { situacao?: string; tratativa?: string | null
 type OrigemRow = {
   id: number;
   numero_tombo: string | null;
-  descricao: string | null;
+  nome: string | null;
   local: string | null;
   forma_aquisicao: string;
   doador: string | null;
@@ -617,7 +617,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       data.depreciacao
         .map((row) => ({
           nome: row.numero_tombo ?? `#${row.bem_patrimonial_id}`,
-          descricao: row.descricao ?? '',
+          bem: row.nome ?? '',
           contabil: row.valor_contabil,
           depreciado: row.valor_depreciado_acumulado,
         }))
@@ -815,16 +815,16 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
         downloadCsv(
           `compras-e-doacoes-${stamp}.csv`,
           ['Tombo', 'Bem', 'Local', 'Origem', 'Quem doou', 'Data', 'Valor'],
-          data.origem.map((row) => [row.numero_tombo ?? '', row.descricao ?? '', row.local ?? '', ORIGEM_LABEL[row.forma_aquisicao] ?? row.forma_aquisicao, row.doador ?? '', row.data_aquisicao ?? '', row.valor.toFixed(2)]),
+          data.origem.map((row) => [row.numero_tombo ?? '', row.nome ?? '', row.local ?? '', ORIGEM_LABEL[row.forma_aquisicao] ?? row.forma_aquisicao, row.doador ?? '', row.data_aquisicao ?? '', row.valor.toFixed(2)]),
         );
         break;
       case 'depreciacao':
         downloadCsv(
           `depreciacao-${stamp}.csv`,
-          ['Tombo', 'Descrição', 'Método', 'Taxa anual (%)', 'Depreciado acumulado', 'Valor contábil', '% depreciado', 'Data do cálculo'],
+          ['Tombo', 'Bem', 'Método', 'Taxa anual (%)', 'Depreciado acumulado', 'Valor contábil', '% depreciado', 'Data do cálculo'],
           data.depreciacao.map((row) => [
             row.numero_tombo ?? '',
-            row.descricao ?? '',
+            row.nome ?? '',
             row.metodo ?? '',
             row.taxa_anual,
             row.valor_depreciado_acumulado.toFixed(2),
@@ -854,7 +854,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
         downloadCsv(
           `divergencias-${stamp}.csv`,
           ['Inventário', 'Tombo', 'Bem', 'Tipo', 'Descrição', 'Situação'],
-          data.divergencias.map((row) => [row.inventario ?? '', row.numero_tombo ?? '', row.descricao_bem ?? '', TIPO_DIVERGENCIA_LABEL[row.tipo_divergencia] ?? row.tipo_divergencia, row.descricao ?? '', situacaoDivergencia(row)]),
+          data.divergencias.map((row) => [row.inventario ?? '', row.numero_tombo ?? '', row.nome_bem ?? '', TIPO_DIVERGENCIA_LABEL[row.tipo_divergencia] ?? row.tipo_divergencia, row.descricao ?? '', situacaoDivergencia(row)]),
         );
     }
   }
@@ -918,11 +918,11 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
         },
         {
           title: 'Depreciação',
-          head: ['Tombo', 'Descrição', 'Método', 'Taxa anual', 'Depreciado', 'Valor contábil', '% depreciado', 'Cálculo'],
+          head: ['Tombo', 'Bem', 'Método', 'Taxa anual', 'Depreciado', 'Valor contábil', '% depreciado', 'Cálculo'],
           align: ['left', 'left', 'left', 'right', 'right', 'right', 'right', 'right'],
           body: data.depreciacao.map((row) => [
             row.numero_tombo ?? `#${row.bem_patrimonial_id}`,
-            row.descricao ?? '',
+            row.nome ?? '',
             row.metodo ?? '-',
             formatPercent(row.taxa_anual),
             formatCurrency(row.valor_depreciado_acumulado),
@@ -951,7 +951,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
         {
           title: 'Compras e doações recebidas',
           head: ['Tombo', 'Bem', 'Origem', 'Quem doou', 'Data', 'Valor'],
-          body: data.origem.map((row) => [row.numero_tombo ?? '-', row.descricao ?? '', ORIGEM_LABEL[row.forma_aquisicao] ?? row.forma_aquisicao, row.doador ?? '', formatDate(row.data_aquisicao), formatCurrency(row.valor)]),
+          body: data.origem.map((row) => [row.numero_tombo ?? '-', row.nome ?? '', ORIGEM_LABEL[row.forma_aquisicao] ?? row.forma_aquisicao, row.doador ?? '', formatDate(row.data_aquisicao), formatCurrency(row.valor)]),
           emptyText: 'Nenhum bem no recorte selecionado.',
         },
         {
@@ -960,7 +960,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
           body: data.divergencias.map((row) => [
             row.inventario ?? `#${row.inventario_id}`,
             row.numero_tombo ?? '-',
-            row.descricao_bem ?? '',
+            row.nome_bem ?? '',
             TIPO_DIVERGENCIA_LABEL[row.tipo_divergencia] ?? row.tipo_divergencia,
             row.descricao ?? '',
             situacaoDivergencia(row),
@@ -1025,7 +1025,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       render: (row) => (
         <span>
           <span className="font-semibold">{row.numero_tombo ?? `#${row.bem_patrimonial_id}`}</span>
-          <span className="block text-[12px] text-[var(--muted)]">{row.descricao ?? ''}</span>
+          <span className="block text-[12px] text-[var(--muted)]">{row.nome ?? ''}</span>
         </span>
       ),
       sortValue: (row) => row.numero_tombo ?? '',
@@ -1072,11 +1072,11 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       label: 'Bem',
       render: (row) => (
         <span>
-          <span className="font-semibold">{row.descricao ?? 'Sem descrição'}</span>
+          <span className="font-semibold">{row.nome ?? 'Sem nome'}</span>
           <span className="block text-[12px] text-[var(--muted)]">Tombo {row.numero_tombo ?? '—'}</span>
         </span>
       ),
-      sortValue: (row) => row.descricao ?? '',
+      sortValue: (row) => row.nome ?? '',
     },
     { key: 'local', label: 'Local', render: (row) => row.local ?? 'Sem local', sortValue: (row) => row.local ?? '' },
     {
@@ -1102,7 +1102,7 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
       render: (row) => (
         <span>
           <span className="font-semibold">{row.numero_tombo ?? '—'}</span>
-          <span className="block text-[12px] text-[var(--muted)]">{row.descricao_bem ?? ''}</span>
+          <span className="block text-[12px] text-[var(--muted)]">{row.nome_bem ?? ''}</span>
         </span>
       ),
       sortValue: (row) => row.numero_tombo ?? '',
@@ -1314,8 +1314,8 @@ export default function ReportsModuleManagement({ empresaNome, empresaCnpj }: Re
                     contentStyle={tooltipStyle}
                     formatter={(value, name) => [formatCurrency(Number(value)), name === 'contabil' ? 'Valor contábil' : 'Depreciado']}
                     labelFormatter={(label, payload) => {
-                      const descricao = (payload?.[0]?.payload as { descricao?: string } | undefined)?.descricao;
-                      return descricao ? `${label} · ${descricao}` : String(label);
+                      const bem = (payload?.[0]?.payload as { bem?: string } | undefined)?.bem;
+                      return bem ? `${label} · ${bem}` : String(label);
                     }}
                   />
                   <Legend formatter={(value) => (value === 'contabil' ? 'Valor contábil' : 'Depreciação acumulada')} wrapperStyle={{ fontSize: 12 }} />

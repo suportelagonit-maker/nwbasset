@@ -27,7 +27,7 @@ class BemPatrimonialController extends Controller
     public function index(Request $request)
     {
         $query = BemPatrimonial::query()
-            ->with(['imagens', 'documentos'])
+            ->with(['imagens', 'documentos', 'tipoProduto'])
             ->orderBy('numero_tombo');
         $this->empresaContext()->aplicarFiltroEmpresa($query);
 
@@ -108,6 +108,7 @@ class BemPatrimonialController extends Controller
             'id' => $bem->id,
             'numero_tombo' => $bem->numero_tombo,
             'numero_serie' => $bem->numero_serie,
+            'nome' => $bem->nome,
             'descricao' => $bem->descricao,
             'categoria' => $bem->categoria,
             'marca' => $bem->marca,

@@ -43,7 +43,7 @@ export default function DuplicarBem({
   const numeroDa = (item: Registro) => texto(item.numero_plaqueta ?? item.codigo_plaqueta);
   const temFotos = Array.isArray(bem.imagens) && bem.imagens.length > 0;
   const temDocumentos = Array.isArray(bem.documentos) && bem.documentos.length > 0;
-  const nome = texto(bem.descricao).split('\n')[0];
+  const nome = texto(bem.nome);
   const pronto = copias.every((copia) => copia.etiqueta !== '');
 
   function mudar(chave: number, dados: Partial<Copia>) {

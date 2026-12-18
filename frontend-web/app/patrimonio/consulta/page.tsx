@@ -18,6 +18,7 @@ type LookupPayload = {
     bem: {
       id: number;
       numero_tombo: string;
+      nome: string;
       descricao: string;
       categoria: string | null;
       marca: string | null;
@@ -107,7 +108,10 @@ export default async function PatrimonioConsultaPage({
           <section className="space-y-5">
             <div className="rounded-[26px] border border-[var(--line)] bg-[var(--nc-card)] p-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[var(--muted)]">Patrimônio</p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">{payload.data.bem.descricao}</h1>
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">{payload.data.bem.nome}</h1>
+              {payload.data.bem.descricao !== payload.data.bem.nome ? (
+                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[var(--muted)]">{payload.data.bem.descricao}</p>
+              ) : null}
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-[20px] border border-[var(--line)] bg-[#fffaf2] p-4">
                   <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">Plaqueta</p>

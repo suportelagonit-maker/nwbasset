@@ -9,7 +9,7 @@ class PlaquetaPatrimonialResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $this->resource->loadMissing(['bemPatrimonial', 'filial']);
+        $this->resource->loadMissing(['bemPatrimonial.tipoProduto', 'filial']);
 
         return [
             'id' => $this->id,
@@ -25,6 +25,7 @@ class PlaquetaPatrimonialResource extends JsonResource
             'data_geracao' => $this->data_geracao,
             'data_aplicacao' => $this->data_aplicacao,
             'observacoes' => $this->observacoes,
+            'bem_patrimonial_nome' => $this->bemPatrimonial?->nome,
             'bem_patrimonial_descricao' => $this->bemPatrimonial?->descricao,
             'bem_patrimonial_numero_tombo' => $this->bemPatrimonial?->numero_tombo,
             'filial_nome' => $this->filial?->nome,

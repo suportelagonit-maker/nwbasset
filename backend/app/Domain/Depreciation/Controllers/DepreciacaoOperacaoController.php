@@ -152,6 +152,7 @@ class DepreciacaoOperacaoController extends Controller
                 'bem' => [
                     'id' => $bem->id,
                     'numero_tombo' => $bem->numero_tombo,
+                    'nome' => $bem->nome,
                     'descricao' => $bem->descricao,
                     'categoria' => $bem->categoria,
                     'data_aquisicao' => $bem->data_aquisicao?->toDateString(),

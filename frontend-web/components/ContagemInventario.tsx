@@ -38,6 +38,7 @@ type Resumo = {
 type ItemPendente = {
   id: number;
   numero_tombo: string | null;
+  nome?: string | null;
   descricao: string | null;
   local: string | null;
 };
@@ -54,7 +55,7 @@ type RetornoLeitura = {
   resultado: string;
   mensagem: string;
   exige_atencao: boolean;
-  bem: { numero_tombo: string | null; descricao: string | null } | null;
+  bem: { numero_tombo: string | null; nome?: string | null; descricao: string | null } | null;
 };
 
 const CORES: Record<string, string> = {
@@ -740,8 +741,8 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
                     {leitura.bem?.numero_tombo ?? leitura.codigo}
                   </p>
                   {/* Sem bem, a mensagem já está no selo ao lado: não repetir. */}
-                  {leitura.bem?.descricao ? (
-                    <p className="mt-0.5 truncate text-[12px] text-[var(--muted)]">{leitura.bem.descricao}</p>
+                  {(leitura.bem?.nome ?? leitura.bem?.descricao) ? (
+                    <p className="mt-0.5 truncate text-[12px] text-[var(--muted)]">{leitura.bem?.nome ?? leitura.bem?.descricao}</p>
                   ) : null}
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${CORES[leitura.resultado] ?? ''}`}>
@@ -772,7 +773,7 @@ export default function ContagemInventario({ inventarioId }: { inventarioId: num
               <div key={item.id} className="rounded-2xl border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-4 py-3">
                 <p className="text-sm font-semibold text-[var(--ink)]">{item.numero_tombo ?? 'Sem tombo'}</p>
                 <p className="mt-0.5 truncate text-[12px] text-[var(--muted)]">
-                  {item.descricao}
+                  {item.nome ?? item.descricao}
                   {item.local ? ` · ${item.local}` : ''}
                 </p>
               </div>

@@ -114,7 +114,7 @@ class ExportacaoRelatoriosService
             'Relatorio de Depreciacao',
             [
                 'Tombo',
-                'Descricao',
+                'Bem',
                 'Metodo',
                 'Taxa Anual',
                 'Depreciado Acumulado',
@@ -123,7 +123,7 @@ class ExportacaoRelatoriosService
             ],
             $data->map(fn (array $item) => [
                 $item['numero_tombo'] ?? '-',
-                $item['descricao'] ?? '-',
+                $item['nome'] ?? '-',
                 $item['metodo'] ?? '-',
                 $this->formatPercent($item['taxa_anual']),
                 $this->formatCurrency($item['valor_depreciado_acumulado']),
@@ -175,7 +175,7 @@ class ExportacaoRelatoriosService
             [
                 'Inventario',
                 'Tombo',
-                'Descricao Bem',
+                'Bem',
                 'Tipo Divergencia',
                 'Descricao',
                 'Situacao',
@@ -183,7 +183,7 @@ class ExportacaoRelatoriosService
             $data->map(fn (array $item) => [
                 $item['inventario'] ?? '-',
                 $item['numero_tombo'] ?? '-',
-                $item['descricao_bem'] ?? '-',
+                $item['nome_bem'] ?? '-',
                 $item['tipo_divergencia'] ?? '-',
                 $item['descricao'] ?? '-',
                 $item['situacao'] === 'TRATADA' ? 'Tratada: '.$item['tratativa'] : 'Pendente',

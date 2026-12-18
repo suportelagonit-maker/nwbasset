@@ -49,7 +49,7 @@ const bemLookup = {
   key: 'bens',
   path: 'bens',
   label: (item: Record<string, unknown>) =>
-    `${item.numero_tombo ?? `Bem #${item.id ?? ''}`}${item.descricao ? ` - ${item.descricao}` : ''}`,
+    `${item.numero_tombo ?? `Bem #${item.id ?? ''}`}${item.nome ? ` - ${item.nome}` : ''}`,
 } as const;
 
 const inventarioLookup = {
@@ -673,14 +673,14 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
           <div className="flex items-start gap-3">
             <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[#eef2f7]">
               {item.imagem_principal_url ? (
-                <img src={String(item.imagem_principal_url)} alt={String(item.descricao ?? 'Bem patrimonial')} className="h-full w-full object-cover" />
+                <img src={String(item.imagem_principal_url)} alt={String(item.nome ?? 'Bem patrimonial')} className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center px-1 text-center text-[10px] leading-tight font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
                   Sem foto
                 </div>
               )}
             </div>
-            {primaryCell(item.descricao, `Tombo ${item.numero_tombo ?? 'Sem tombo'} | ID ${item.id}`)}
+            {primaryCell(item.nome, `Tombo ${item.numero_tombo ?? 'Sem tombo'} | ID ${item.id}`)}
           </div>
         ),
       },

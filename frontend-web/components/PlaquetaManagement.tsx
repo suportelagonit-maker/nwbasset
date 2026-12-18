@@ -23,7 +23,7 @@ type PlaquetaItem = {
   link_consulta: string;
   status: string;
   observacoes: string | null;
-  bem_patrimonial_descricao?: string | null;
+  bem_patrimonial_nome?: string | null;
   bem_patrimonial_numero_tombo?: string | null;
   filial_nome?: string | null;
 };
@@ -37,7 +37,7 @@ type BemItem = {
   id: number;
   filial_id: number | null;
   numero_tombo: string;
-  descricao: string;
+  nome: string;
 };
 
 type ConfirmState = {
@@ -974,7 +974,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                       <td className="py-4 pr-4">
                         {plaqueta.bem_patrimonial_id ? (
                           <>
-                            <p className="font-semibold">{plaqueta.bem_patrimonial_descricao ?? 'Bem vinculado'}</p>
+                            <p className="font-semibold">{plaqueta.bem_patrimonial_nome ?? 'Bem vinculado'}</p>
                             <p className="text-xs text-[var(--muted)]">
                               Tombo {plaqueta.bem_patrimonial_numero_tombo ?? '-'} - {plaqueta.filial_nome ?? 'Sem filial'}
                             </p>
@@ -1288,7 +1288,7 @@ export default function PlaquetaManagement({ empresaId, empresaNome, empresaLogo
                       <option value="">Selecione</option>
                       {bensDaFilial.map((bem) => (
                         <option key={bem.id} value={bem.id}>
-                          {bem.numero_tombo} - {bem.descricao}
+                          {bem.numero_tombo} - {bem.nome}
                         </option>
                       ))}
                     </select>

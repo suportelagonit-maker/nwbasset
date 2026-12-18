@@ -35,12 +35,13 @@ class ContagemInventarioController extends Controller
         $paginaDePendentes = InventarioItem::query()
             ->where('inventario_id', $inventario->id)
             ->where('localizado', false)
-            ->with(['bemPatrimonial:id,numero_tombo,descricao,local_id', 'bemPatrimonial.local:id,nome'])
-            // Busca por tombo ou descricao em TODA a lista, nao so na pagina.
+            ->with(['bemPatrimonial:id,numero_tombo,descricao,local_id,tipo_produto_id', 'bemPatrimonial.tipoProduto:id,nome', 'bemPatrimonial.local:id,nome'])
+            // Busca por tombo, produto ou descricao em TODA a lista, nao so na pagina.
             ->when($busca !== '', fn ($consulta) => $consulta->whereHas(
                 'bemPatrimonial',
                 fn ($bem) => $bem->where('numero_tombo', 'ILIKE', '%'.$busca.'%')
-                    ->orWhere('descricao', 'ILIKE', '%'.$busca.'%'),
+                    ->orWhere('descricao', 'ILIKE', '%'.$busca.'%')
+                    ->orWhereHas('tipoProduto', fn ($produto) => $produto->where('nome', 'ILIKE', '%'.$busca.'%')),
             ))
             ->orderBy('id')
             ->paginate($porPagina, ['*'], 'pagina')
@@ -52,6 +53,7 @@ class ContagemInventarioController extends Controller
                 'id' => $item->id,
                 'bem_patrimonial_id' => $item->bem_patrimonial_id,
                 'numero_tombo' => $item->bemPatrimonial?->numero_tombo,
+                'nome' => $item->bemPatrimonial?->nome,
                 'descricao' => $item->bemPatrimonial?->descricao,
                 'local' => $item->bemPatrimonial?->local?->nome,
             ]);
@@ -59,7 +61,7 @@ class ContagemInventarioController extends Controller
         $atencao = InventarioLeitura::query()
             ->where('inventario_id', $inventario->id)
             ->where('resultado', '!=', ResultadoLeituraEnum::CONTADO->value)
-            ->with('bemPatrimonial:id,numero_tombo,descricao')
+            ->with(['bemPatrimonial:id,numero_tombo,descricao,tipo_produto_id', 'bemPatrimonial.tipoProduto:id,nome'])
             ->orderByDesc('lido_em')
             ->limit(50)
             ->get()
@@ -71,6 +73,7 @@ class ContagemInventarioController extends Controller
                 'lido_em' => $leitura->lido_em?->toIso8601String(),
                 'bem' => $leitura->bemPatrimonial ? [
                     'numero_tombo' => $leitura->bemPatrimonial->numero_tombo,
+                    'nome' => $leitura->bemPatrimonial->nome,
                     'descricao' => $leitura->bemPatrimonial->descricao,
                 ] : null,
             ]);

@@ -50,6 +50,7 @@ class PublicPlaquetaLookupController extends Controller
                 'bem' => [
                     'id' => $bem->id,
                     'numero_tombo' => $bem->numero_tombo,
+                    'nome' => $bem->nome,
                     'descricao' => $bem->descricao,
                     'categoria' => $bem->categoria,
                     'marca' => $bem->marca,

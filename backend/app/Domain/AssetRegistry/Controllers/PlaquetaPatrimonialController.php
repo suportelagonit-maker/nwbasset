@@ -26,7 +26,7 @@ class PlaquetaPatrimonialController extends Controller
     public function index(Request $request)
     {
         $query = PlaquetaPatrimonial::query()
-            ->with(['bemPatrimonial', 'filial'])
+            ->with(['bemPatrimonial.tipoProduto', 'filial'])
             ->orderByDesc('created_at')
             ->orderByDesc('id');
         $this->empresaContext()->aplicarFiltroEmpresa($query);

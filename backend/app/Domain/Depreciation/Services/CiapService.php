@@ -96,6 +96,7 @@ class CiapService
             ->where('empresa_id', $empresaId)
             ->whereNotNull('valor_credito_icms')
             ->where('valor_credito_icms', '>', 0)
+            ->with('tipoProduto:id,nome')
             ->get();
 
         $linhas = [];
@@ -113,6 +114,7 @@ class CiapService
             $linhas[] = [
                 'bem_patrimonial_id' => $bem->id,
                 'numero_tombo' => $bem->numero_tombo,
+                'nome' => $bem->nome,
                 'descricao' => $bem->descricao,
                 'parcela' => $parcela['parcela'],
                 'credito_icms' => (float) $bem->valor_credito_icms,

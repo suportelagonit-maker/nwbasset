@@ -78,7 +78,7 @@ class RelatorioPatrimonialService
         $empresaId ??= $this->empresaContextService->getEmpresaAtual();
 
         return BemPatrimonial::query()
-            ->with('local:id,nome')
+            ->with(['local:id,nome', 'tipoProduto:id,nome'])
             ->whereRaw("COALESCE(status_bem, '') <> 'baixado'")
             ->when($empresaId !== null, fn ($q) => $q->where('empresa_id', $empresaId))
             ->when($filialId !== null, fn ($q) => $q->where('filial_id', $filialId))
@@ -87,6 +87,7 @@ class RelatorioPatrimonialService
             ->map(fn (BemPatrimonial $bem) => [
                 'id' => $bem->id,
                 'numero_tombo' => $bem->numero_tombo,
+                'nome' => $bem->nome,
                 'descricao' => $bem->descricao,
                 'local' => $bem->local?->nome,
                 'forma_aquisicao' => $bem->forma_aquisicao,
@@ -114,7 +115,7 @@ class RelatorioPatrimonialService
             ->orderByDesc('id');
 
         $query = DepreciacaoBem::query()
-            ->with(['bemPatrimonial:id,numero_tombo,descricao', 'metodoDepreciacao:id,nome,codigo'])
+            ->with(['bemPatrimonial:id,numero_tombo,descricao,tipo_produto_id', 'bemPatrimonial.tipoProduto:id,nome', 'metodoDepreciacao:id,nome,codigo'])
             ->whereIn('id', $ultimasPorBem)
             ->whereHas('bemPatrimonial', fn ($q) => $q->whereRaw("COALESCE(status_bem, '') <> 'baixado'"))
             ->orderByDesc('data_calculo')
@@ -128,6 +129,7 @@ class RelatorioPatrimonialService
             'id' => $depreciacao->id,
             'bem_patrimonial_id' => $depreciacao->bem_patrimonial_id,
             'numero_tombo' => $depreciacao->bemPatrimonial?->numero_tombo,
+            'nome' => $depreciacao->bemPatrimonial?->nome,
             'descricao' => $depreciacao->bemPatrimonial?->descricao,
             'metodo' => $depreciacao->metodoDepreciacao?->nome,
             'taxa_anual' => (float) $depreciacao->taxa_anual,
@@ -143,6 +145,7 @@ class RelatorioPatrimonialService
         $semCalculo = BemPatrimonial::query()
             ->whereRaw("COALESCE(status_bem, '') <> 'baixado'")
             ->when($empresaId !== null, fn ($q) => $q->where('empresa_id', $empresaId))
+            ->with('tipoProduto:id,nome')
             ->whereNotIn('id', $calculados->pluck('bem_patrimonial_id')->all())
             ->orderBy('numero_tombo')
             ->get()
@@ -150,6 +153,7 @@ class RelatorioPatrimonialService
                 'id' => null,
                 'bem_patrimonial_id' => $bem->id,
                 'numero_tombo' => $bem->numero_tombo,
+                'nome' => $bem->nome,
                 'descricao' => $bem->descricao,
                 'metodo' => null,
                 'taxa_anual' => 0.0,
@@ -195,7 +199,8 @@ class RelatorioPatrimonialService
         $query = DivergenciaInventario::query()
             ->with([
                 'inventario:id,empresa_id,nome',
-                'bemPatrimonial:id,numero_tombo,descricao',
+                'bemPatrimonial:id,numero_tombo,descricao,tipo_produto_id',
+                'bemPatrimonial.tipoProduto:id,nome',
             ])
             ->orderByDesc('id');
 
@@ -213,6 +218,7 @@ class RelatorioPatrimonialService
             'inventario' => $divergencia->inventario?->nome,
             'bem_patrimonial_id' => $divergencia->bem_patrimonial_id,
             'numero_tombo' => $divergencia->bemPatrimonial?->numero_tombo,
+            'nome_bem' => $divergencia->bemPatrimonial?->nome,
             'descricao_bem' => $divergencia->bemPatrimonial?->descricao,
             'tipo_divergencia' => $divergencia->tipo_divergencia,
             'descricao' => $divergencia->descricao,
