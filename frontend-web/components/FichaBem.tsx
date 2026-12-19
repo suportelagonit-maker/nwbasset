@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { BotaoPermitido } from '@/components/Permissoes';
+import { BotaoPermitido, usePode } from '@/components/Permissoes';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { formatarValor, moedaEstrangeira, simboloDaMoeda } from '@/lib/moeda';
 
@@ -63,7 +63,8 @@ function Grupo({ titulo, linhas }: { titulo: string; linhas: Array<[string, Reac
 }
 
 /** Quanto o bem vale hoje e até quando deprecia, sem precisar ler a tabela mês a mês. */
-function Depreciacao({ bemId }: { bemId: number }) {
+function Depreciacao({ bemId, categoria }: { bemId: number; categoria: string }) {
+  const pode = usePode();
   const [dados, setDados] = useState<Cronograma | null>(null);
   const [falha, setFalha] = useState<'sem-acesso' | 'erro' | null>(null);
 
@@ -86,11 +87,25 @@ function Depreciacao({ bemId }: { bemId: number }) {
 
   if (falha === 'sem-acesso') return null;
 
+  const semRegra = /vida [uú]til/i.test(dados?.motivo ?? '');
   let conteudo: ReactNode;
   if (falha) {
     conteudo = <p className="ficha-bem__nota">Não foi possível calcular agora. Confira a internet e abra a ficha de novo.</p>;
   } else if (!dados) {
     conteudo = <p className="ficha-bem__nota">Calculando…</p>;
+  } else if (semRegra) {
+    conteudo = (
+      <>
+        <p className="ficha-bem__nota">
+          Ainda sem cálculo: falta a regra de depreciação de <b>{categoria || 'este tipo de bem'}</b>. A contabilidade informa a vida útil, e todos os bens desse tipo passam a ser calculados.
+        </p>
+        {pode('depreciacoes.criar') ? (
+          <Link href="/dashboard/modulos/depreciacoes" prefetch={false} className="admin-btn-secondary">
+            Cadastrar a regra
+          </Link>
+        ) : null}
+      </>
+    );
   } else if (!dados.depreciavel || dados.parcelas.length === 0) {
     conteudo = <p className="ficha-bem__nota">{dados.motivo ?? 'Este bem não perde valor com o tempo.'}</p>;
   } else {
@@ -260,7 +275,7 @@ export default function FichaBem({
                 ['Centro de custo', texto(bem.centro_custo)],
               ]}
             />
-            <Depreciacao bemId={Number(bem.id)} />
+            <Depreciacao bemId={Number(bem.id)} categoria={texto(bem.categoria)} />
             {descricao.trim() && descricao.trim() !== nome ? (
               <section>
                 <h4>Observações</h4>
