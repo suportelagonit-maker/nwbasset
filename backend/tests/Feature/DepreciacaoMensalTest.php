@@ -113,6 +113,36 @@ class DepreciacaoMensalTest extends TestCase
         $this->assertCount(9, $cronograma['parcelas']);
     }
 
+    public function test_regra_criada_depois_do_cadastro_chega_ao_bem_e_respeita_o_inicio_de_uso(): void
+    {
+        $razao = app(RazaoDepreciacaoService::class);
+        $servico = app(\App\Domain\Depreciation\Services\DepreciacaoService::class);
+        $gerar = fn ($bem) => app(CronogramaDepreciacaoService::class)->gerar($bem->fresh(), 'fiscal', '2026-12-31');
+
+        // Cadastrado antes de existir regra: o bem guarda uma copia vazia.
+        $bem = $this->bem('Instrumento musical', '2026-01-10', 12000.00);
+        $servico->herdarRegraDepreciacaoParaBem($bem);
+        $this->assertFalse($gerar($bem)['depreciavel']);
+
+        $this->regra('Instrumento musical', 10, 10.0);
+        $this->assertSame(10, $gerar($bem)['regra']['vida_util_anos']);
+
+        // Apurado desde a compra; ao corrigir o inicio de uso, os meses anteriores saem.
+        $razao->processarAte($bem->empresa_id, '2026-05-31');
+        $meses = fn () => \App\Domain\Depreciation\Models\DepreciacaoBem::query()->where('bem_patrimonial_id', $bem->id)->where('base_regra', 'fiscal')->orderBy('competencia')->get();
+        $this->assertCount(5, $meses());
+        $bem->update(['data_inicio_uso' => '2026-04-15']);
+        $razao->processarAte($bem->empresa_id, '2026-05-31');
+        $this->assertCount(2, $meses());
+        $this->assertEquals(100.0, (float) $meses()->first()->valor_depreciacao_periodo);
+
+        // Mes fechado fica como foi lancado; o aberto segue a regra atual.
+        $razao->fechar($bem->empresa_id, '2026-04-01', 'fiscal');
+        $this->regra('Instrumento musical', 5, 20.0);
+        $razao->processarAte($bem->empresa_id, '2026-05-31');
+        $this->assertEquals([100.0, 200.0], $meses()->map(fn ($l) => (float) $l->valor_depreciacao_periodo)->all());
+    }
+
     public function test_soma_do_cronograma_fecha_exatamente_com_o_valor_depreciavel(): void
     {
         // 10.000 / 36 nao e exato: a ultima parcela tem de absorver a sobra.

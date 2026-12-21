@@ -17,6 +17,16 @@ use Illuminate\Support\Str;
 
 class RegraDepreciacaoEfetivaResolverService
 {
+    /**
+     * Copia da regra guardada no cadastro do bem, so para registro. Se ela
+     * valesse no calculo, regra criada ou corrigida depois nunca chegaria aos
+     * bens ja cadastrados. Quem congela o passado e o fechamento do mes.
+     */
+    private const ORIGENS_HERDADAS = [
+        OrigemParametroDepreciacaoEnum::HERDADO_REGRA->value,
+        OrigemParametroDepreciacaoEnum::LEGADO->value,
+    ];
+
     public function resolverRegraEfetivaParaBem(
         BemPatrimonial $bem,
         ?string $baseRegra = null,
@@ -77,7 +87,7 @@ class RegraDepreciacaoEfetivaResolverService
                 'taxa_anual_percentual' => $regraEfetiva['taxa_anual_percentual'],
                 'valor_residual_percentual' => $regraEfetiva['valor_residual_percentual'],
                 'valor_residual_monetario' => null,
-                'data_inicio_depreciacao' => $bem->data_aquisicao?->toDateString(),
+                'data_inicio_depreciacao' => ($bem->data_inicio_uso ?? $bem->data_aquisicao)?->toDateString(),
                 'depreciavel' => $regraEfetiva['depreciavel'],
                 'motivo_override' => null,
                 'origem_parametro' => $regraEfetiva['origem_da_regra'] === 'regra_padrao'
@@ -99,6 +109,7 @@ class RegraDepreciacaoEfetivaResolverService
             ->with(['regraDepreciacao.metodoDepreciacao', 'metodoDepreciacaoLegacy'])
             ->where('bem_patrimonial_id', $bem->id)
             ->where('ativo', true)
+            ->whereNotIn('origem_parametro', self::ORIGENS_HERDADAS)
             ->where('base_regra_aplicada', $base)
             ->where(function ($query) use ($data): void {
                 $query->whereNull('data_inicio_depreciacao')

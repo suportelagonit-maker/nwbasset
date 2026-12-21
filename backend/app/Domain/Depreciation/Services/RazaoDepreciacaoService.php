@@ -64,6 +64,7 @@ class RazaoDepreciacaoService
                 $parcela = $this->cronograma->parcelaDaCompetencia($bem, $baseRegra, $mes->toDateString());
 
                 if ($parcela === null) {
+                    $this->removerLancamentoSuperado($bem, $baseRegra, $mes);
                     $semDepreciacao++;
 
                     continue;
@@ -253,6 +254,24 @@ class RazaoDepreciacaoService
             ->value('inicio');
 
         return $maisAntigo ? $this->competencia((string) $maisAntigo) : null;
+    }
+
+    /**
+     * O bem deprecia, mas nao neste mes (a data de uso ou a regra mudou): o
+     * lancamento aberto que ficou do calculo anterior sai. Bem sem regra nao
+     * passa por aqui, para nao apagar o que foi informado a mao.
+     */
+    private function removerLancamentoSuperado(BemPatrimonial $bem, string $baseRegra, Carbon $mes): void
+    {
+        $lancamento = DepreciacaoBem::query()
+            ->where('bem_patrimonial_id', $bem->id)
+            ->where('base_regra', $baseRegra)
+            ->whereDate('competencia', $mes->toDateString())
+            ->whereNull('fechado_em');
+
+        if ((clone $lancamento)->exists() && $this->cronograma->gerar($bem, $baseRegra, $mes->toDateString())['depreciavel']) {
+            $lancamento->delete();
+        }
     }
 
     private function gravarParcela(BemPatrimonial $bem, string $baseRegra, ParcelaDepreciacao $parcela): DepreciacaoBem
