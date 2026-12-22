@@ -1,7 +1,8 @@
 # Termo de responsabilidade de bens
 
 Desenho da funcionalidade de entrega de equipamento com assinatura do responsável.
-**Nada foi implementado ainda** — este documento é a especificação a ser seguida.
+**Implementado em 22/12/2026:** emissão, bloqueio (um bem em um termo ativo por vez), impressão em 2 vias, anexo da via assinada, devolução e cancelamento. Tabelas `termos_entrega*`, serviço `TermoEntregaService`, tela Movimentações › Termos de entrega.
+**Falta:** a assinatura online pelo celular (QR Code). O restante deste documento é a especificação original.
 
 ## Problema
 

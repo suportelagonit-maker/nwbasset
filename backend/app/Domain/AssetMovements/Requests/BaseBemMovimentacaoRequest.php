@@ -101,10 +101,16 @@ abstract class BaseBemMovimentacaoRequest extends FormRequest
         }
 
         return [
-            $required ? 'required' : 'sometimes',
+            ...($required ? ['required'] : ['sometimes', 'nullable']),
             'integer',
             $exists,
         ];
+    }
+
+    /** Quem esta com o bem pode ser de outro departamento; o servico confere se e a pessoa atual. */
+    protected function responsavelAtualRule(int|string|null $empresaId): array
+    {
+        return ['sometimes', 'nullable', 'integer', Rule::exists('responsaveis', 'id')->where('empresa_id', $empresaId)];
     }
 
     protected function bemDepartamentoId(

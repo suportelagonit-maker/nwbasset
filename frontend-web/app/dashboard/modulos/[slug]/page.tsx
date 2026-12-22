@@ -5,6 +5,7 @@ import ExportacoesModuleManagement from '@/components/ExportacoesModuleManagemen
 import GenericModuleManagement from '@/components/GenericModuleManagement';
 import ResponsaveisUnifiedManagement from '@/components/ResponsaveisUnifiedManagement';
 import ReportsModuleManagement from '@/components/ReportsModuleManagement';
+import TermosEntrega from '@/components/TermosEntrega';
 import { getAuthSession } from '@/lib/auth-session';
 import { getAdminModule, renderAdminIcon } from '@/lib/admin-navigation';
 
@@ -44,6 +45,10 @@ export default async function ModuloPage({ params }: PageProps) {
         activeSlug={slug}
       />
     );
+  }
+
+  if (slug === 'termos-entrega') {
+    return <TermosEntrega />;
   }
 
   const module = getAdminModule(slug);

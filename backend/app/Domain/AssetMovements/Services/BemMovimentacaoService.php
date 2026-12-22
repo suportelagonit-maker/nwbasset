@@ -6,6 +6,7 @@ use App\Domain\Audit\Services\LogOperacaoPatrimonialService;
 use App\Domain\AssetMovements\Models\BaixaBem;
 use App\Domain\AssetMovements\Models\HistoricoLocalizacaoBem;
 use App\Domain\AssetMovements\Models\ResponsabilidadeBem;
+use App\Domain\AssetMovements\Models\TermoEntregaItem;
 use App\Domain\AssetMovements\Models\TransferenciaBem;
 use App\Domain\AssetRegistry\Models\BemPatrimonial;
 use App\Domain\Organization\Models\Responsavel;
@@ -15,6 +16,10 @@ use Illuminate\Validation\ValidationException;
 
 class BemMovimentacaoService
 {
+    public function __construct(private readonly TermoEntregaService $termos)
+    {
+    }
+
     public function registrarHistoricoLocalizacao(array $data): HistoricoLocalizacaoBem
     {
         return DB::transaction(function () use ($data): HistoricoLocalizacaoBem {
@@ -65,6 +70,7 @@ class BemMovimentacaoService
             $this->encerrarHistoricoAtual($bem, $data['data_transferencia']);
             $this->criarHistoricoDestino($transferencia);
             $this->aplicarResponsavelDestinoNoBem($bem, $data);
+            $this->termos->aoTransferir($bem, $transferencia->id, $data['data_transferencia'], $this->mudaResponsavel($data));
             $this->sincronizarLocalizacaoDoBem($bem->fresh());
             app(LogOperacaoPatrimonialService::class)->registrar(
                 'TRANSFERENCIA_BEM',
@@ -126,6 +132,7 @@ class BemMovimentacaoService
             }
 
             $this->aplicarResponsavelDestinoNoBem($bem, $payload);
+            $this->termos->aoTransferir($bem, $transferencia->id, (string) $payload['data_transferencia'], $this->mudaResponsavel($payload));
             $this->sincronizarLocalizacaoDoBem($bem->fresh());
 
             return $transferencia->fresh();
@@ -150,6 +157,7 @@ class BemMovimentacaoService
             }
 
             if ($desfazer) {
+                $this->termos->aoDesfazer($bem, TermoEntregaItem::TRANSFERENCIA, $transferencia->id);
                 $this->devolverBemParaOrigem($bem, $transferencia);
             }
 
@@ -176,6 +184,7 @@ class BemMovimentacaoService
 
             $baixa = BaixaBem::query()->create($data);
             $bem->update(['status_bem' => 'baixado']);
+            $this->termos->aoBaixar($bem, (string) $baixa->data_baixa);
             app(LogOperacaoPatrimonialService::class)->registrar(
                 'BAIXA_BEM',
                 $baixa,
@@ -211,6 +220,7 @@ class BemMovimentacaoService
 
             if (! $possuiOutraBaixa) {
                 $bem->update(['status_bem' => 'ativo']);
+                $this->termos->aoDesfazer($bem, TermoEntregaItem::BAIXA);
             }
         });
     }
@@ -220,6 +230,7 @@ class BemMovimentacaoService
         return DB::transaction(function () use ($data): ResponsabilidadeBem {
             $bem = $this->obterBem($data['bem_patrimonial_id']);
             $this->assertBemContexto($bem, $data['empresa_id'], $data['filial_id']);
+            $this->termos->garantirForaDeTermo($bem->id, 'bem_patrimonial_id');
             $this->validarSobreposicaoResponsabilidade($data);
 
             $responsabilidade = ResponsabilidadeBem::query()->create($data);
@@ -232,6 +243,7 @@ class BemMovimentacaoService
     public function atualizarResponsabilidade(ResponsabilidadeBem $responsabilidade, array $data): ResponsabilidadeBem
     {
         return DB::transaction(function () use ($responsabilidade, $data): ResponsabilidadeBem {
+            $this->garantirResponsabilidadeLivre($responsabilidade);
             $payload = [
                 ...$responsabilidade->only([
                     'bem_patrimonial_id',
@@ -255,6 +267,7 @@ class BemMovimentacaoService
     public function removerResponsabilidade(ResponsabilidadeBem $responsabilidade): void
     {
         DB::transaction(function () use ($responsabilidade): void {
+            $this->garantirResponsabilidadeLivre($responsabilidade);
             $bem = $responsabilidade->bemPatrimonial()->firstOrFail();
 
             $responsabilidade->delete();
@@ -416,7 +429,9 @@ class BemMovimentacaoService
     {
         $destinoDiferente = $data['origem_unidade_administrativa_id'] !== $data['destino_unidade_administrativa_id']
             || $data['origem_departamento_id'] !== $data['destino_departamento_id']
-            || $data['origem_local_id'] !== $data['destino_local_id'];
+            || $data['origem_local_id'] !== $data['destino_local_id']
+            // Passar o bem de uma pessoa para outra, na mesma sala, tambem e transferencia.
+            || ($this->mudaResponsavel($data) && ($data['origem_responsavel_id'] ?? null) !== ($data['destino_responsavel_id'] ?? null));
 
         if (! $destinoDiferente) {
             throw ValidationException::withMessages([
@@ -538,7 +553,8 @@ class BemMovimentacaoService
             ? (int) $origemResponsavelId
             : null;
 
-        if ($data['origem_responsavel_id'] !== null) {
+        // Quem recebeu o bem por termo pode ser de outro departamento.
+        if ($data['origem_responsavel_id'] !== null && $data['origem_responsavel_id'] !== (int) $bem->responsavel_id) {
             $this->assertResponsavelContexto(
                 $data['origem_responsavel_id'],
                 (int) $data['empresa_id'],
@@ -587,11 +603,24 @@ class BemMovimentacaoService
         }
     }
 
+    private function mudaResponsavel(array $data): bool
+    {
+        return filter_var($data['atualizar_responsavel_bem'] ?? false, FILTER_VALIDATE_BOOL)
+            && ($data['destino_responsavel_id'] ?? null) !== null;
+    }
+
+    private function garantirResponsabilidadeLivre(ResponsabilidadeBem $responsabilidade): void
+    {
+        $item = $this->termos->itemAtivo((int) $responsabilidade->bem_patrimonial_id);
+
+        if ($item !== null && (int) $item->responsabilidade_bem_id === (int) $responsabilidade->id) {
+            $this->termos->garantirForaDeTermo((int) $responsabilidade->bem_patrimonial_id, 'bem_patrimonial_id');
+        }
+    }
+
     protected function aplicarResponsavelDestinoNoBem(BemPatrimonial $bem, array $data): void
     {
-        $atualizar = filter_var($data['atualizar_responsavel_bem'] ?? false, FILTER_VALIDATE_BOOL);
-
-        if (! $atualizar || ! array_key_exists('destino_responsavel_id', $data)) {
+        if (! $this->mudaResponsavel($data)) {
             return;
         }
 

@@ -5,6 +5,7 @@ namespace App\Domain\AssetRegistry\Models;
 use App\Domain\AssetMovements\Models\BaixaBem;
 use App\Domain\AssetMovements\Models\HistoricoLocalizacaoBem;
 use App\Domain\AssetMovements\Models\ResponsabilidadeBem;
+use App\Domain\AssetMovements\Models\TermoEntregaItem;
 use App\Domain\AssetMovements\Models\TransferenciaBem;
 use App\Domain\Depreciation\Models\DepreciacaoBem;
 use App\Domain\Depreciation\Models\ParametroDepreciacaoBem;
@@ -19,6 +20,7 @@ use App\Domain\Organization\Models\UnidadeAdministrativa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class BemPatrimonial extends Model
 {
@@ -154,6 +156,24 @@ class BemPatrimonial extends Model
     public function responsabilidades(): HasMany
     {
         return $this->hasMany(ResponsabilidadeBem::class, 'bem_patrimonial_id');
+    }
+
+    public function itemTermoAtivo(): HasOne
+    {
+        return $this->hasOne(TermoEntregaItem::class, 'bem_patrimonial_id')->whereNull('liberado_em');
+    }
+
+    /** @return array{id: int, numero: string, status: string, responsavel: string}|null */
+    public function termoAtivo(): ?array
+    {
+        $termo = $this->itemTermoAtivo?->termo;
+
+        return $termo ? [
+            'id' => $termo->id,
+            'numero' => $termo->numero,
+            'status' => $termo->status,
+            'responsavel' => $termo->dados['responsavel']['nome'],
+        ] : null;
     }
 
     public function depreciacoes(): HasMany

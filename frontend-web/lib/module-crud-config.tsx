@@ -885,7 +885,7 @@ export const moduleCrudConfig: Record<string, ModuleConfig> = {
         filterOption: (option, form) =>
           filterResponsavelByDepartamento(option, form.filial_id, form.destino_departamento_id),
       },
-      { name: 'atualizar_responsavel_bem', label: 'Atualizar responsável do bem', type: 'select', defaultValue: '0', options: [{ value: '0', label: 'Não' }, { value: '1', label: 'Sim' }] },
+      { name: 'atualizar_responsavel_bem', label: 'O bem passa para o novo responsável?', type: 'select', defaultValue: '1', helpText: 'Sim: ele sai do termo de entrega da pessoa anterior.', options: [{ value: '1', label: 'Sim' }, { value: '0', label: 'Não' }] },
       { name: 'data_transferencia', label: 'Data da transferência', type: 'date' },
       { name: 'motivo', label: 'Motivo', type: 'text' },
       { name: 'observacoes', label: 'Observações', type: 'textarea' },

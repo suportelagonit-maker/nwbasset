@@ -3349,9 +3349,11 @@ export default function GenericModuleManagement({
                             const lookupOptions = field.lookupKey
                               ? (lookups[field.lookupKey] ?? [])
                                   .filter((option) =>
-                                    field.filterOption
+                                    // O valor atual aparece mesmo fora do filtro (pessoa de outro setor).
+                                    String(option.id ?? "") === form[field.name] ||
+                                    (field.filterOption
                                       ? field.filterOption(option, form, lookups)
-                                      : true,
+                                      : true),
                                   )
                                   .map((option) => {
                                     const lookup = config.lookups?.find(

@@ -40,8 +40,14 @@ async function proxyRequest(request: NextRequest, path: string[]) {
     cache: 'no-store',
   });
 
-  const responseBody = await response.text();
+  // Bytes, e nao texto: por aqui tambem passam PDF e foto da via assinada.
+  const responseBody = await response.arrayBuffer();
   const headers = new Headers({ 'Content-Type': response.headers.get('content-type') ?? 'application/json' });
+
+  for (const nome of ['content-disposition', 'x-content-type-options', 'cache-control']) {
+    const valor = response.headers.get(nome);
+    if (valor) headers.set(nome, valor);
+  }
 
   if (response.status === 428) {
     const opts = sessionCookieOptions(request);

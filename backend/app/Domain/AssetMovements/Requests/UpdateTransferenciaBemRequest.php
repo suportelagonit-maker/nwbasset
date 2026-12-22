@@ -13,8 +13,6 @@ class UpdateTransferenciaBemRequest extends BaseBemMovimentacaoRequest
         $origemDepartamentoId = $this->input('origem_departamento_id', $transferencia?->origem_departamento_id);
         $destinoUnidadeId = $this->input('destino_unidade_administrativa_id', $transferencia?->destino_unidade_administrativa_id);
         $destinoDepartamentoId = $this->input('destino_departamento_id', $transferencia?->destino_departamento_id);
-        $bemId = $this->input('bem_patrimonial_id', $transferencia?->bem_patrimonial_id);
-        $bemDepartamentoId = $this->bemDepartamentoId($bemId, $empresaId, $filialId);
 
         return [
             'empresa_id' => $this->empresaRule(false),
@@ -23,7 +21,7 @@ class UpdateTransferenciaBemRequest extends BaseBemMovimentacaoRequest
             'origem_unidade_administrativa_id' => $this->unidadeRule('origem_unidade_administrativa_id', $empresaId, $filialId, false),
             'origem_departamento_id' => $this->departamentoRule('origem_departamento_id', $empresaId, $filialId, $origemUnidadeId, false),
             'origem_local_id' => $this->localRule('origem_local_id', $empresaId, $filialId, $origemUnidadeId, $origemDepartamentoId, false),
-            'origem_responsavel_id' => $this->responsavelRule($empresaId, $filialId, $bemDepartamentoId, false),
+            'origem_responsavel_id' => $this->responsavelAtualRule($empresaId),
             'destino_unidade_administrativa_id' => $this->unidadeRule('destino_unidade_administrativa_id', $empresaId, $filialId, false),
             'destino_departamento_id' => $this->departamentoRule('destino_departamento_id', $empresaId, $filialId, $destinoUnidadeId, false),
             'destino_local_id' => $this->localRule('destino_local_id', $empresaId, $filialId, $destinoUnidadeId, $destinoDepartamentoId, false),

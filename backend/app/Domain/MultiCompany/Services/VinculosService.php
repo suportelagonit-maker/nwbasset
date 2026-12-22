@@ -57,7 +57,8 @@ class VinculosService
         ],
         'responsaveis' => [
             'bens' => [['bens_patrimoniais', 'responsavel_id']],
-            'termos de responsabilidade' => [['responsabilidade_bens', 'responsavel_id']],
+            'registros de responsabilidade' => [['responsabilidade_bens', 'responsavel_id']],
+            'termos de entrega' => [['termos_entrega', 'responsavel_id']],
             'transferências' => [['transferencias_bens', 'origem_responsavel_id'], ['transferencias_bens', 'destino_responsavel_id']],
         ],
         'metodos_depreciacao' => [

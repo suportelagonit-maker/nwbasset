@@ -2052,3 +2052,130 @@ pre {
     inset: -6px;
   }
 }
+
+/* Termos de entrega: escolha dos bens e lista. */
+.termo-bens,
+.termos-lista {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.termo-bens li {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: var(--ink);
+}
+
+.termo-bens label {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.termo-bens input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.termo-bens img,
+.termo-bens__sem-foto {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--nc-surface-elevated);
+  object-fit: cover;
+}
+
+.termo-bens b,
+.termos-lista b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.termo-bens small,
+.termos-lista small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.termo-bens small b {
+  display: inline;
+  font-size: inherit;
+}
+
+.termo-bens .admin-input {
+  margin-top: 8px;
+}
+
+.termo-bens__marcado {
+  border-color: var(--accent) !important;
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+.termo-bens__preso {
+  background: var(--nc-surface-elevated);
+}
+
+.termo-bens__preso label {
+  cursor: not-allowed;
+}
+
+.termo-bens__preso b,
+.termo-bens__preso > label > span > b {
+  color: var(--muted);
+}
+
+.termo-bens__preso img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.termos-lista button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 16px;
+  text-align: left;
+  color: var(--ink);
+}
+
+.termos-lista button:hover {
+  border-color: var(--accent);
+}
+
+.termos-lista__situacao {
+  flex: none;
+  border-radius: 999px;
+  background: var(--nc-surface-elevated);
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.termos-lista__situacao--emitido {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--ink);
+}
+
+.termos-lista__situacao--assinado {
+  background: rgba(40, 189, 115, 0.16);
+  color: var(--mint-deep);
+}

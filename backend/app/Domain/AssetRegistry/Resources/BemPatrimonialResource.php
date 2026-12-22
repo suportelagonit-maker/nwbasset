@@ -39,6 +39,7 @@ class BemPatrimonialResource extends JsonResource
             'centro_custo' => $this->centro_custo,
             'forma_aquisicao' => $this->forma_aquisicao,
             'doador' => $this->doador,
+            'termo' => $this->whenLoaded('itemTermoAtivo', fn () => $this->resource->termoAtivo()),
             'imagem_principal_url' => $this->whenLoaded('imagens', fn () => $this->imagens->first()?->url),
             'imagens' => BemPatrimonialImagemResource::collection($this->whenLoaded('imagens')),
             'documentos' => BemPatrimonialDocumentoResource::collection($this->whenLoaded('documentos')),

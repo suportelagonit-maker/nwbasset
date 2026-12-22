@@ -120,6 +120,12 @@ const Caixa = desenhar(
     <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4" />
   </>,
 );
+const Contrato = desenhar(
+  <>
+    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" />
+    <path d="M14 3v6h6M8 10h2M8 16c1.5-2.5 2.5-2.5 3 0 .4 1.3 1.5 1 2.5 0h2.5" />
+  </>,
+);
 const Lupa = desenhar(
   <>
     <path d="M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l4 4v3M8 9h4M8 13h2" />
@@ -147,6 +153,7 @@ const ICONE_DA_TELA: Record<string, IconeMenu> = {
   responsaveis: UserIcon,
   'transferencias-bens': Setas,
   'baixas-bens': Caixa,
+  'termos-entrega': Contrato,
   'historico-localizacao-bens': ClockIcon,
   relatorios: ChartBarIcon,
   exportacoes: DownloadIcon,

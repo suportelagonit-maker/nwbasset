@@ -2,6 +2,8 @@
 
 namespace App\Domain\AssetRegistry\Controllers;
 
+use App\Domain\AssetMovements\Models\TermoEntregaItem;
+use App\Domain\AssetMovements\Services\TermoEntregaService;
 use App\Domain\Audit\Services\LogOperacaoPatrimonialService;
 use App\Domain\AssetRegistry\Models\BemPatrimonial;
 use App\Domain\AssetRegistry\Models\PlaquetaPatrimonial;
@@ -27,7 +29,7 @@ class BemPatrimonialController extends Controller
     public function index(Request $request)
     {
         $query = BemPatrimonial::query()
-            ->with(['imagens', 'documentos', 'tipoProduto'])
+            ->with(['imagens', 'documentos', 'tipoProduto', 'itemTermoAtivo.termo'])
             ->orderBy('numero_tombo');
         $this->empresaContext()->aplicarFiltroEmpresa($query);
 
@@ -138,6 +140,10 @@ class BemPatrimonialController extends Controller
                 }
             }
 
+            if (array_key_exists('responsavel_id', $dados) && (int) $dados['responsavel_id'] !== (int) $bem->responsavel_id) {
+                app(TermoEntregaService::class)->garantirForaDeTermo($bem->id, 'responsavel_id');
+            }
+
             $bem->update($dados);
 
             if ($bem->wasChanged('numero_tombo')) {
@@ -211,6 +217,7 @@ class BemPatrimonialController extends Controller
     {
         $motivo = match (true) {
             $bem->baixas()->exists() => 'ele tem baixa registrada',
+            TermoEntregaItem::query()->where('bem_patrimonial_id', $bem->id)->exists() => 'ele faz parte de um termo de entrega',
             $bem->transferencias()->exists() => 'ele já foi transferido',
             $bem->depreciacoes()->whereNotNull('fechado_em')->exists() => 'ele tem depreciação em mês fechado',
             $bem->inventarioItens()->whereHas('inventario', fn ($q) => $q->where('status', 'FINALIZADO'))->exists() => 'ele faz parte de um inventário finalizado',

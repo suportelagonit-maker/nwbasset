@@ -199,6 +199,7 @@ export default function FichaBem({
   const doacao = bem.forma_aquisicao === 'DOACAO_RECEBIDA';
   const situacao = maiuscula(texto(bem.status_bem));
   const nome = texto(bem.nome);
+  const termo = bem.termo as { id: number; numero: string; status: string } | null | undefined;
 
   return (
     <div className="admin-modal-overlay">
@@ -253,6 +254,14 @@ export default function FichaBem({
               linhas={[
                 ['Local', ligado('locais', bem.local_id)],
                 ['Responsável', ligado('responsaveis', bem.responsavel_id) || 'Sem responsável'],
+                [
+                  'Termo de entrega',
+                  termo ? (
+                    <Link key="termo" href={`/dashboard/modulos/termos-entrega?termo=${termo.id}`} prefetch={false} className="text-[var(--accent-deep)] underline underline-offset-2">
+                      {termo.numero}{termo.status === 'EMITIDO' ? ' (falta assinar)' : ''}
+                    </Link>
+                  ) : null,
+                ],
                 ['Departamento', ligado('departamentos', bem.departamento_id)],
                 ['Unidade', ligado('unidades', bem.unidade_administrativa_id)],
                 ['Filial', ligado('filiais', bem.filial_id)],

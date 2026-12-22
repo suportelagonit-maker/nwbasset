@@ -500,6 +500,20 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         palavras: ['responsável', 'custódia', 'termo de responsabilidade', 'matrícula'],
       },
       {
+        id: 'termo-entrega',
+        titulo: 'Como entregar bens com termo de responsabilidade',
+        objetivo: 'Registrar quem recebeu os bens, com o termo assinado em 2 vias.',
+        open: { href: '/dashboard/modulos/termos-entrega', label: 'Abrir Termos de entrega' },
+        passos: [
+          { onde: 'Menu Movimentações › Termos de entrega', acao: 'Clique em Novo termo, escolha quem recebe e marque os bens. Escreva os acessórios que vão junto, como fonte e capa.', porque: 'Bem em cinza já está em outro termo. Para liberar, transfira para outra pessoa ou registre a devolução.' },
+          { onde: 'Imprimir 2 vias', acao: 'Imprima e colha as assinaturas nas 2 vias. Uma fica com a instituição e a outra com a pessoa.' },
+          { onde: 'Enviar a via assinada', acao: 'Abra o termo e envie a foto ou o PDF da via assinada. Os bens passam para o nome da pessoa.' },
+          { onde: 'Registrar devolução', acao: 'Quando os bens voltarem, abra o termo, marque o que voltou, o estado e quem recebeu.' },
+        ],
+        dicas: ['Para passar um bem de uma pessoa para outra, use Transferências. Pode ser na mesma sala. Depois emita o termo da nova pessoa.', 'Se o termo saiu errado e ainda não foi assinado, cancele e crie outro.'],
+        palavras: ['termo', 'entrega', 'responsabilidade', 'assinatura', 'devolução', 'via', 'empréstimo'],
+      },
+      {
         id: 'transferencias',
         titulo: 'Como transferir um bem de local',
         objetivo: 'Movimentar um bem entre unidades, departamentos e locais, com registro de origem e destino.',

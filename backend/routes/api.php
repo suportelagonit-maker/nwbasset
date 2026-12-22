@@ -3,6 +3,7 @@
 use App\Domain\AssetMovements\Controllers\BaixaBemController;
 use App\Domain\AssetMovements\Controllers\HistoricoLocalizacaoBemController;
 use App\Domain\AssetMovements\Controllers\ResponsabilidadeBemController;
+use App\Domain\AssetMovements\Controllers\TermoEntregaController;
 use App\Domain\AssetMovements\Controllers\TransferenciaBemController;
 use App\Domain\AssetRegistry\Controllers\BemPatrimonialController;
 use App\Domain\AssetRegistry\Controllers\DuplicarBemController;
@@ -125,6 +126,16 @@ Route::prefix('v1')->group(function (): void {
         });
 
         Route::middleware(['empresa.context', 'role.permission:movimentacoes'])->group(function (): void {
+            Route::get('termos-entrega/opcoes', [TermoEntregaController::class, 'opcoes']);
+            Route::get('termos-entrega/modelo', [TermoEntregaController::class, 'modelo']);
+            Route::put('termos-entrega/modelo', [TermoEntregaController::class, 'salvarModelo']);
+            Route::get('termos-entrega/{termo}/arquivos/{arquivo}', [TermoEntregaController::class, 'arquivo'])->whereNumber('arquivo');
+            Route::get('termos-entrega', [TermoEntregaController::class, 'index']);
+            Route::post('termos-entrega', [TermoEntregaController::class, 'store']);
+            Route::post('termos-entrega/{termo}/assinado', [TermoEntregaController::class, 'anexar']);
+            Route::post('termos-entrega/{termo}/devolucao', [TermoEntregaController::class, 'devolver']);
+            Route::post('termos-entrega/{termo}/cancelar', [TermoEntregaController::class, 'cancelar']);
+            Route::get('termos-entrega/{termo}', [TermoEntregaController::class, 'show'])->whereNumber('termo');
             Route::apiResource('historico-localizacao-bens', HistoricoLocalizacaoBemController::class)
                 ->parameters(['historico-localizacao-bens' => 'historico_localizacao_bem']);
             Route::apiResource('transferencias-bens', TransferenciaBemController::class)
