@@ -144,6 +144,71 @@ class TermoEntregaTest extends TestCase
         $this->assertSame(2, TermoEntrega::query()->count());
     }
 
+    public function test_assina_pelo_celular_com_link_e_cpf_e_guarda_as_provas(): void
+    {
+        $id = $this->emitir([$this->a['bem1']])->json('data.id');
+        $antigo = $this->postJson(self::URL."/{$id}/link")->assertOk()->json('data.codigo');
+        $codigo = $this->postJson(self::URL."/{$id}/link")->assertOk()->json('data.codigo');
+        $publico = "/api/v1/public/termos/{$codigo}";
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders();
+
+        $this->getJson("/api/v1/public/termos/{$antigo}")->assertStatus(410);
+        $capa = $this->getJson($publico)->assertOk()->assertJsonPath('data.primeiro_nome', 'ana')->assertJsonPath('data.assinado', false);
+        $this->assertStringNotContainsString('11122233344', $capa->getContent());
+        $this->assertStringNotContainsString('A-1', $capa->getContent());
+
+        // CPF valido de outra pessoa, e numero que nem CPF e.
+        $this->postJson("{$publico}/abrir", ['cpf' => '529.982.247-25'])->assertStatus(422)->assertJsonValidationErrors('cpf');
+        $this->postJson("{$publico}/abrir", ['cpf' => '123'])->assertStatus(422);
+        $this->postJson("{$publico}/abrir", ['cpf' => '111.222.333-44'])->assertOk()->assertJsonPath('data.itens.0.tombo', 'A-1');
+
+        $assinatura = 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('a.png', 300, 100)->get());
+        $corpo = ['cpf' => '11122233344', 'aceite' => true, 'assinatura' => $assinatura];
+        $this->postJson("{$publico}/assinar", ['aceite' => false] + $corpo)->assertStatus(422)->assertJsonValidationErrors('aceite');
+        $this->postJson("{$publico}/assinar", ['assinatura' => 'data:image/png;base64,'.base64_encode('<svg/>')] + $corpo)->assertStatus(422)->assertJsonValidationErrors('assinatura');
+        $this->assertNull($this->a['bem1']->fresh()->responsavel_id);
+
+        $this->postJson("{$publico}/assinar", $corpo)->assertOk()->assertJsonPath('data.status', 'ASSINADO')->assertJsonPath('data.assinatura.integro', true);
+        $this->assertSame($this->a['p1']->id, $this->a['bem1']->fresh()->responsavel_id);
+        $this->postJson("{$publico}/assinar", $corpo)->assertStatus(422);
+        $this->postJson("{$publico}/abrir", ['cpf' => '11122233344'])->assertOk()->assertJsonPath('data.assinatura.imagem', $assinatura);
+
+        // Mexeram no documento guardado: o resumo denuncia.
+        TermoEntrega::query()->whereKey($id)->update(['texto' => 'Outro texto']);
+        $this->postJson("{$publico}/abrir", ['cpf' => '11122233344'])->assertJsonPath('data.assinatura.integro', false);
+
+        $this->entrar(RoleEnum::ADMIN_EMPRESA);
+        $this->postJson(self::URL."/{$id}/link")->assertStatus(422);
+        $this->assertStringNotContainsString('link_hash', $this->getJson(self::URL)->getContent());
+    }
+
+    public function test_link_cai_com_cpf_errado_cancelamento_e_prazo(): void
+    {
+        $id = $this->emitir([$this->a['bem1']])->json('data.id');
+        $link = fn (int $id) => '/api/v1/public/termos/'.$this->postJson(self::URL."/{$id}/link")->json('data.codigo');
+
+        $url = $link($id);
+        foreach ([422, 422, 422, 422, 410, 410] as $situacao) {
+            $this->postJson("{$url}/abrir", ['cpf' => '52998224725'])->assertStatus($situacao);
+        }
+
+        $url = $link($id);
+        $this->travel(25)->hours();
+        $this->getJson($url)->assertStatus(410);
+        $this->travelBack();
+        $this->getJson($url)->assertOk();
+        $this->postJson(self::URL."/{$id}/cancelar", ['motivo' => 'Desistiu'])->assertOk();
+        $this->getJson($url)->assertStatus(410);
+
+        // Sem CPF no cadastro, a pessoa informa o dela e ele entra no termo.
+        $this->a['p2']->update(['cpf' => null]);
+        $id = $this->emitir([$this->a['bem1']], $this->a['p2'])->json('data.id');
+        $assinatura = 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('a.png', 300, 100)->get());
+        $this->postJson($link($id).'/assinar', ['cpf' => '52998224725', 'aceite' => true, 'assinatura' => $assinatura])
+            ->assertOk()->assertJsonPath('data.pessoa.cpf', '52998224725')->assertJsonPath('data.assinatura.integro', true);
+    }
+
     private function emitir(array $bens, ?Responsavel $pessoa = null)
     {
         return $this->postJson(self::URL, [

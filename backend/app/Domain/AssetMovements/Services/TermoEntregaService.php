@@ -123,13 +123,25 @@ class TermoEntregaService
                 return;
             }
 
-            foreach ($termo->itens()->whereNull('liberado_em')->with('bem')->get() as $item) {
-                $this->entregar($termo, $item);
-            }
-
-            $termo->update(['status' => TermoEntrega::ASSINADO, 'assinado_em' => now()]);
-            $this->registrarNaTrilha('TERMO_ASSINADO', $termo);
+            // Assinou no papel: o link do celular deixa de valer.
+            $termo->update(['link_hash' => null, 'link_expira_em' => null]);
+            $this->concluirEntrega($termo, ['forma' => 'papel']);
         });
+    }
+
+    /**
+     * Termo assinado, no papel ou no celular: os bens passam para a pessoa.
+     *
+     * @param array<string, mixed> $comoFoi
+     */
+    public function concluirEntrega(TermoEntrega $termo, array $comoFoi): void
+    {
+        foreach ($termo->itens()->whereNull('liberado_em')->with('bem')->get() as $item) {
+            $this->entregar($termo, $item);
+        }
+
+        $termo->update(['status' => TermoEntrega::ASSINADO, 'assinado_em' => now()]);
+        $this->registrarNaTrilha('TERMO_ASSINADO', $termo, $comoFoi);
     }
 
     /** @param array<string, mixed> $dados */

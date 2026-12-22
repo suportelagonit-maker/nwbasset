@@ -3,6 +3,7 @@
 use App\Domain\AssetMovements\Controllers\BaixaBemController;
 use App\Domain\AssetMovements\Controllers\HistoricoLocalizacaoBemController;
 use App\Domain\AssetMovements\Controllers\ResponsabilidadeBemController;
+use App\Domain\AssetMovements\Controllers\AssinaturaTermoController;
 use App\Domain\AssetMovements\Controllers\TermoEntregaController;
 use App\Domain\AssetMovements\Controllers\TransferenciaBemController;
 use App\Domain\AssetRegistry\Controllers\BemPatrimonialController;
@@ -54,6 +55,11 @@ Route::get('/v1/status', function () {
 
 Route::prefix('v1')->group(function (): void {
     Route::get('public/plaquetas/lookup', [PublicPlaquetaLookupController::class, 'show'])->middleware('throttle:consulta-publica');
+    Route::middleware('throttle:assinatura-termo')->prefix('public/termos/{codigo}')->where(['codigo' => '[A-Za-z0-9]{48}'])->group(function (): void {
+        Route::get('/', [AssinaturaTermoController::class, 'show']);
+        Route::post('abrir', [AssinaturaTermoController::class, 'abrir']);
+        Route::post('assinar', [AssinaturaTermoController::class, 'assinar']);
+    });
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::get('auth/nwbid/config', [AuthController::class, 'nwbidConfig']);
     Route::post('auth/nwbid', [AuthController::class, 'loginNwbId'])->middleware('throttle:login');
@@ -133,6 +139,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('termos-entrega', [TermoEntregaController::class, 'index']);
             Route::post('termos-entrega', [TermoEntregaController::class, 'store']);
             Route::post('termos-entrega/{termo}/assinado', [TermoEntregaController::class, 'anexar']);
+            Route::post('termos-entrega/{termo}/link', [TermoEntregaController::class, 'link']);
             Route::post('termos-entrega/{termo}/devolucao', [TermoEntregaController::class, 'devolver']);
             Route::post('termos-entrega/{termo}/cancelar', [TermoEntregaController::class, 'cancelar']);
             Route::get('termos-entrega/{termo}', [TermoEntregaController::class, 'show'])->whereNumber('termo');

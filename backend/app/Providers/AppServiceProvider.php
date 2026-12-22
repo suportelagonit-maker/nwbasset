@@ -79,6 +79,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Consulta publica de plaqueta: anonima e com codigos sequenciais.
         // O limite por IP evita a raspagem do inventario inteiro de fora.
+        RateLimiter::for('assinatura-termo', static fn (Request $request): Limit => Limit::perMinute(30)->by('termo:'.$request->ip()));
         RateLimiter::for('consulta-publica', static fn (Request $request): Limit => Limit::perMinute(20)->by('consulta:'.$request->ip()));
     }
 }

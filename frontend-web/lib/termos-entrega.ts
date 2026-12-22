@@ -25,6 +25,7 @@ export type Termo = {
   data_entrega: string;
   responsavel: string;
   assinado_em: string | null;
+  pelo_celular: boolean;
   motivo_cancelamento: string | null;
   itens: ItemTermo[];
   arquivos: Array<{ id: number; nome: string; enviado_em: string | null }>;
@@ -37,6 +38,8 @@ export type TermoCompleto = Termo & {
   uso_descricao: string | null;
   observacoes: string | null;
   texto: string;
+  emitido_por: string | null;
+  assinatura: { em: string; ip: string | null; codigo: string; declaracao: string; imagem: string; integro: boolean } | null;
 };
 
 export type OpcoesTermo = {
@@ -69,6 +72,9 @@ export const SAIDA_DO_TERMO: Record<NonNullable<ItemTermo['liberado_motivo']>, s
 };
 
 export const dataBr = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
+
+/** Data e hora no horário de Brasília, igual no papel e em qualquer aparelho. */
+export const dataHoraBr = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às');
 
 /** Hoje no fuso da pessoa (toISOString vira amanhã depois das 21h). */
 export function hoje(): string {

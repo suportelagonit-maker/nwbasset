@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { BotaoPermitido, usePode } from '@/components/Permissoes';
+import QrAssinatura from '@/components/QrAssinatura';
 import { AvisoRascunho, RascunhosPendentes } from '@/components/Rascunhos';
 import SystemFeedbackStack from '@/components/SystemFeedbackStack';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
@@ -11,7 +12,7 @@ import { buscarTudo } from '@/lib/buscar-tudo';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 import { enviar } from '@/lib/enviar';
 import { reduzirFoto } from '@/lib/reduzir-foto';
-import { dataBr, hoje, SAIDA_DO_TERMO, SITUACAO_TERMO, type OpcoesTermo, type Termo } from '@/lib/termos-entrega';
+import { dataBr, dataHoraBr, hoje, SAIDA_DO_TERMO, SITUACAO_TERMO, type OpcoesTermo, type Termo } from '@/lib/termos-entrega';
 
 const URL_TERMOS = '/api/admin/termos-entrega';
 const semAcento = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -123,7 +124,7 @@ function NovoTermo({ onFechar, onCriado }: { onFechar: () => void; onCriado: (te
   return (
     <Janela
       titulo="Novo termo de entrega"
-      apoio="Escolha quem recebe e os bens. Depois é só imprimir e assinar."
+      apoio="Escolha quem recebe e os bens. Depois é só assinar, no celular ou no papel."
       onFechar={onFechar}
       aviso={<AvisoRascunho rascunho={rascunho} />}
       erro={erro}
@@ -219,8 +220,38 @@ function FichaTermo({ inicial, onFechar, onMudou }: { inicial: Termo; onFechar: 
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [devolucao, setDevolucao] = useState<{ data: string; recebido: string; itens: Record<number, string> }>({ data: hoje(), recebido: '', itens: {} });
+  const [link, setLink] = useState<{ endereco: string; expira_em: string } | null>(null);
   const ativos = termo.itens.filter((item) => !item.liberado_em);
   const imprimir = `/patrimonio/termo/${termo.id}`;
+
+  // Enquanto o QR Code está na tela, vê se a pessoa já assinou no celular dela.
+  useEffect(() => {
+    if (!link) return;
+    const relogio = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      chamar<Termo>(`${URL_TERMOS}/${termo.id}`).then((atual) => {
+        if (atual.status === 'EMITIDO') return;
+        setLink(null);
+        setTermo(atual);
+        onMudou(`${atual.responsavel} assinou o termo ${atual.numero}. Os bens estão no nome dessa pessoa.`);
+      }).catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(relogio);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link, termo.id]);
+
+  async function abrirQr() {
+    setOcupado(true);
+    setErro('');
+    try {
+      const novo = await chamar<{ codigo: string; expira_em: string }>(`${URL_TERMOS}/${termo.id}/link`, emJson('POST', {}));
+      setLink({ endereco: `${window.location.origin}/assinar/${novo.codigo}`, expira_em: novo.expira_em });
+    } catch (falha) {
+      setErro(mensagem(falha));
+    } finally {
+      setOcupado(false);
+    }
+  }
 
   async function fazer(acao: () => Promise<Termo>, texto: string) {
     setOcupado(true);
@@ -248,7 +279,9 @@ function FichaTermo({ inicial, onFechar, onMudou }: { inicial: Termo; onFechar: 
 
   const devolvidos = Object.entries(devolucao.itens);
   const rodape =
-    modo === 'devolver' ? (
+    link ? (
+      <button type="button" className="admin-btn-secondary" onClick={() => setLink(null)}>Voltar ao termo</button>
+    ) : modo === 'devolver' ? (
       <>
         <button type="button" className="admin-btn-secondary" onClick={() => setModo('ver')}>Voltar</button>
         <button
@@ -273,19 +306,21 @@ function FichaTermo({ inicial, onFechar, onMudou }: { inicial: Termo; onFechar: 
       <>
         {pode('movimentacoes.criar') && termo.status === 'EMITIDO' ? <button type="button" className="admin-btn-secondary" onClick={() => setModo('cancelar')}>Cancelar termo</button> : null}
         {pode('movimentacoes.criar') && termo.status === 'ASSINADO' ? <button type="button" className="admin-btn-secondary" onClick={() => setModo('devolver')}>Registrar devolução</button> : null}
-        {termo.status !== 'CANCELADO' ? <a href={imprimir} target="_blank" rel="noreferrer" className="admin-btn-primary">Imprimir 2 vias</a> : null}
+        {termo.status !== 'CANCELADO' ? <a href={imprimir} target="_blank" rel="noreferrer" className={termo.status === 'EMITIDO' ? 'admin-btn-secondary' : 'admin-btn-primary'}>Imprimir 2 vias</a> : null}
       </>
     );
 
   return (
     <Janela titulo={`Termo ${termo.numero}`} apoio={`${termo.responsavel} · entrega em ${dataBr(termo.data_entrega)}`} onFechar={onFechar} rodape={rodape} erro={erro}>
-      {modo === 'ver' ? (
+      {link ? (
+        <QrAssinatura endereco={link.endereco} nome={termo.responsavel} expiraEm={link.expira_em} />
+      ) : modo === 'ver' ? (
         <>
           <p className="text-[14px] leading-6 text-[var(--ink)]">
             {termo.status === 'EMITIDO'
-              ? 'Imprima, colha a assinatura nas 2 vias, entregue uma e envie a foto da outra. Só depois disso os bens passam para o nome da pessoa.'
+              ? 'Falta assinar: pelo celular da pessoa, ou no papel. Depois disso os bens passam para o nome dela.'
               : termo.status === 'ASSINADO'
-                ? `Assinado e guardado em ${dataBr(termo.assinado_em)}.`
+                ? termo.pelo_celular && termo.assinado_em ? `Assinado pelo celular em ${dataHoraBr(termo.assinado_em)}.` : `Assinado no papel e guardado em ${dataBr(termo.assinado_em)}.`
                 : termo.status === 'ENCERRADO'
                   ? 'Nenhum bem deste termo continua com a pessoa.'
                   : `Cancelado: ${termo.motivo_cancelamento ?? ''}`}
@@ -312,9 +347,12 @@ function FichaTermo({ inicial, onFechar, onMudou }: { inicial: Termo; onFechar: 
               ))}
             </div>
           ) : null}
-          {pode('movimentacoes.criar') && termo.status !== 'CANCELADO' ? (
-            <label className={`${termo.status === 'EMITIDO' ? 'admin-btn-primary' : 'admin-btn-secondary'} cursor-pointer`}>
-              {ocupado ? 'Enviando...' : termo.status === 'EMITIDO' ? 'Enviar a via assinada (foto ou PDF)' : 'Enviar outra foto ou PDF'}
+          {pode('movimentacoes.criar') && termo.status === 'EMITIDO' ? (
+            <button type="button" className="admin-btn-primary" disabled={ocupado} onClick={() => void abrirQr()}>Assinar pelo celular (QR Code)</button>
+          ) : null}
+          {pode('movimentacoes.criar') && termo.status !== 'CANCELADO' && !termo.pelo_celular ? (
+            <label className="admin-btn-secondary cursor-pointer">
+              {ocupado ? 'Enviando...' : termo.status === 'EMITIDO' ? 'Assinou no papel: enviar foto ou PDF' : 'Enviar outra foto ou PDF'}
               <input type="file" accept="image/*,application/pdf" className="sr-only" disabled={ocupado} onChange={(evento) => { void anexar(evento.target.files?.[0]); evento.target.value = ''; }} />
             </label>
           ) : null}
@@ -468,7 +506,7 @@ export default function TermosEntrega() {
       </section>
 
       {aberto === 'novo' ? (
-        <NovoTermo onFechar={() => setAberto(null)} onCriado={(termo) => { setAberto(termo); setRecado(`Termo ${termo.numero} criado. Agora imprima as 2 vias.`); void carregar(); }} />
+        <NovoTermo onFechar={() => setAberto(null)} onCriado={(termo) => { setAberto(termo); setRecado(`Termo ${termo.numero} criado. Agora é só assinar.`); void carregar(); }} />
       ) : aberto === 'texto' ? (
         <TextoDoTermo onFechar={() => setAberto(null)} onSalvo={() => { setAberto(null); setRecado('Texto do termo salvo.'); }} />
       ) : aberto ? (

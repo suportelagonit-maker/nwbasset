@@ -4,6 +4,7 @@ namespace App\Domain\AssetMovements\Controllers;
 
 use App\Domain\AssetMovements\Models\TermoEntrega;
 use App\Domain\AssetMovements\Models\TermoEntregaArquivo;
+use App\Domain\AssetMovements\Services\AssinaturaTermoService;
 use App\Domain\AssetMovements\Services\TermoEntregaService;
 use App\Domain\AssetRegistry\Models\BemPatrimonial;
 use App\Domain\Organization\Models\Responsavel;
@@ -116,6 +117,14 @@ class TermoEntregaController extends Controller
         return response()->json(['data' => $this->detalhe($termo->fresh())]);
     }
 
+    /** Link para a pessoa assinar no proprio celular (vira QR Code na tela). */
+    public function link(TermoEntrega $termo, AssinaturaTermoService $assinaturas): JsonResponse
+    {
+        $this->empresaContext()->garantirModelDaEmpresa($termo);
+
+        return response()->json(['data' => ['codigo' => $assinaturas->gerarLink($termo), 'expira_em' => $termo->link_expira_em->toIso8601String()]]);
+    }
+
     public function devolver(Request $request, TermoEntrega $termo): JsonResponse
     {
         $this->empresaContext()->garantirModelDaEmpresa($termo);
@@ -190,7 +199,8 @@ class TermoEntregaController extends Controller
             'status' => $termo->status,
             'data_entrega' => $termo->data_entrega->toDateString(),
             'responsavel' => $termo->dados['responsavel']['nome'],
-            'assinado_em' => $termo->assinado_em?->toDateString(),
+            'assinado_em' => $termo->assinado_em?->toIso8601String(),
+            'pelo_celular' => $termo->assinatura !== null,
             'motivo_cancelamento' => $termo->motivo_cancelamento,
             'itens' => $termo->itens->map(fn ($item) => [
                 'id' => $item->id,
@@ -210,15 +220,24 @@ class TermoEntregaController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function detalhe(TermoEntrega $termo): array
+    public function detalhe(TermoEntrega $termo): array
     {
         return $this->resumo($termo->load(['itens', 'arquivos'])) + [
             'empresa' => $termo->dados['empresa'],
-            'pessoa' => $termo->dados['responsavel'],
+            'pessoa' => ['cpf' => $termo->cpfDoResponsavel()] + $termo->dados['responsavel'],
             'uso_exclusivo' => $termo->uso_exclusivo,
             'uso_descricao' => $termo->uso_descricao,
             'observacoes' => $termo->observacoes,
             'texto' => $termo->texto,
+            'emitido_por' => $termo->criador?->nome,
+            'assinatura' => $termo->assinatura ? [
+                'em' => $termo->assinatura['em'],
+                'ip' => $termo->assinatura['ip'],
+                'codigo' => $termo->assinatura['codigo'],
+                'declaracao' => $termo->assinatura['declaracao'],
+                'imagem' => $termo->assinatura_imagem,
+                'integro' => app(AssinaturaTermoService::class)->integro($termo),
+            ] : null,
         ];
     }
 }

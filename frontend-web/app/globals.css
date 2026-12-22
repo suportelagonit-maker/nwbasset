@@ -2179,3 +2179,127 @@ pre {
   background: rgba(40, 189, 115, 0.16);
   color: var(--mint-deep);
 }
+
+/* Assinatura do termo no celular. */
+.qr-assinatura {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink);
+}
+
+.qr-assinatura__codigo {
+  width: min(240px, 70vw);
+  border-radius: 18px;
+  background: #ffffff;
+  padding: 6px;
+}
+
+.qr-assinatura__codigo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.assinar {
+  display: grid;
+  min-height: 100dvh;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  background: #f4f2ef;
+  padding: 24px 16px;
+}
+
+.assinar__caixa {
+  display: grid;
+  width: 100%;
+  max-width: 440px;
+  gap: 14px;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 22px 20px;
+  font-size: 15px;
+  line-height: 23px;
+  color: #17171c;
+}
+
+.assinar__caixa h1,
+.assinar__caixa h2 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.assinar__final {
+  max-width: 210mm;
+  margin: 16px auto 0;
+}
+
+.assinar__aceite {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.assinar__aceite input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: #8b5e34;
+}
+
+.assinar__nota {
+  font-size: 13px;
+  line-height: 19px;
+  color: #60606b;
+}
+
+.assinar__erro {
+  font-weight: 500;
+  color: #b91c3c;
+}
+
+.quadro-assinatura {
+  position: relative;
+}
+
+.quadro-assinatura canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  border: 1.5px dashed #9a8f83;
+  border-radius: 14px;
+  background: #fdfcfb;
+  touch-action: none;
+}
+
+.quadro-assinatura span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8a8177;
+  pointer-events: none;
+}
+
+/* Botão que ainda não pode ser usado precisa parecer assim. */
+.admin-btn-primary:disabled,
+.admin-btn-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Lendo no celular antes de assinar: as linhas do papel só confundem. */
+@media screen {
+  .assinar-termo .folha-termo:not([data-medindo]) .folha-termo__devolucao,
+  .assinar-termo .folha-termo:not([data-medindo]) .folha-termo__data,
+  .assinar-termo .folha-termo:not([data-medindo]) .folha-termo__assinaturas > div:not(:first-child),
+  .assinar-termo .folha-termo:not([data-medindo]) .folha-termo__assinaturas:not(:has(img)) {
+    display: none;
+  }
+}

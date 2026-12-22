@@ -502,12 +502,12 @@ export const AJUDA_SECOES: AjudaSecao[] = [
       {
         id: 'termo-entrega',
         titulo: 'Como entregar bens com termo de responsabilidade',
-        objetivo: 'Registrar quem recebeu os bens, com o termo assinado em 2 vias.',
+        objetivo: 'Registrar quem recebeu os bens, com o termo assinado no celular ou no papel.',
         open: { href: '/dashboard/modulos/termos-entrega', label: 'Abrir Termos de entrega' },
         passos: [
           { onde: 'Menu Movimentações › Termos de entrega', acao: 'Clique em Novo termo, escolha quem recebe e marque os bens. Escreva os acessórios que vão junto, como fonte e capa.', porque: 'Bem em cinza já está em outro termo. Para liberar, transfira para outra pessoa ou registre a devolução.' },
-          { onde: 'Imprimir 2 vias', acao: 'Imprima e colha as assinaturas nas 2 vias. Uma fica com a instituição e a outra com a pessoa.' },
-          { onde: 'Enviar a via assinada', acao: 'Abra o termo e envie a foto ou o PDF da via assinada. Os bens passam para o nome da pessoa.' },
+          { onde: 'Assinar pelo celular (QR Code)', acao: 'Mostre o QR Code. A pessoa aponta a câmera do celular dela, confirma o CPF, lê e assina com o dedo. A tela avisa quando terminar e os bens passam para o nome dela.', porque: 'O link vale 24 horas e só abre com o CPF da pessoa.' },
+          { onde: 'Ou no papel', acao: 'Clique em Imprimir 2 vias, colha as assinaturas e envie a foto ou o PDF da via da instituição.' },
           { onde: 'Registrar devolução', acao: 'Quando os bens voltarem, abra o termo, marque o que voltou, o estado e quem recebeu.' },
         ],
         dicas: ['Para passar um bem de uma pessoa para outra, use Transferências. Pode ser na mesma sala. Depois emita o termo da nova pessoa.', 'Se o termo saiu errado e ainda não foi assinado, cancele e crie outro.'],
