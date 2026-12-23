@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { renderAdminIcon } from '@/lib/admin-navigation';
-import { AJUDA_SECOES, listarTopicos, type AjudaTopico } from '@/lib/ajuda-conteudo';
+import { AJUDA_NOVIDADES, AJUDA_SECOES, listarTopicos, type AjudaTopico } from '@/lib/ajuda-conteudo';
 import LogoNwbAsset from '@/components/LogoNwbAsset';
 
 const INICIO_HREF = '/dashboard/patrimonio';
@@ -147,6 +147,11 @@ function Topico({
                       <Destaque texto={passo.porque} termo={termo} />
                     </p>
                   ) : null}
+                  {passo.imagem ? (
+                    <a href={passo.imagem} target="_blank" rel="noreferrer" title="Abrir a tela em tamanho maior" className="mt-2 block w-full max-w-[250px] overflow-hidden rounded-[18px] border border-[var(--line)]">
+                      <Image src={passo.imagem} alt={`Tela do passo ${indice + 1}: ${passo.onde}`} width={550} height={1100} className="h-auto w-full" sizes="250px" />
+                    </a>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -165,6 +170,11 @@ function Topico({
             </div>
           ) : null}
 
+          {topico.pdf ? (
+            <a href={topico.pdf.href} target="_blank" rel="noreferrer" className="mr-2 mt-4 inline-flex min-h-9 items-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-4 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)]">
+              {topico.pdf.label}
+            </a>
+          ) : null}
           {topico.open ? (
             <Link
               href={topico.open.href}
@@ -231,6 +241,14 @@ export default function CentralAjuda() {
       }
       return proximo;
     });
+  }
+
+  /** Abre um tópico e leva a pessoa até ele. */
+  function irPara(id: string) {
+    setTermo('');
+    setAbertos((atual) => new Set(atual).add(id));
+    window.history.replaceState(null, '', `#${id}`);
+    window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   }
 
   function expandirTudo() {
@@ -315,6 +333,9 @@ export default function CentralAjuda() {
             <span className="max-md:hidden">Passo a passo completo (PDF)</span>
             <span className="md:hidden">Guia completo (PDF)</span>
           </a>
+          <a href="/ajuda/termo-pelo-celular.pdf" target="_blank" rel="noreferrer" className="admin-btn-secondary mt-4 !h-11 max-md:mt-2 max-md:w-full md:ml-3 !px-5 !text-[14px]">
+            Termo pelo celular (PDF)
+          </a>
           <div className="mt-4 grid grid-cols-2 gap-2 md:mt-5 md:flex md:flex-wrap">
             {AJUDA_SECOES.map((secao) => (
               <a
@@ -329,6 +350,24 @@ export default function CentralAjuda() {
             ))}
           </div>
         </section>
+
+        {!chave ? (
+          <section aria-label="Novidades" className="mt-4 rounded-[24px] border border-[rgba(var(--accent-rgb),0.3)] bg-[rgba(var(--accent-rgb),0.07)] px-4 py-4 md:px-8 md:py-6">
+            <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-[var(--ink)]">Novidades</h2>
+            <ul className="m-0 mt-2 grid list-none gap-x-6 p-0 md:grid-cols-2">
+              {AJUDA_NOVIDADES.map((id) => {
+                const achado = todos.find(({ topico }) => topico.id === id);
+                return achado ? (
+                  <li key={id}>
+                    <button type="button" onClick={() => irPara(id)} className="flex min-h-[44px] w-full items-center text-left text-[14px] font-medium leading-5 text-[var(--accent-deep)] underline-offset-2 hover:underline md:min-h-[36px]">
+                      {achado.topico.titulo}
+                    </button>
+                  </li>
+                ) : null;
+              })}
+            </ul>
+          </section>
+        ) : null}
 
         {/* Barra de resultados / controles */}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">

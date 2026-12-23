@@ -12,6 +12,8 @@ export type AjudaPasso = {
   onde: string;
   acao: string;
   porque?: string;
+  /** Tela do celular deste passo (550 x 1100). */
+  imagem?: string;
 };
 
 export type AjudaTopico = {
@@ -21,6 +23,7 @@ export type AjudaTopico = {
   imagem?: string;
   imagemLegenda?: string;
   open?: { href: string; label: string };
+  pdf?: { href: string; label: string };
   requer?: string;
   passos: AjudaPasso[];
   dicas?: string[];
@@ -35,6 +38,8 @@ export type AjudaSecao = {
   topicos: AjudaTopico[];
 };
 
+/** Procedimentos mais recentes, em destaque no alto da página. */
+export const AJUDA_NOVIDADES = ['termo-celular', 'termo-entrega', 'termo-devolucao', 'bens-ficha', 'rascunho', 'bens-valor', 'transferencias', 'depreciacao-regras'];
 
 export const AJUDA_SECOES: AjudaSecao[] = [
   {
@@ -99,7 +104,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/menu.jpg',
         imagemLegenda: 'Menu aberto, com o grupo Ativos à mostra.',
         passos: [
-          { onde: 'Menu recolhido', acao: 'À esquerda ficam só os ícones, um para cada grupo: Corporativo, Ativos, Inventário, Movimentações, Relatórios e Administração.' },
+          { onde: 'Menu recolhido', acao: 'À esquerda ficam só os ícones, um para cada grupo: Corporativo, Ativos, Inventário, Depreciações, Movimentações, Relatórios e Administração.' },
           { onde: 'Abrir', acao: 'Passe o mouse sobre os ícones. O menu abre com os nomes, por cima da página.', porque: 'Assim a tela fica livre para as listas e os formulários.' },
           { onde: 'Escolher a tela', acao: 'Clique no grupo para ver as telas dele e depois na tela que você quer. Ao abrir um grupo, o outro fecha.' },
           { onde: 'Recolher', acao: 'Tire o mouse do menu ou escolha uma tela: ele recolhe sozinho.' },
@@ -162,6 +167,21 @@ export const AJUDA_SECOES: AjudaSecao[] = [
           { onde: 'Sem internet', acao: 'Consultar e cadastrar precisam de rede. A contagem do inventário continua: as leituras ficam no aparelho e sobem quando a internet voltar.', porque: 'Abra a contagem uma vez com internet, em cada celular, antes de ir para um local sem sinal.' },
         ],
         palavras: ['mobile', 'celular', 'pwa', 'app', 'instalar', 'barra inferior', 'offline', 'sem conexão'],
+      },
+      {
+        id: 'rascunho',
+        titulo: 'Fechei sem salvar ou caiu a internet: como continuar',
+        objetivo: 'O que você digita é guardado sozinho no aparelho. É só continuar de onde parou.',
+        imagem: '/ajuda/rascunho.jpg',
+        imagemLegenda: 'O aviso no formulário, o rascunho na lista e o formulário de volta.',
+        passos: [
+          { onde: 'Enquanto preenche', acao: 'O formulário mostra "Rascunho guardado" e a hora. Não há botão para tocar.' },
+          { onde: 'Fechou, travou ou caiu a internet', acao: 'Abra a mesma tela de novo. O rascunho aparece acima da lista: toque em Continuar.', porque: 'No cadastro de bem, as fotos e os documentos também voltam.' },
+          { onde: 'Não quer mais', acao: 'Toque em Descartar na lista, ou em Começar do zero dentro do formulário.' },
+          { onde: 'Sem internet', acao: 'Continue preenchendo. Quando a conexão voltar, toque em Salvar.', porque: 'O sistema guarda, mas não envia sozinho.' },
+        ],
+        dicas: ['O rascunho fica só naquele aparelho, por 30 dias, e cada pessoa vê apenas os seus.', 'Senha, logo da empresa e planilha de etiquetas não são guardados.'],
+        palavras: ['rascunho', 'auto save', 'autosave', 'salvar automático', 'perdi', 'fechei', 'sem internet', 'continuar', 'recuperar'],
       },
       {
         id: 'avisos-acesso',
@@ -298,16 +318,48 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         passos: [
           { onde: 'Menu Ativos › Bens Patrimoniais', acao: 'Clique em Novo bem.' },
           { onde: 'Etapa 1 · Estrutura', acao: 'Escolha Filial, Unidade administrativa, Departamento, Local e Responsável. Clique em Continuar.', porque: 'Cada campo só libera depois do anterior, para o bem sempre ter uma localização válida.' },
-          { onde: 'Etapa 2 · Identificação', acao: 'Escolha o Tipo do bem; depois aparecem os campos do tipo (Produto, Marca, Modelo, Número de Série / Tag Service, e campos técnicos como Processador, Placa do veículo, Material...). Preencha a Descrição e, se a plaqueta já existir, o Número da Plaqueta.' },
-          { onde: 'Etapa 3 · Valores e status', acao: 'Diga como o bem chegou: Compra ou Doação recebida. Na doação, informe quem doou e quanto custaria comprar um igual, no mesmo estado. Preencha também a data, o valor, o status e o estado de conservação. Valor residual e Vida útil são calculados automaticamente pela regra de depreciação do tipo.' },
+          { onde: 'Etapa 2 · Identificação', acao: 'Escolha o Tipo do bem; depois aparecem os campos do tipo (Produto, Marca, Modelo, Número de Série / Tag Service, e campos técnicos como Processador, Placa do veículo, Material...). Escolha o Número da plaqueta e escreva a Descrição.' },
+          { onde: 'Etapa 3 · Valores e status', acao: 'Diga como o bem chegou: Compra ou Doação recebida. Na doação, informe quem doou e quanto custaria comprar um igual, no mesmo estado. Preencha também a data, a moeda, o valor, o status e o estado de conservação. Valor residual e Vida útil são calculados automaticamente pela regra de depreciação do tipo.' },
           { onde: 'Etapa 4 · Anexos', acao: 'Envie fotos do bem e o documento: nota fiscal, garantia ou termo de doação, em PDF ou foto. Clique em Concluir e confirme.' },
         ],
         dicas: [
           'O que você preenche é guardado sozinho neste aparelho, com as fotos. Se fechar ou cair a internet, toque em Continuar no rascunho que aparece acima da lista. Ele fica por 30 dias e não passa para outro aparelho.',
-          'O Tombo (numeração patrimonial) é gerado automaticamente ao salvar.',
+          'O nome que aparece nas listas é o Produto. Use a Descrição para observações.',
+          'O número de patrimônio é o da plaqueta escolhida. Cadastre as plaquetas antes, em Ativos › Plaquetas / QR Code.',
+          'Não tem número de série? Deixe em branco. Não escreva o código do modelo no lugar.',
           'A doação recebida soma no patrimônio, mas aparece separada no painel e no Relatório BI, porque não foi um gasto.',
         ],
         palavras: ['bem', 'ativo', 'cadastro', 'doação', 'doação recebida', 'termo de doação', 'compra', 'tombo', 'nota fiscal', 'foto', 'anexo', 'marca', 'modelo'],
+      },
+      {
+        id: 'bens-valor',
+        titulo: 'Como preencher o valor, em real ou em outra moeda',
+        objetivo: 'Digitar o preço no formato brasileiro e converter compras feitas fora.',
+        imagem: '/ajuda/bens-valor.jpg',
+        imagemLegenda: 'Compra em dólar: o valor em reais é calculado sozinho.',
+        open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
+        passos: [
+          { onde: 'Valor em reais', acao: 'Digite 1190,10 e o campo mostra 1.190,10. Os pontos entram sozinhos; use a vírgula para os centavos.' },
+          { onde: 'Comprou em outra moeda', acao: 'Em Moeda, troque Real por dólar, euro ou outra. Informe o valor na moeda da compra e a cotação do dia.', porque: 'O patrimônio é sempre somado em reais.' },
+          { onde: 'Conferir', acao: 'Veja o Valor de aquisição em reais antes de continuar.', porque: 'Digite o preço de uma unidade, não o total da nota.' },
+        ],
+        palavras: ['valor', 'preço', 'real', 'dólar', 'euro', 'moeda', 'cotação', 'câmbio', 'centavos'],
+      },
+      {
+        id: 'bens-ficha',
+        titulo: 'Como ver a ficha de um bem, com foto e valor de hoje',
+        objetivo: 'Abrir a foto grande, os dados, com quem está e quanto o bem vale.',
+        imagem: '/ajuda/ficha-bem.jpg',
+        imagemLegenda: 'Tocar no nome, ver a foto e conferir a depreciação.',
+        open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
+        passos: [
+          { onde: 'Lista de bens', acao: 'Toque no nome ou na foto do bem.' },
+          { onde: 'Foto', acao: 'Toque na foto para ver a imagem inteira. Com mais de uma, escolha nas miniaturas.' },
+          { onde: 'Onde está', acao: 'Mostra local, responsável e o termo de entrega. Toque no número do termo para abri-lo.' },
+          { onde: 'Depreciação', acao: 'Mostra quanto o bem vale hoje, quanto perde por mês e até quando. Ver mês a mês abre a tabela completa.', porque: 'Se aparecer "Ainda sem cálculo", falta a regra de depreciação do tipo.' },
+          { onde: 'Fechar', acao: 'Toque no X, no alto. No rodapé ficam Duplicar e Editar.' },
+        ],
+        palavras: ['ficha', 'foto', 'visualizar', 'detalhes', 'vale hoje', 'valor atual', 'preview'],
       },
       {
         id: 'bens-duplicar',
@@ -336,7 +388,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
         passos: [
           { onde: 'Lista de bens', acao: 'Cada linha mostra foto, nome do produto, tombo, estrutura, local/responsável, valores e status. Para achar um bem, digite em Buscar nesta lista o nome, o número ou a sala.' },
-          { onde: 'Coluna Ações', acao: 'Clique no olho para ver a ficha completa, no lápis para editar, em Duplicar para cadastrar outra peça igual e na lixeira para excluir.', porque: 'A exclusão pede confirmação; para retirar um bem do patrimônio de forma auditável, prefira registrar uma Baixa Patrimonial.' },
+          { onde: 'Coluna Ações', acao: 'Clique no olho, no nome ou na foto para ver a ficha completa, no lápis para editar, em Duplicar para cadastrar outra peça igual e na lixeira para excluir.', porque: 'A exclusão pede confirmação; para retirar um bem do patrimônio de forma auditável, prefira registrar uma Baixa Patrimonial.' },
           { onde: 'Edição', acao: 'A edição abre o mesmo assistente em quatro etapas; as etapas no alto mostram onde você está.' },
         ],
         palavras: ['editar', 'excluir', 'ficha', 'consulta'],
@@ -483,7 +535,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
   {
     id: 'movimentacoes',
     titulo: 'Movimentações',
-    descricao: 'Responsáveis, transferências, baixas e histórico de localização.',
+    descricao: 'Termos de entrega, responsáveis, transferências, baixas e histórico de localização.',
     icone: 'swap',
     topicos: [
       {
@@ -493,39 +545,97 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/responsaveis-novo.jpg',
         open: { href: '/dashboard/modulos/responsaveis', label: 'Abrir Responsáveis' },
         passos: [
-          { onde: 'Menu Movimentações › Responsáveis', acao: 'Na aba Responsáveis, clique em Novo responsável e informe nome, matrícula, filial, departamento, contato e status. Salve.' },
-          { onde: 'Aba Responsabilidade de bens', acao: 'Clique em Nova responsabilidade, escolha o Bem patrimonial, o Responsável e a Data de início. A Data de fim é preenchida quando a custódia termina.', porque: 'É esse histórico que sustenta o termo de responsabilidade e o relatório Bens por responsável.' },
+          { onde: 'Menu Movimentações › Responsáveis', acao: 'Na aba Responsáveis, clique em Novo responsável e informe nome, CPF, filial, departamento, cargo e contato. Salve.', porque: 'O CPF sai no termo de entrega e confirma quem assinou pelo celular.' },
+          { onde: 'Entregar bens à pessoa', acao: 'Use Movimentações › Termos de entrega. O bem passa para o nome dela quando o termo é assinado.' },
+          { onde: 'Aba Responsabilidade de bens', acao: 'Mostra quem ficou com cada bem e em que período. Os termos assinados entram aqui sozinhos.', porque: 'Use Nova responsabilidade só para registrar períodos antigos, sem termo.' },
         ],
         dicas: ['O Relatório BI alerta quando uma única pessoa responde por 60% ou mais do valor patrimonial.'],
         palavras: ['responsável', 'custódia', 'termo de responsabilidade', 'matrícula'],
       },
       {
+        id: 'termo-celular',
+        titulo: 'Passo a passo: assinar o termo pelo celular com QR Code',
+        objetivo: 'A pessoa lê o QR Code com o celular dela, confere os bens e assina com o dedo. Não precisa de login nem de papel.',
+        requer: 'O CPF de quem recebe precisa estar em Responsáveis. Sem ele, o sistema não confirma quem assinou.',
+        open: { href: '/dashboard/modulos/termos-entrega', label: 'Abrir Termos de entrega' },
+        pdf: { href: '/ajuda/termo-pelo-celular.pdf', label: 'Passo a passo para imprimir (PDF)' },
+        passos: [
+          { onde: 'Você › Movimentações › Termos de entrega', acao: 'Toque em Novo termo. No celular, o menu fica em Mais.', imagem: '/ajuda/termo-1.jpg' },
+          { onde: 'Você › Novo termo', acao: 'Escolha quem recebe, marque os bens e escreva o que vai junto, como fonte e capa. Toque em Criar termo.', porque: 'Bem em cinza já está no termo de outra pessoa.', imagem: '/ajuda/termo-2.jpg' },
+          { onde: 'Você › Assinar pelo celular (QR Code)', acao: 'Com o termo criado, toque neste botão.', imagem: '/ajuda/termo-3.jpg' },
+          { onde: 'A pessoa › Ler o QR Code', acao: 'Mostre a tela. A pessoa abre a câmera do celular dela, aponta para o código e toca no link que aparece.', porque: 'O link vale 24 horas. Se vencer, toque em Assinar pelo celular de novo para gerar outro.', imagem: '/ajuda/termo-4.jpg' },
+          { onde: 'A pessoa › Confirmar o CPF', acao: 'Ela digita o próprio CPF e toca em Abrir o termo.', porque: 'Depois de 5 CPFs errados o link é bloqueado.', imagem: '/ajuda/termo-5.jpg' },
+          { onde: 'A pessoa › Ler', acao: 'Ela confere os bens e o compromisso, rolando a tela até o fim.', imagem: '/ajuda/termo-6.jpg' },
+          { onde: 'A pessoa › Assinar', acao: 'Ela assina no quadro com o dedo, marca que leu e concorda, e toca em Assinar o termo. Se errar, usa Limpar e assinar de novo.', imagem: '/ajuda/termo-7.jpg' },
+          { onde: 'Pronto', acao: 'A sua tela avisa sozinha, e os bens passam para o nome da pessoa. Ela toca em Salvar ou imprimir minha via para guardar o PDF.', porque: 'O link continua abrindo a via dela por 30 dias.', imagem: '/ajuda/termo-8.jpg' },
+        ],
+        dicas: [
+          'A pessoa está longe? Toque em Copiar link e mande para ela. Vale o mesmo prazo e pede o mesmo CPF.',
+          'Ela não tem celular? Toque em Assinar neste aparelho e entregue o seu para ela assinar, ou use o papel.',
+          'Não assine no lugar da pessoa: ficam guardados data, hora, endereço de internet e aparelho.',
+          'Depois de assinado, o termo não muda mais. Confira números de série e acessórios antes de mostrar o QR Code.',
+        ],
+        palavras: ['termo', 'qr code', 'qrcode', 'celular', 'assinar', 'assinatura', 'assinatura digital', 'eletrônica', 'cpf', 'link', 'dedo', 'entrega'],
+      },
+      {
         id: 'termo-entrega',
-        titulo: 'Como entregar bens com termo de responsabilidade',
-        objetivo: 'Registrar quem recebeu os bens, com o termo assinado no celular ou no papel.',
+        titulo: 'Como assinar o termo no papel, em 2 vias',
+        objetivo: 'Imprimir o termo preenchido em folha A4, colher a assinatura e guardar a foto.',
+        imagem: '/ajuda/termo-papel.jpg',
+        imagemLegenda: 'Peças iguais saem numa linha só, com todos os números de patrimônio.',
         open: { href: '/dashboard/modulos/termos-entrega', label: 'Abrir Termos de entrega' },
         passos: [
-          { onde: 'Menu Movimentações › Termos de entrega', acao: 'Clique em Novo termo, escolha quem recebe e marque os bens. Escreva os acessórios que vão junto, como fonte e capa.', porque: 'Bem em cinza já está em outro termo. Para liberar, transfira para outra pessoa ou registre a devolução.' },
-          { onde: 'Assinar pelo celular (QR Code)', acao: 'Mostre o QR Code. A pessoa aponta a câmera do celular dela, confirma o CPF, lê e assina com o dedo. A tela avisa quando terminar e os bens passam para o nome dela.', porque: 'O link vale 24 horas e só abre com o CPF da pessoa.' },
-          { onde: 'Ou no papel', acao: 'Clique em Imprimir 2 vias, colha as assinaturas e envie a foto ou o PDF da via da instituição.' },
-          { onde: 'Registrar devolução', acao: 'Quando os bens voltarem, abra o termo, marque o que voltou, o estado e quem recebeu.' },
+          { onde: 'Movimentações › Termos de entrega › Novo termo', acao: 'Escolha quem recebe, marque os bens, escreva os acessórios e toque em Criar termo.' },
+          { onde: 'Imprimir 2 vias', acao: 'Abre o termo pronto. Toque em Imprimir ou salvar PDF: sai uma folha para a instituição e outra para a pessoa.' },
+          { onde: 'Assinar', acao: 'As duas vias são assinadas. Uma fica com a instituição e a outra vai com a pessoa.' },
+          { onde: 'Assinou no papel: enviar foto ou PDF', acao: 'Abra o termo no sistema e envie a foto da via da instituição.', porque: 'Só depois disso os bens passam para o nome da pessoa.' },
         ],
-        dicas: ['Para passar um bem de uma pessoa para outra, use Transferências. Pode ser na mesma sala. Depois emita o termo da nova pessoa.', 'Se o termo saiu errado e ainda não foi assinado, cancele e crie outro.'],
-        palavras: ['termo', 'entrega', 'responsabilidade', 'assinatura', 'devolução', 'via', 'empréstimo'],
+        dicas: ['O termo saiu errado e ainda não foi assinado? Use Cancelar termo e crie outro. Os bens ficam livres na hora.'],
+        palavras: ['termo', 'entrega', 'responsabilidade', 'papel', 'imprimir', 'via', 'empréstimo', 'a4'],
+      },
+      {
+        id: 'termo-devolucao',
+        titulo: 'Como registrar a devolução e liberar um bem do termo',
+        objetivo: 'Dar baixa no que voltou e deixar o bem livre para outra pessoa.',
+        imagem: '/ajuda/termo-devolucao.jpg',
+        imagemLegenda: 'Registrar a devolução, marcar o que voltou e, à direita, os bens em cinza que ainda estão em um termo.',
+        open: { href: '/dashboard/modulos/termos-entrega', label: 'Abrir Termos de entrega' },
+        passos: [
+          { onde: 'Abrir o termo › Registrar devolução', acao: 'Marque os bens que voltaram, escreva o estado de cada um, a data e quem recebeu. O que não voltou continua no termo.' },
+          { onde: 'Passar para outra pessoa sem devolver', acao: 'Use Movimentações › Transferências e escolha o Responsável de destino. O bem sai do termo antigo; depois emita o termo da nova pessoa.' },
+          { onde: 'Termo ainda sem assinatura', acao: 'Use Cancelar termo e escreva o motivo.' },
+        ],
+        dicas: ['Cada bem fica em um termo por vez. Trocar o responsável direto no cadastro do bem é recusado enquanto ele estiver em um termo.', 'Bem baixado também sai do termo.'],
+        palavras: ['devolver', 'devolução', 'liberar', 'cinza', 'bloqueado', 'cancelar termo', 'termo'],
+      },
+      {
+        id: 'termo-texto',
+        titulo: 'Como mudar o texto do termo',
+        objetivo: 'Ajustar as regras que a pessoa lê e assina.',
+        imagem: '/ajuda/termo-texto.jpg',
+        requer: 'Perfil Super admin ou Admin da empresa.',
+        open: { href: '/dashboard/modulos/termos-entrega', label: 'Abrir Termos de entrega' },
+        passos: [
+          { onde: 'Termos de entrega › Texto do termo', acao: 'Edite o texto e toque em Salvar texto. Onde está {empresa}, sai o nome da empresa.', porque: 'Vale para os próximos termos. Os já emitidos guardam o texto da época.' },
+          { onde: 'Voltar ao texto padrão', acao: 'Recupera o texto original. Só vale depois de salvar.' },
+        ],
+        dicas: ['Peça ao jurídico para revisar antes de usar, principalmente a parte de responsabilidade por dano.'],
+        palavras: ['texto', 'modelo', 'cláusula', 'termo', 'jurídico'],
       },
       {
         id: 'transferencias',
-        titulo: 'Como transferir um bem de local',
-        objetivo: 'Movimentar um bem entre unidades, departamentos e locais, com registro de origem e destino.',
+        titulo: 'Como transferir um bem de sala ou de pessoa',
+        objetivo: 'Mudar o bem de local, de responsável ou dos dois, com registro de origem e destino.',
         imagem: '/ajuda/transferencias-nova.jpg',
         open: { href: '/dashboard/modulos/transferencias-bens', label: 'Abrir Transferências' },
         passos: [
           { onde: 'Menu Movimentações › Transferências', acao: 'Clique em Nova transferência.' },
           { onde: 'Origem', acao: 'Escolha a Filial e o Bem patrimonial: Origem unidade, Origem departamento, Origem local e Responsável de origem são preenchidos com a situação atual.' },
-          { onde: 'Destino', acao: 'Escolha Destino unidade, Destino departamento, Destino local e, se mudar a custódia, o Responsável de destino. Marque Atualizar responsável do bem para aplicar a mudança na ficha.' },
+          { onde: 'Destino', acao: 'Escolha Destino unidade, Destino departamento e Destino local. Para trocar de pessoa, escolha também o Responsável de destino e deixe Sim em O bem passa para o novo responsável?', porque: 'Pode ser na mesma sala: basta repetir o local e mudar a pessoa.' },
           { onde: 'Confirmação', acao: 'Informe Data da transferência, Motivo e Observações e salve. O Histórico de Localização do bem recebe um registro automaticamente.' },
+          { onde: 'O bem estava em um termo?', acao: 'Se mudou de pessoa, ele sai do termo antigo. Emita o termo da nova pessoa em Termos de entrega.', porque: 'Se só mudou de sala, continua no mesmo termo.' },
         ],
-        palavras: ['transferência', 'mover', 'origem', 'destino', 'realocar'],
+        palavras: ['trocar responsável', 'passar para outra pessoa', 'transferência', 'mover', 'origem', 'destino', 'realocar'],
       },
       {
         id: 'baixas',
@@ -586,7 +696,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/memoria-calculo.jpg',
         open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
         passos: [
-          { onde: 'Lista de bens › coluna Depreciação', acao: 'Toque no nome ou na foto do bem: a ficha mostra quanto ele vale hoje. Toque em Ver mês a mês para a memória de cálculo.' },
+          { onde: 'Lista de bens › ficha do bem', acao: 'Toque no nome ou na foto do bem: a ficha mostra quanto ele vale hoje. Toque em Ver mês a mês para a memória de cálculo.' },
           { onde: 'Cabeçalho', acao: 'Confira a regra aplicada, o método, a taxa, a base depreciável (aquisição menos residual) e o mês de início.', porque: 'É aqui que se explica o número para um auditor, sem precisar abrir planilha.' },
           { onde: 'Fiscal / Societária', acao: 'Alterne entre as duas bases para comparar.' },
           { onde: 'Tabela', acao: 'Cada linha é um mês: depreciação do mês, acumulado e valor contábil que sobra.' },
@@ -604,7 +714,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         objetivo: 'Mudar o valor de um bem ao longo da vida e deixar a depreciação recalcular sozinha a partir do mês do evento.',
         open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
         passos: [
-          { onde: 'Lista de bens › Memória de cálculo', acao: 'Toque no nome do bem, depois em Ver mês a mês, e role até o bloco Eventos de valor.' },
+          { onde: 'Lista de bens › ficha do bem', acao: 'Toque no nome do bem, depois em Ver mês a mês, e role até o bloco Eventos de valor.' },
           { onde: 'Registrar evento', acao: 'Escolha o tipo: Acréscimo/benfeitoria (quanto foi acrescido), Reavaliação (o novo valor contábil), Impairment (quanto reduzir) ou Baixa parcial (quanto do valor sai). Informe a competência e o valor.', porque: 'A depreciação é recalculada do mês do evento para a frente, sem mexer no que já passou (CPC 27).' },
           { onde: 'Nova vida útil (opcional)', acao: 'Na benfeitoria ou reavaliação, se a vida útil mudou, informe os novos anos; em branco, mantém o tempo que faltava.' },
           { onde: 'Conferir', acao: 'A memória acima recalcula na hora — a quota do mês do evento muda.' },
@@ -627,18 +737,23 @@ export const AJUDA_SECOES: AjudaSecao[] = [
           { onde: 'Formulário da regra', acao: 'Escolha o Tipo de bem e a Base da regra (Fiscal ou Contábil), o Método de depreciação (ex.: Linha Reta) e a Vigência. Informe Vida útil (anos), Taxa anual (%) e Valor residual (%). Marque Depreciável, Regra ativa e, se quiser, Taxa automática (100 ÷ vida útil).', porque: 'O bloco Como a regra vai ficar mostra o efeito antes de salvar.' },
           { onde: 'Fontes de Consulta', acao: 'O botão Fontes de Consulta lista as referências fiscais/contábeis usadas nos presets (ex.: veículos e informática 5 anos / 20%, terrenos não depreciáveis).' },
         ],
-        dicas: ['Um bem específico pode ter parâmetro próprio (override), que tem prioridade sobre a regra do tipo.'],
+        dicas: [
+          'A regra vale só para o seu tipo de bem. "Equipamentos" não vale para "Equipamento de áudio": cada tipo precisa da sua.',
+          'Regra nova ou corrigida vale também para os bens já cadastrados. Mês fechado não muda.',
+          'Na ficha do bem apareceu "Ainda sem cálculo"? Falta a regra do tipo dele. A vida útil quem define é a contabilidade.',
+        ],
         palavras: ['depreciação', 'regra', 'taxa', 'vida útil', 'linha reta', 'valor residual', 'fiscal', 'contábil'],
       },
       {
         id: 'depreciacao-registros',
-        titulo: 'Como registrar e acompanhar a depreciação dos bens',
-        objetivo: 'Lançar o cálculo de depreciação de um bem e acompanhar o valor contábil.',
-        imagem: '/ajuda/depreciacoes.jpg',
-        open: { href: '/dashboard/modulos/depreciacoes', label: 'Abrir Depreciações' },
+        titulo: 'Onde acompanhar a depreciação de todos os bens',
+        objetivo: 'Ver quanto o patrimônio vale depois da depreciação.',
+        imagem: '/ajuda/relatorios.jpg',
+        open: { href: '/dashboard/modulos/relatorios', label: 'Abrir o Relatório BI' },
         passos: [
-          { onde: 'Registros de depreciação', acao: 'Clique em Nova depreciação, escolha o Bem patrimonial e o Método, confira Valor de aquisição, Valor residual e Vida útil (anos) e informe a Data do cálculo. Salve.' },
-          { onde: 'Acompanhamento', acao: 'O Painel de Controle mostra quantos bens têm cálculo registrado; o Relatório BI mostra Valor contábil × Depreciação acumulada por bem e alerta bens com menos de 20% de valor contábil (fim da vida útil).' },
+          { onde: 'Painel de Controle › Saúde do patrimônio', acao: 'A barra Depreciação em dia mostra quantos bens estão apurados até o mês anterior.', porque: 'A apuração é automática, todo mês. Não é preciso lançar bem por bem.' },
+          { onde: 'Relatório BI › aba Depreciação', acao: 'Mostra, por bem, o depreciado e o valor contábil, e alerta quem está perto do fim da vida útil. CSV desta tabela baixa a lista.' },
+          { onde: 'Um bem só', acao: 'Abra a ficha do bem e veja Vale hoje.' },
         ],
         palavras: ['valor contábil', 'depreciado', 'cálculo'],
       },
@@ -747,7 +862,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         open: { href: '/perfil', label: 'Abrir Perfil' },
         passos: [
           { onde: 'Avatar › Meu perfil', acao: 'Clique no círculo com a sua inicial, no canto superior direito, e escolha Meu perfil.' },
-          { onde: 'Logo da empresa', acao: 'No bloco Logo da empresa, escolha o arquivo (PNG ou JPG) e envie. O logo passa a sair nas etiquetas.' },
+          { onde: 'Logo da empresa', acao: 'No bloco Logo da empresa, escolha o arquivo (PNG ou JPG) e envie. O logo passa a sair nas etiquetas e no termo de entrega.' },
         ],
         palavras: ['perfil', 'logo', 'sessão', 'avatar'],
       },
