@@ -22,7 +22,7 @@ import { useEscapeToClose } from "@/hooks/use-escape-to-close";
 import { AvisoRascunho, RascunhosPendentes } from "@/components/Rascunhos";
 import { useRascunho } from "@/hooks/use-rascunho";
 import { enviar } from "@/lib/enviar";
-import { aproveitarRascunhoAntigo, guardarArquivos, lerArquivos, prefixoDoEscopo } from "@/lib/rascunhos";
+import { apagarRascunho, aproveitarRascunhoAntigo, guardarArquivos, lerArquivos, prefixoDoEscopo } from "@/lib/rascunhos";
 export type ModuleLookupConfig = {
   key: string;
   path: string;
@@ -1523,6 +1523,9 @@ export default function GenericModuleManagement({
         return;
       }
       rascunho.limpar();
+      // Salvar o bem novo passa o formulário para edição enquanto os anexos sobem,
+      // e isso abre outro rascunho, com o número do registro.
+      apagarRascunho(`${prefixoDoEscopo(usuario, empresaAtivaId, escopoRascunho)}${savedRecord.id}`);
       resetModal();
       await loadRecords();
       return;
