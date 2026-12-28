@@ -157,7 +157,7 @@ class ResponsavelNwbSystemController extends Controller
 
             return [
                 'id' => (string) $p['id'],
-                'nome' => trim((string) $p['nome_completo']),
+                'nome' => $this->nomeProprio((string) $p['nome_completo']),
                 'campus' => $p['campus']['nome'] ?? null,
                 'vinculos' => array_values(array_filter((array) ($p['vinculos'] ?? []), 'is_string')),
                 'telefone_final' => $final !== '' ? $final : null,
@@ -175,6 +175,18 @@ class ResponsavelNwbSystemController extends Controller
             array_map(fn (array $p) => [...array_diff_key($p, ['cpf' => 1, 'email' => 1, 'telefone' => 1]), 'com_cpf' => $p['cpf'] !== null], $pessoas),
             $resposta['total'] > count($pessoas) ? 'Mostrando '.count($pessoas).' de '.$resposta['total'].' pessoas. Digite também o sobrenome para diminuir a lista.' : null,
         ];
+    }
+
+    /** Muita gente esta la toda em minusculas ou maiusculas; o nome sai no termo. */
+    private function nomeProprio(string $nome): string
+    {
+        $nome = trim((string) preg_replace('/\s+/u', ' ', $nome));
+
+        if ($nome !== mb_strtolower($nome) && $nome !== mb_strtoupper($nome)) {
+            return $nome;
+        }
+
+        return (string) preg_replace_callback('/ (D[aeo]s?|E) (?=\S)/u', fn ($m) => mb_strtolower($m[0]), mb_convert_case($nome, MB_CASE_TITLE));
     }
 
     private function chave(Request $request, string $cadastroId): string

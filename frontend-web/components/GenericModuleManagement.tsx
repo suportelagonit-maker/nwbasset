@@ -1,7 +1,7 @@
 "use client";
 import { BotaoPermitido, usePode } from "@/components/Permissoes";
 import type { ChangeEvent, ReactNode } from "react";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import CampoValor from "@/components/CampoValor";
 import { moedaEstrangeira } from "@/lib/moeda";
 import FichaBem from "@/components/FichaBem";
 import DuplicarBem from "@/components/DuplicarBem";
-import BuscarPessoaNwb, { PessoasDoNwbSystem, type ResponsavelEscolhido } from "@/components/BuscarPessoaNwb";
+import BuscarPessoaNwb, { CampoComPessoas, type ResponsavelEscolhido } from "@/components/BuscarPessoaNwb";
 import { useEmpresaAtiva } from "@/components/SeletorEmpresa";
 import { reduzirFoto } from "@/lib/reduzir-foto";
 import LeitorCodigo from "@/components/LeitorCodigo";
@@ -3326,7 +3326,7 @@ export default function GenericModuleManagement({
                             )}
                           </section>
                         ) : null}
-                        <div className={`grid gap-2.5 ${stepFormGridClassName} ${isResponsaveisModule ? "grid-flow-row-dense" : ""}`}>
+                        <div className={`grid gap-2.5 ${stepFormGridClassName}`}>
                         
                         {visibleFields.map((field) => {
                           const disabled =
@@ -3562,9 +3562,8 @@ export default function GenericModuleManagement({
                             isResponsaveisModule &&
                             modalMode === "create" &&
                             field.name === "nome";
-                          return (
-                            <Fragment key={field.name}>
-                            <label className="admin-field">
+                          const campo = (
+                            <label key={field.name} className="admin-field">
                               
                               {field.label}
                               {field.type === "money" ? (
@@ -3587,15 +3586,18 @@ export default function GenericModuleManagement({
                                   updateField(field, event.target.value);
                                 }}
                                 disabled={inputDisabled}
-                                placeholder={getFieldPlaceholder(field)}
+                                placeholder={
+                                  buscaNoNome
+                                    ? "Nome, telefone, e-mail ou CPF"
+                                    : getFieldPlaceholder(field)
+                                }
+                                autoComplete={buscaNoNome ? "off" : undefined}
                                 className={inputClassName}
                               />
                               )}
-                              {buscaNoNome ? (
+                              {buscaNoNome && !form.departamento_id ? (
                                 <span className="mt-1 block text-[12px] leading-5 text-[var(--muted)]">
-                                  {form.departamento_id
-                                    ? "Digite nome, sobrenome, telefone, e-mail ou CPF e escolha a pessoa na lista."
-                                    : "Escolha a filial e o departamento para buscar no NWB System."}
+                                  Escolha a filial e o departamento para buscar no NWB System.
                                 </span>
                               ) : null}
                               {field.helpText ? (
@@ -3627,17 +3629,19 @@ export default function GenericModuleManagement({
                                 </span>
                               ) : null}
                             </label>
-                            {buscaNoNome && form.departamento_id && (form.nome ?? "").trim().length >= 3 ? (
-                              <div className="col-span-full rounded-[16px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-3">
-                                <PessoasDoNwbSystem
-                                  termo={form.nome}
-                                  filialId={form.filial_id}
-                                  departamentoId={form.departamento_id}
-                                  onEscolher={pessoaEscolhida}
-                                />
-                              </div>
-                            ) : null}
-                            </Fragment>
+                          );
+                          return buscaNoNome ? (
+                            <CampoComPessoas
+                              key={field.name}
+                              termo={form.nome ?? ""}
+                              filialId={form.filial_id ?? ""}
+                              departamentoId={form.departamento_id ?? ""}
+                              onEscolher={pessoaEscolhida}
+                            >
+                              {campo}
+                            </CampoComPessoas>
+                          ) : (
+                            campo
                           );
                         })}
                         </div>

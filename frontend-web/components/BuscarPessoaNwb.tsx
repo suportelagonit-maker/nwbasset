@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
@@ -42,7 +42,8 @@ type Escolha = {
   onEscolher: (responsavel: ResponsavelEscolhido, novo: boolean) => void;
 };
 
-const LINHA = 'flex min-h-14 w-full items-center justify-between gap-3 rounded-[16px] border border-[var(--line)] bg-[var(--nc-card)] px-4 py-2.5 text-left transition hover:border-[var(--accent)] disabled:opacity-60';
+const LINHA = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-[10px] px-3 py-1.5 text-left transition hover:bg-[var(--nc-surface-elevated)] focus-visible:bg-[var(--nc-surface-elevated)] disabled:opacity-60';
+const GRUPO = 'px-3 pb-1 pt-1.5 text-[12px] font-semibold text-[var(--muted)]';
 
 /** Pessoas do NWB System conforme se digita; escolher já cadastra como responsável. */
 export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher }: Escolha & { termo: string }) {
@@ -91,44 +92,127 @@ export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher
   const nada = resultado && !resultado.aviso && resultado.cadastrados.length === 0 && resultado.pessoas.length === 0;
 
   return (
-    <div className="space-y-3" aria-live="polite">
-      {curto ? <p className="text-[12px] leading-5 text-[var(--muted)]">Digite pelo menos 3 letras. Pode ser parte do nome, sobrenome, telefone, e-mail ou CPF.</p> : null}
-      {buscando ? <p className="text-sm text-[var(--muted)]">Buscando no NWB System...</p> : null}
-      {erro ? <p role="alert" className="text-sm font-medium text-[var(--rose)]">{erro}</p> : null}
-      {nada ? <p className="text-sm leading-6 text-[var(--muted)]">Ninguém encontrado. O telefone e o e-mail precisam estar completos.</p> : null}
+    <div aria-live="polite">
+      {curto ? <p className="px-3 py-2 text-[12px] leading-5 text-[var(--muted)]">Digite pelo menos 3 letras. Pode ser parte do nome, sobrenome, telefone, e-mail ou CPF.</p> : null}
+      {buscando ? <p className="px-3 py-2 text-[13px] text-[var(--muted)]">Buscando no NWB System...</p> : null}
+      {erro ? <p role="alert" className="px-3 py-2 text-[13px] font-medium text-[var(--rose)]">{erro}</p> : null}
+      {nada ? <p className="px-3 py-2 text-[13px] leading-5 text-[var(--muted)]">Ninguém encontrado. O telefone e o e-mail precisam estar completos.</p> : null}
 
       {resultado && resultado.cadastrados.length > 0 ? (
-        <section className="space-y-2">
-          <h4 className="text-[13px] font-semibold text-[var(--ink)]">Já é responsável aqui</h4>
+        <section>
+          <h4 className={GRUPO}>Já é responsável aqui</h4>
           {resultado.cadastrados.map((item) => (
             <button key={item.id} type="button" className={LINHA} disabled={cadastrando !== null || item.status !== 'ativo'} onClick={() => onEscolher(item, false)}>
               <span className="min-w-0">
-                <span className="block font-semibold text-[var(--ink)]">{item.nome}</span>
-                <span className="block text-[12px] text-[var(--muted)]">{[item.departamento_nome, item.status === 'ativo' ? null : 'Inativo'].filter(Boolean).join(' · ')}</span>
+                <span className="block text-[14px] font-medium leading-5 text-[var(--ink)]">{item.nome}</span>
+                <span className="block text-[12px] leading-4 text-[var(--muted)]">{[item.departamento_nome, item.status === 'ativo' ? null : 'Inativo'].filter(Boolean).join(' · ')}</span>
               </span>
-              <span className="shrink-0 text-[13px] font-semibold text-[var(--accent-deep)]">Escolher</span>
             </button>
           ))}
         </section>
       ) : null}
 
       {resultado && resultado.pessoas.length > 0 ? (
-        <section className="space-y-2">
-          <h4 className="text-[13px] font-semibold text-[var(--ink)]">No NWB System</h4>
+        <section>
+          <h4 className={GRUPO}>No NWB System</h4>
           {resultado.pessoas.map((pessoa) => (
             <button key={pessoa.id} type="button" className={LINHA} disabled={cadastrando !== null} onClick={() => void escolher(pessoa)}>
               <span className="min-w-0">
-                <span className="block font-semibold text-[var(--ink)]">{pessoa.nome}</span>
-                <span className="block text-[12px] text-[var(--muted)]">
+                <span className="block text-[14px] font-medium leading-5 text-[var(--ink)]">{pessoa.nome}</span>
+                <span className="block text-[12px] leading-4 text-[var(--muted)]">
                   {[pessoa.campus, ...pessoa.vinculos.map((v) => VINCULOS[v] ?? v), pessoa.telefone_final ? `Telefone final ${pessoa.telefone_final}` : null].filter(Boolean).join(' · ')}
                 </span>
               </span>
-              <span className="shrink-0 text-[13px] font-semibold text-[var(--accent-deep)]">{cadastrando === pessoa.id ? 'Cadastrando...' : 'Escolher'}</span>
+              {cadastrando === pessoa.id ? <span className="shrink-0 text-[12px] font-semibold text-[var(--accent-deep)]">Cadastrando...</span> : null}
             </button>
           ))}
         </section>
       ) : null}
-      {resultado?.aviso ? <p className="text-[13px] leading-5 text-[var(--ink)]">{resultado.aviso}</p> : null}
+      {resultado?.aviso ? <p className="px-3 py-2 text-[12px] leading-5 text-[var(--muted)]">{resultado.aviso}</p> : null}
+    </div>
+  );
+}
+
+/** Campo de texto com as pessoas em lista suspensa, por cima dos campos de baixo. */
+export function CampoComPessoas({ termo, children, ...escolha }: Escolha & { termo: string; children: ReactNode }) {
+  const [aberto, setAberto] = useState(false);
+  const [lugar, setLugar] = useState<CSSProperties | null>(null);
+  const caixa = useRef<HTMLDivElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
+  const dentro = (alvo: Node) => Boolean(caixa.current?.contains(alvo) || lista.current?.contains(alvo));
+  const visivel = aberto && escolha.departamentoId !== '' && termo.trim().length >= 3;
+
+  // Fora da janela, para o rodapé dela não cortar a lista; segue o campo ao rolar.
+  useLayoutEffect(() => {
+    if (!visivel) return;
+    const posicionar = () => {
+      const campo = caixa.current?.querySelector('input')?.getBoundingClientRect();
+      if (!campo) return;
+      const altura = window.visualViewport?.height ?? window.innerHeight;
+      const abaixo = altura - campo.bottom - 12;
+      const acima = campo.top - 12;
+      const paraCima = abaixo < 180 && acima > abaixo;
+      setLugar({
+        left: campo.left,
+        width: campo.width,
+        maxHeight: Math.min(300, paraCima ? acima : abaixo),
+        ...(paraCima ? { bottom: window.innerHeight - campo.top + 4 } : { top: campo.bottom + 4 }),
+      });
+    };
+    posicionar();
+    window.addEventListener('scroll', posicionar, true);
+    window.addEventListener('resize', posicionar);
+    window.visualViewport?.addEventListener('resize', posicionar);
+    return () => {
+      window.removeEventListener('scroll', posicionar, true);
+      window.removeEventListener('resize', posicionar);
+      window.visualViewport?.removeEventListener('resize', posicionar);
+    };
+  }, [visivel]);
+
+  useEffect(() => {
+    if (!visivel) return;
+    // Toque fora, e não perda de foco: no iPhone o botão tocado não recebe foco.
+    const fora = (evento: PointerEvent) => {
+      if (!dentro(evento.target as Node)) setAberto(false);
+    };
+    document.addEventListener('pointerdown', fora);
+    return () => document.removeEventListener('pointerdown', fora);
+  }, [visivel]);
+
+  function teclas(evento: KeyboardEvent) {
+    if (!visivel) return;
+    if (evento.key === 'Escape') {
+      // Fecha só a lista, não o formulário.
+      evento.preventDefault();
+      setAberto(false);
+    } else if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      const itens = [
+        ...(caixa.current?.querySelectorAll<HTMLElement>('input') ?? []),
+        ...(lista.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? []),
+      ];
+      const atual = itens.indexOf(document.activeElement as HTMLElement);
+      itens[Math.min(itens.length - 1, Math.max(0, atual + (evento.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+    }
+  }
+
+  return (
+    <div
+      ref={caixa}
+      className="min-w-0"
+      onFocus={(evento) => evento.target instanceof HTMLInputElement && setAberto(true)}
+      onInput={() => setAberto(true)}
+      onBlur={(evento) => evento.relatedTarget && !dentro(evento.relatedTarget) && setAberto(false)}
+      onKeyDown={teclas}
+    >
+      {children}
+      {visivel && lugar ? createPortal(
+        <div ref={lista} data-lista style={lugar} className="fixed z-[90] overflow-y-auto overscroll-contain rounded-[14px] border border-[var(--line)] bg-[var(--nc-card)] p-1 shadow-[0_12px_32px_rgba(15,23,42,0.18)]">
+          <PessoasDoNwbSystem termo={termo} {...escolha} />
+        </div>,
+        document.body,
+      ) : null}
     </div>
   );
 }
