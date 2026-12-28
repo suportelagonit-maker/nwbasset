@@ -593,6 +593,11 @@ const LISTAS_DA_ESTRUTURA: Record<string, { aviso: string; acao: string; href: s
     acao: "Cadastrar local",
     href: "/dashboard/modulos/locais",
   },
+  responsaveis: {
+    aviso: "Este departamento ainda não tem responsável ativo cadastrado.",
+    acao: "Cadastrar responsável",
+    href: "/dashboard/modulos/responsaveis",
+  },
 };
 
 function parseCheckboxGroupValues(rawValue: string, options: Array<{ value: string; label: string }>) {
