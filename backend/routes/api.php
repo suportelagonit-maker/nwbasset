@@ -126,7 +126,7 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('departamentos', DepartamentoController::class);
             Route::apiResource('locais', LocalController::class)
                 ->parameters(['locais' => 'local']);
-            Route::post('responsaveis/nwb-system/busca', [ResponsavelNwbSystemController::class, 'buscar'])->middleware('throttle:60,1');
+            Route::post('responsaveis/nwb-system/busca', [ResponsavelNwbSystemController::class, 'buscar'])->middleware('throttle:120,1');
             Route::post('responsaveis/nwb-system', [ResponsavelNwbSystemController::class, 'store']);
             Route::apiResource('responsaveis', ResponsavelController::class)
                 ->parameters(['responsaveis' => 'responsavel']);

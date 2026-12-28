@@ -74,6 +74,7 @@ class ResponsavelNwbSystemController extends Controller
                     'matricula' => ResponsavelController::gerarMatriculaAutomatica($empresaId),
                     'cpf' => $pessoa['cpf'],
                     'email' => $pessoa['email'],
+                    'telefone' => $pessoa['telefone'],
                     'nwb_cadastro_id' => $pessoa['id'],
                     'status' => 'ativo',
                 ]);
@@ -114,6 +115,8 @@ class ResponsavelNwbSystemController extends Controller
             $query->whereRaw("regexp_replace(cpf, '\\D', '', 'g') = ?", [Cpf::digitos($termo)]);
         } elseif (str_contains($termo, '@')) {
             $query->whereRaw('lower(email) = ?', [mb_strtolower($termo)]);
+        } elseif (preg_match('/^[\d\s().+\-]{8,}$/', $termo)) {
+            $query->whereRaw("regexp_replace(telefone, '\\D', '', 'g') like ?", ['%'.substr(Cpf::digitos($termo), -8)]);
         } else {
             foreach (preg_split('/\s+/', $termo) as $parte) {
                 $query->where('nome', 'ilike', '%'.addcslashes($parte, '%_\\').'%');
@@ -144,12 +147,13 @@ class ResponsavelNwbSystemController extends Controller
             return [[], 'Só quem administra o NWB Asset no portal pode buscar no NWB System. Peça a um administrador.'];
         }
 
-        // O NWB System nao devolve CPF nem e-mail; quando a busca foi por eles e
-        // achou uma pessoa so, o que foi digitado e dela.
+        // O NWB System nao devolve CPF, e-mail nem telefone inteiro; quando a busca foi por
+        // um deles e achou uma pessoa so, o que foi digitado e dela.
         $unica = $resposta['total'] === 1;
         $pessoas = array_map(function (array $p) use ($termo, $unica): array {
             $final = Cpf::digitos((string) ($p['telefone_final'] ?? ''));
-            $ehTelefone = $final !== '' && str_ends_with(Cpf::digitos($termo), $final);
+            $digitos = Cpf::digitos($termo);
+            $ehTelefone = $final !== '' && preg_match('/^[\d\s().+\-]+$/', $termo) && strlen($digitos) >= 8 && str_ends_with($digitos, $final);
 
             return [
                 'id' => (string) $p['id'],
@@ -158,6 +162,7 @@ class ResponsavelNwbSystemController extends Controller
                 'vinculos' => array_values(array_filter((array) ($p['vinculos'] ?? []), 'is_string')),
                 'telefone_final' => $final !== '' ? $final : null,
                 'cpf' => $unica && Cpf::valido($termo) && ! $ehTelefone ? Cpf::formatar($termo) : null,
+                'telefone' => $unica && $ehTelefone && strlen($digitos) >= 10 ? mb_substr($termo, 0, 30) : null,
                 'email' => $unica && filter_var($termo, FILTER_VALIDATE_EMAIL) ? mb_strtolower($termo) : null,
             ];
         }, $resposta['pessoas']);
@@ -167,8 +172,8 @@ class ResponsavelNwbSystemController extends Controller
         }
 
         return [
-            array_map(fn (array $p) => [...array_diff_key($p, ['cpf' => 1, 'email' => 1]), 'com_cpf' => $p['cpf'] !== null], $pessoas),
-            $resposta['total'] > count($pessoas) ? 'Mostrando '.count($pessoas).' de '.$resposta['total'].' pessoas. Digite o nome completo ou o CPF para achar mais rápido.' : null,
+            array_map(fn (array $p) => [...array_diff_key($p, ['cpf' => 1, 'email' => 1, 'telefone' => 1]), 'com_cpf' => $p['cpf'] !== null], $pessoas),
+            $resposta['total'] > count($pessoas) ? 'Mostrando '.count($pessoas).' de '.$resposta['total'].' pessoas. Digite também o sobrenome para diminuir a lista.' : null,
         ];
     }
 

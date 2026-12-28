@@ -69,6 +69,18 @@ class ResponsavelNwbSystemTest extends TestCase
         $this->assertSame(self::ANA, Responsavel::query()->sole()->nwb_cadastro_id);
     }
 
+    public function test_busca_por_telefone_ou_email_guarda_o_que_foi_digitado(): void
+    {
+        $this->portal([$this->pessoa()]);
+        $this->buscar('(21) 98765-1234')->assertOk();
+        $this->escolher($this->a['d1'])->assertCreated()->assertJsonPath('data.telefone', '(21) 98765-1234')->assertJsonPath('data.cpf', null);
+        $this->buscar('987651234')->assertJsonPath('cadastrados.0.nome', 'Ana Souza');
+
+        Responsavel::query()->delete();
+        $this->buscar('Ana@Teste.local');
+        $this->escolher($this->a['d1'])->assertCreated()->assertJsonPath('data.email', 'ana@teste.local')->assertJsonPath('data.telefone', null);
+    }
+
     public function test_cpf_nao_vai_para_quem_nao_e_o_unico_resultado(): void
     {
         $this->portal([$this->pessoa(), ['id' => '22222222-2222-4222-8222-222222222222'] + $this->pessoa()]);

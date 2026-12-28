@@ -1,7 +1,7 @@
 "use client";
 import { BotaoPermitido, usePode } from "@/components/Permissoes";
 import type { ChangeEvent, ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { buscarTudo } from "@/lib/buscar-tudo";
 import { handleUnauthorizedClientResponse } from "@/lib/client-auth";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import CampoValor from "@/components/CampoValor";
 import { moedaEstrangeira } from "@/lib/moeda";
 import FichaBem from "@/components/FichaBem";
 import DuplicarBem from "@/components/DuplicarBem";
-import BuscarPessoaNwb, { type ResponsavelEscolhido } from "@/components/BuscarPessoaNwb";
+import BuscarPessoaNwb, { PessoasDoNwbSystem, type ResponsavelEscolhido } from "@/components/BuscarPessoaNwb";
 import { useEmpresaAtiva } from "@/components/SeletorEmpresa";
 import { reduzirFoto } from "@/lib/reduzir-foto";
 import LeitorCodigo from "@/components/LeitorCodigo";
@@ -1419,7 +1419,6 @@ export default function GenericModuleManagement({
   function pessoaEscolhida(pessoa: ResponsavelEscolhido, veioDoNwbSystem: boolean) {
     const campo = buscaPessoa?.campo;
     setBuscaPessoa(null);
-    if (!campo) return;
     setMessageTitle("Responsável");
     if (isResponsaveisModule) {
       const setor = pessoa.departamento_nome ? ` em ${pessoa.departamento_nome}` : "";
@@ -1429,6 +1428,7 @@ export default function GenericModuleManagement({
       void refreshAll();
       return;
     }
+    if (!campo) return;
     setLookups((atuais) => ({
       ...atuais,
       responsaveis: [...(atuais.responsaveis ?? []).filter((item) => item.id !== pessoa.id), pessoa],
@@ -3326,7 +3326,7 @@ export default function GenericModuleManagement({
                             )}
                           </section>
                         ) : null}
-                        <div className={`grid gap-2.5 ${stepFormGridClassName}`}>
+                        <div className={`grid gap-2.5 ${stepFormGridClassName} ${isResponsaveisModule ? "grid-flow-row-dense" : ""}`}>
                         
                         {visibleFields.map((field) => {
                           const disabled =
@@ -3558,8 +3558,13 @@ export default function GenericModuleManagement({
                               </label>
                             );
                           }
+                          const buscaNoNome =
+                            isResponsaveisModule &&
+                            modalMode === "create" &&
+                            field.name === "nome";
                           return (
-                            <label key={field.name} className="admin-field">
+                            <Fragment key={field.name}>
+                            <label className="admin-field">
                               
                               {field.label}
                               {field.type === "money" ? (
@@ -3586,17 +3591,12 @@ export default function GenericModuleManagement({
                                 className={inputClassName}
                               />
                               )}
-                              {isResponsaveisModule && modalMode === "create" && field.name === "nome" ? (
-                                <>
-                                  <button type="button" disabled={!form.departamento_id} onClick={() => abrirBuscaPessoa(field)} className="mt-2 inline-flex h-9 w-fit items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3.5 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)] disabled:opacity-60">
-                                    Buscar no NWB System
-                                  </button>
-                                  <span className="mt-1 block text-[12px] leading-5 text-[var(--muted)]">
-                                    {form.departamento_id
-                                      ? "Escolha a pessoa e ela já fica cadastrada, sem digitar."
-                                      : "Escolha a filial e o departamento para buscar."}
-                                  </span>
-                                </>
+                              {buscaNoNome ? (
+                                <span className="mt-1 block text-[12px] leading-5 text-[var(--muted)]">
+                                  {form.departamento_id
+                                    ? "Digite nome, sobrenome, telefone, e-mail ou CPF e escolha a pessoa na lista."
+                                    : "Escolha a filial e o departamento para buscar no NWB System."}
+                                </span>
                               ) : null}
                               {field.helpText ? (
                                 <span className="mt-1 block text-[11px] leading-4 text-[var(--muted)]">
@@ -3627,6 +3627,17 @@ export default function GenericModuleManagement({
                                 </span>
                               ) : null}
                             </label>
+                            {buscaNoNome && form.departamento_id && (form.nome ?? "").trim().length >= 3 ? (
+                              <div className="col-span-full rounded-[16px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] p-3">
+                                <PessoasDoNwbSystem
+                                  termo={form.nome}
+                                  filialId={form.filial_id}
+                                  departamentoId={form.departamento_id}
+                                  onEscolher={pessoaEscolhida}
+                                />
+                              </div>
+                            ) : null}
+                            </Fragment>
                           );
                         })}
                         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
@@ -13,15 +13,17 @@ type Resultado = { cadastrados: ResponsavelEscolhido[]; pessoas: Pessoa[]; aviso
 
 const VINCULOS: Record<string, string> = { colaborador: 'Colaborador', pastor: 'Pastor', voluntario: 'Voluntário' };
 
-async function chamar<T>(caminho: string, corpo: unknown): Promise<T | null> {
+async function chamar<T>(caminho: string, corpo: unknown, signal?: AbortSignal): Promise<T | null> {
   let resposta: Response;
   try {
     resposta = await fetch(`/api/admin/responsaveis/nwb-system${caminho}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(corpo),
+      signal,
     });
-  } catch {
+  } catch (falha) {
+    if (signal?.aborted) throw falha;
     throw new Error('Sem internet. Tente de novo quando a conexão voltar.');
   }
   const dados = (await resposta.json().catch(() => null)) as (T & { message?: string; errors?: Record<string, string[]> }) | null;
@@ -34,62 +36,108 @@ async function chamar<T>(caminho: string, corpo: unknown): Promise<T | null> {
   return dados;
 }
 
-/** Procura a pessoa no NWB System; escolher já a deixa cadastrada como responsável. */
-export default function BuscarPessoaNwb({
-  filialId,
-  departamentoId,
-  onFechar,
-  onEscolher,
-}: {
+type Escolha = {
   filialId: string;
   departamentoId: string;
-  onFechar: () => void;
   onEscolher: (responsavel: ResponsavelEscolhido, novo: boolean) => void;
-}) {
-  const [termo, setTermo] = useState('');
+};
+
+const LINHA = 'flex min-h-14 w-full items-center justify-between gap-3 rounded-[16px] border border-[var(--line)] bg-[var(--nc-card)] px-4 py-2.5 text-left transition hover:border-[var(--accent)] disabled:opacity-60';
+
+/** Pessoas do NWB System conforme se digita; escolher já cadastra como responsável. */
+export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher }: Escolha & { termo: string }) {
   const [resultado, setResultado] = useState<Resultado | null>(null);
-  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [cadastrando, setCadastrando] = useState<string | null>(null);
   const [erro, setErro] = useState('');
-  const campo = useRef<HTMLInputElement>(null);
+  const procurado = termo.trim();
+  const curto = procurado.length < 3;
 
-  useEscapeToClose(ocupado === null, onFechar);
-
-  async function buscar(evento: FormEvent) {
-    evento.preventDefault();
-    if (termo.trim().length < 3) {
-      setErro('Digite pelo menos 3 letras do nome, ou o CPF.');
-      campo.current?.focus();
-      return;
-    }
-    setOcupado('busca');
+  useEffect(() => {
     setErro('');
     setResultado(null);
-    try {
-      setResultado(await chamar<Resultado>('/busca', { termo: termo.trim() }));
-    } catch (falha) {
-      setErro((falha as Error).message);
-    } finally {
-      setOcupado(null);
-    }
-  }
+    setBuscando(!curto);
+    if (curto) return;
+    const pedido = new AbortController();
+    const espera = setTimeout(async () => {
+      try {
+        const resposta = await chamar<Resultado>('/busca', { termo: procurado }, pedido.signal);
+        if (!pedido.signal.aborted) setResultado(resposta);
+      } catch (falha) {
+        if (!pedido.signal.aborted) setErro((falha as Error).message);
+      } finally {
+        if (!pedido.signal.aborted) setBuscando(false);
+      }
+    }, 450);
+    return () => {
+      clearTimeout(espera);
+      pedido.abort();
+    };
+  }, [procurado, curto]);
 
   async function escolher(pessoa: Pessoa) {
-    setOcupado(pessoa.id);
+    setCadastrando(pessoa.id);
     setErro('');
     try {
       const resposta = await chamar<{ data: ResponsavelEscolhido }>('', { cadastro_id: pessoa.id, filial_id: Number(filialId), departamento_id: Number(departamentoId) });
-      if (resposta) {
-        onEscolher(resposta.data, true);
-      }
+      if (resposta) onEscolher(resposta.data, true);
     } catch (falha) {
       setErro((falha as Error).message);
     } finally {
-      setOcupado(null);
+      setCadastrando(null);
     }
   }
 
-  const linha = 'flex min-h-14 w-full items-center justify-between gap-3 rounded-[16px] border border-[var(--line)] bg-[var(--nc-card)] px-4 py-2.5 text-left transition hover:border-[var(--accent)] disabled:opacity-60';
   const nada = resultado && !resultado.aviso && resultado.cadastrados.length === 0 && resultado.pessoas.length === 0;
+
+  return (
+    <div className="space-y-3" aria-live="polite">
+      {curto ? <p className="text-[12px] leading-5 text-[var(--muted)]">Digite pelo menos 3 letras. Pode ser parte do nome, sobrenome, telefone, e-mail ou CPF.</p> : null}
+      {buscando ? <p className="text-sm text-[var(--muted)]">Buscando no NWB System...</p> : null}
+      {erro ? <p role="alert" className="text-sm font-medium text-[var(--rose)]">{erro}</p> : null}
+      {nada ? <p className="text-sm leading-6 text-[var(--muted)]">Ninguém encontrado. O telefone e o e-mail precisam estar completos.</p> : null}
+
+      {resultado && resultado.cadastrados.length > 0 ? (
+        <section className="space-y-2">
+          <h4 className="text-[13px] font-semibold text-[var(--ink)]">Já é responsável aqui</h4>
+          {resultado.cadastrados.map((item) => (
+            <button key={item.id} type="button" className={LINHA} disabled={cadastrando !== null || item.status !== 'ativo'} onClick={() => onEscolher(item, false)}>
+              <span className="min-w-0">
+                <span className="block font-semibold text-[var(--ink)]">{item.nome}</span>
+                <span className="block text-[12px] text-[var(--muted)]">{[item.departamento_nome, item.status === 'ativo' ? null : 'Inativo'].filter(Boolean).join(' · ')}</span>
+              </span>
+              <span className="shrink-0 text-[13px] font-semibold text-[var(--accent-deep)]">Escolher</span>
+            </button>
+          ))}
+        </section>
+      ) : null}
+
+      {resultado && resultado.pessoas.length > 0 ? (
+        <section className="space-y-2">
+          <h4 className="text-[13px] font-semibold text-[var(--ink)]">No NWB System</h4>
+          {resultado.pessoas.map((pessoa) => (
+            <button key={pessoa.id} type="button" className={LINHA} disabled={cadastrando !== null} onClick={() => void escolher(pessoa)}>
+              <span className="min-w-0">
+                <span className="block font-semibold text-[var(--ink)]">{pessoa.nome}</span>
+                <span className="block text-[12px] text-[var(--muted)]">
+                  {[pessoa.campus, ...pessoa.vinculos.map((v) => VINCULOS[v] ?? v), pessoa.telefone_final ? `Telefone final ${pessoa.telefone_final}` : null].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <span className="shrink-0 text-[13px] font-semibold text-[var(--accent-deep)]">{cadastrando === pessoa.id ? 'Cadastrando...' : 'Escolher'}</span>
+            </button>
+          ))}
+        </section>
+      ) : null}
+      {resultado?.aviso ? <p className="text-[13px] leading-5 text-[var(--ink)]">{resultado.aviso}</p> : null}
+    </div>
+  );
+}
+
+/** A mesma busca em janela, para usar sem sair do formulário do bem. */
+export default function BuscarPessoaNwb({ onFechar, ...escolha }: Escolha & { onFechar: () => void }) {
+  const [termo, setTermo] = useState('');
+
+  useEscapeToClose(true, onFechar);
 
   // Direto no body: abre por cima do formulário que chamou a busca.
   return createPortal(
@@ -100,54 +148,16 @@ export default function BuscarPessoaNwb({
             <h3 id="buscar-pessoa-titulo" className="admin-modal-title">Buscar responsável</h3>
             <p className="admin-modal-copy">Procure no NWB System. Ao escolher, a pessoa já fica cadastrada aqui.</p>
           </div>
-          <button type="button" className="admin-btn-secondary shrink-0" onClick={onFechar} disabled={ocupado !== null}>Fechar</button>
+          <button type="button" className="admin-btn-secondary shrink-0" onClick={onFechar}>Fechar</button>
         </div>
 
-        <form onSubmit={(evento) => void buscar(evento)} className="mt-3 flex items-end gap-2">
-          <label className="admin-field min-w-0 flex-1">
-            Nome, CPF ou e-mail
-            <input ref={campo} autoFocus className="admin-input" value={termo} maxLength={120} autoComplete="off" enterKeyHint="search" onChange={(evento) => setTermo(evento.target.value)} />
-          </label>
-          <button type="submit" className="admin-btn-primary shrink-0" disabled={ocupado !== null}>{ocupado === 'busca' ? 'Buscando...' : 'Buscar'}</button>
-        </form>
-        <p className="mt-1.5 text-[12px] leading-5 text-[var(--muted)]">Buscando pelo CPF, ele já fica no cadastro e sai no termo de entrega.</p>
+        <label className="admin-field mt-3">
+          Nome, sobrenome, telefone, e-mail ou CPF
+          <input autoFocus className="admin-input" value={termo} maxLength={120} autoComplete="off" enterKeyHint="search" onChange={(evento) => setTermo(evento.target.value)} />
+        </label>
 
-        <div className="admin-modal-content mt-3 space-y-3 pr-1" aria-live="polite">
-          {erro ? <p role="alert" className="text-sm font-medium text-[var(--rose)]">{erro}</p> : null}
-          {resultado?.aviso ? <p className="rounded-[14px] border border-[var(--line)] px-4 py-3 text-sm leading-6 text-[var(--ink)]">{resultado.aviso}</p> : null}
-          {nada ? <p className="text-sm leading-6 text-[var(--muted)]">Ninguém encontrado. Confira o nome ou tente pelo CPF.</p> : null}
-
-          {resultado && resultado.cadastrados.length > 0 ? (
-            <section className="space-y-2">
-              <h4 className="text-[13px] font-semibold text-[var(--ink)]">Já é responsável aqui</h4>
-              {resultado.cadastrados.map((item) => (
-                <button key={item.id} type="button" className={linha} disabled={ocupado !== null || item.status !== 'ativo'} onClick={() => onEscolher(item, false)}>
-                  <span className="min-w-0">
-                    <span className="block font-semibold text-[var(--ink)]">{item.nome}</span>
-                    <span className="block text-[12px] text-[var(--muted)]">{[item.departamento_nome, item.status === 'ativo' ? null : 'Inativo'].filter(Boolean).join(' · ')}</span>
-                  </span>
-                  <span className="shrink-0 text-[13px] font-semibold text-[var(--accent-deep)]">Escolher</span>
-                </button>
-              ))}
-            </section>
-          ) : null}
-
-          {resultado && resultado.pessoas.length > 0 ? (
-            <section className="space-y-2">
-              <h4 className="text-[13px] font-semibold text-[var(--ink)]">No NWB System</h4>
-              {resultado.pessoas.map((pessoa) => (
-                <button key={pessoa.id} type="button" className={linha} disabled={ocupado !== null} onClick={() => void escolher(pessoa)}>
-                  <span className="min-w-0">
-                    <span className="block font-semibold text-[var(--ink)]">{pessoa.nome}</span>
-                    <span className="block text-[12px] text-[var(--muted)]">
-                      {[pessoa.campus, ...pessoa.vinculos.map((v) => VINCULOS[v] ?? v), pessoa.telefone_final ? `Telefone final ${pessoa.telefone_final}` : null].filter(Boolean).join(' · ')}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[13px] font-semibold text-[var(--accent-deep)]">{ocupado === pessoa.id ? 'Cadastrando...' : 'Escolher'}</span>
-                </button>
-              ))}
-            </section>
-          ) : null}
+        <div className="admin-modal-content mt-3 pr-1">
+          <PessoasDoNwbSystem termo={termo} {...escolha} />
         </div>
       </div>
     </div>,
