@@ -2,6 +2,7 @@
 
 namespace App\Domain\AssetMovements\Services;
 
+use App\Domain\Organization\Support\Cpf;
 use App\Domain\AssetMovements\Models\TermoEntrega;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class AssinaturaTermoService
         $cpf = (string) preg_replace('/\D/', '', $cpf);
         $esperado = (string) preg_replace('/\D/', '', (string) $termo->cpfDoResponsavel());
 
-        if (! $this->cpfValido($cpf) && $cpf !== $esperado) {
+        if (! Cpf::valido($cpf) && $cpf !== $esperado) {
             throw ValidationException::withMessages(['cpf' => 'Confira o CPF: os números não formam um CPF válido.']);
         }
 
@@ -166,27 +167,6 @@ class AssinaturaTermoService
         if (! $tamanho || $tamanho[2] !== IMAGETYPE_PNG || $tamanho[0] > 2400 || $tamanho[1] > 1600 || strlen($bytes) > 400 * 1024) {
             throw ValidationException::withMessages(['assinatura' => 'Não foi possível ler a assinatura. Limpe e assine de novo.']);
         }
-    }
-
-    private function cpfValido(string $cpf): bool
-    {
-        if (strlen($cpf) !== 11 || preg_match('/^(\d)\1{10}$/', $cpf)) {
-            return false;
-        }
-
-        foreach ([9, 10] as $posicao) {
-            $soma = 0;
-
-            for ($i = 0; $i < $posicao; $i++) {
-                $soma += (int) $cpf[$i] * ($posicao + 1 - $i);
-            }
-
-            if ((int) $cpf[$posicao] !== ($soma * 10) % 11 % 10) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private function recusar(string $mensagem, int $codigo): never

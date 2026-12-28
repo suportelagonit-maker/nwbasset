@@ -111,6 +111,32 @@ class NwbAcessosService
         return collect($pessoas)->sortBy(fn (array $p) => mb_strtolower($p['nome']))->values()->all();
     }
 
+    /**
+     * Procura no cadastro do NWB System em nome de quem esta usando o Asset. O
+     * Acessos confere se essa pessoa administra o sistema; se nao, volta null.
+     *
+     * @return array{pessoas: list<array<string, mixed>>, total: int}|null
+     */
+    public function buscarPessoas(string $emNomeDeSub, string $termo): ?array
+    {
+        $response = Http::timeout(20)
+            ->withHeaders(['User-Agent' => self::USER_AGENT])
+            ->withToken($this->tokenDeServico())
+            ->get(config('nwbid.acessos.url').'/servico/diretorio', ['emNomeDeSub' => $emNomeDeSub, 'q' => $termo]);
+
+        if ($response->status() === 403) {
+            return null;
+        }
+
+        if (! $response->ok() || ! is_array($response->json('dados'))) {
+            throw new RuntimeException('NWB Acessos nao devolveu o diretorio (HTTP '.$response->status().').');
+        }
+
+        $pessoas = array_values(array_filter($response->json('dados'), fn ($p) => is_array($p) && ! empty($p['id']) && ! empty($p['nome_completo'])));
+
+        return ['pessoas' => $pessoas, 'total' => (int) $response->json('paginacao.total', count($pessoas))];
+    }
+
     private function tokenDeServico(): string
     {
         return Cache::remember('nwbid.acessos.token', 60, function (): string {

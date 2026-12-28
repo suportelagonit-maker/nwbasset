@@ -37,7 +37,7 @@ class ResponsavelController extends Controller
         $payload = $request->validated();
 
         if (empty($payload['matricula'])) {
-            $payload['matricula'] = $this->gerarMatriculaAutomatica((int) $payload['empresa_id']);
+            $payload['matricula'] = self::gerarMatriculaAutomatica((int) $payload['empresa_id']);
         }
 
         $responsavel = Responsavel::query()->create([
@@ -63,7 +63,7 @@ class ResponsavelController extends Controller
         return new ResponsavelResource($responsavel->fresh());
     }
 
-    private function gerarMatriculaAutomatica(int $empresaId): string
+    public static function gerarMatriculaAutomatica(int $empresaId): string
     {
         $sequencia = (int) Responsavel::query()
             ->where('empresa_id', $empresaId)

@@ -52,10 +52,10 @@ class StoreBemPatrimonialRequest extends FormRequest
             'responsavel_id' => [
                 'nullable',
                 'integer',
+                // A mesma pessoa pode cuidar de bens de mais de um departamento.
                 Rule::exists('responsaveis', 'id')->where(fn ($query) => $query
                     ->where('empresa_id', $this->input('empresa_id'))
-                    ->where('filial_id', $this->input('filial_id'))
-                    ->where('departamento_id', $this->input('departamento_id'))),
+                    ->where('filial_id', $this->input('filial_id'))),
             ],
             'numero_tombo' => [
                 'required',

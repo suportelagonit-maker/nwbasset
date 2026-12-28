@@ -23,6 +23,7 @@ class Responsavel extends Model
         'telefone',
         'cargo',
         'status',
+        'nwb_cadastro_id',
     ];
 
     public function empresa(): BelongsTo

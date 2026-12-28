@@ -25,7 +25,7 @@ class UpdateTransferenciaBemRequest extends BaseBemMovimentacaoRequest
             'destino_unidade_administrativa_id' => $this->unidadeRule('destino_unidade_administrativa_id', $empresaId, $filialId, false),
             'destino_departamento_id' => $this->departamentoRule('destino_departamento_id', $empresaId, $filialId, $destinoUnidadeId, false),
             'destino_local_id' => $this->localRule('destino_local_id', $empresaId, $filialId, $destinoUnidadeId, $destinoDepartamentoId, false),
-            'destino_responsavel_id' => $this->responsavelRule($empresaId, $filialId, $destinoDepartamentoId, false),
+            'destino_responsavel_id' => $this->responsavelRule($empresaId, $filialId, false),
             'atualizar_responsavel_bem' => ['sometimes', 'boolean'],
             'data_transferencia' => ['sometimes', 'required', 'date'],
             'motivo' => ['sometimes', 'required', 'string', 'max:150'],

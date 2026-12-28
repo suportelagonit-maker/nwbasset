@@ -21,6 +21,7 @@ class ResponsavelResource extends JsonResource
             'telefone' => $this->telefone,
             'cargo' => $this->cargo,
             'status' => $this->status,
+            'do_nwb_system' => $this->nwb_cadastro_id !== null,
             'departamento_nome' => $this->whenLoaded('departamento', fn () => $this->departamento?->nome),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

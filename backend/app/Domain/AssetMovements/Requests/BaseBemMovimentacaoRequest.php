@@ -3,7 +3,6 @@
 namespace App\Domain\AssetMovements\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 abstract class BaseBemMovimentacaoRequest extends FormRequest
@@ -88,17 +87,13 @@ abstract class BaseBemMovimentacaoRequest extends FormRequest
     protected function responsavelRule(
         int|string|null $empresaId,
         int|string|null $filialId,
-        int|string|null $departamentoId = null,
         bool $required = true,
     ): array
     {
+        // A mesma pessoa pode cuidar de bens de mais de um departamento.
         $exists = Rule::exists('responsaveis', 'id')->where(fn ($query) => $query
             ->where('empresa_id', $empresaId)
             ->where('filial_id', $filialId));
-
-        if ($departamentoId !== null && $departamentoId !== '') {
-            $exists->where(fn ($query) => $query->where('departamento_id', $departamentoId));
-        }
 
         return [
             ...($required ? ['required'] : ['sometimes', 'nullable']),
@@ -111,23 +106,5 @@ abstract class BaseBemMovimentacaoRequest extends FormRequest
     protected function responsavelAtualRule(int|string|null $empresaId): array
     {
         return ['sometimes', 'nullable', 'integer', Rule::exists('responsaveis', 'id')->where('empresa_id', $empresaId)];
-    }
-
-    protected function bemDepartamentoId(
-        int|string|null $bemId,
-        int|string|null $empresaId,
-        int|string|null $filialId,
-    ): ?int {
-        if ($bemId === null || $bemId === '') {
-            return null;
-        }
-
-        $departamentoId = DB::table('bens_patrimoniais')
-            ->where('id', $bemId)
-            ->where('empresa_id', $empresaId)
-            ->where('filial_id', $filialId)
-            ->value('departamento_id');
-
-        return $departamentoId !== null ? (int) $departamentoId : null;
     }
 }

@@ -10,6 +10,7 @@ import CampoValor from "@/components/CampoValor";
 import { moedaEstrangeira } from "@/lib/moeda";
 import FichaBem from "@/components/FichaBem";
 import DuplicarBem from "@/components/DuplicarBem";
+import BuscarPessoaNwb, { type ResponsavelEscolhido } from "@/components/BuscarPessoaNwb";
 import { useEmpresaAtiva } from "@/components/SeletorEmpresa";
 import { reduzirFoto } from "@/lib/reduzir-foto";
 import LeitorCodigo from "@/components/LeitorCodigo";
@@ -577,7 +578,7 @@ function calcularCamposAutomaticosDepreciacao(
 }
 
 // Lista vazia sem explicacao parece defeito: diz o que falta cadastrar e onde.
-const LISTAS_DA_ESTRUTURA: Record<string, { aviso: string; acao: string; href: string }> = {
+const LISTAS_DA_ESTRUTURA: Record<string, { aviso: string; acao?: string; href?: string }> = {
   unidades: {
     aviso: "Esta filial ainda não tem unidade administrativa cadastrada.",
     acao: "Cadastrar unidade",
@@ -594,9 +595,7 @@ const LISTAS_DA_ESTRUTURA: Record<string, { aviso: string; acao: string; href: s
     href: "/dashboard/modulos/locais",
   },
   responsaveis: {
-    aviso: "Este departamento ainda não tem responsável ativo cadastrado.",
-    acao: "Cadastrar responsável",
-    href: "/dashboard/modulos/responsaveis",
+    aviso: "Este departamento ainda não tem responsável.",
   },
 };
 
@@ -810,6 +809,12 @@ export default function GenericModuleManagement({
 }: GenericModuleManagementProps) {
   const config = getCrudModuleConfig(slug);
   /* Leitura da etiqueta pela camera, nos selects que identificam bem ou plaqueta. */
+  const podeCadastrarPessoa = usePode()("bens.criar");
+  const [buscaPessoa, setBuscaPessoa] = useState<{
+    campo: ModuleFieldConfig;
+    filialId: string;
+    departamentoId: string;
+  } | null>(null);
   const [leitor, setLeitor] = useState<{
     campo: ModuleFieldConfig;
     opcoes: { value: string; label: string }[];
@@ -1204,7 +1209,7 @@ export default function GenericModuleManagement({
   // Esc fecha a camada de cima: a pré-visualização de anexo, senão a janela de
   // cadastro (o que foi preenchido fica no rascunho). A confirmação e o
   // leitor de etiqueta tratam o próprio Esc.
-  const camadaPorCima = Boolean(confirmDialog) || leitor !== null;
+  const camadaPorCima = buscaPessoa !== null || Boolean(confirmDialog) || leitor !== null;
   useEscapeToClose(Boolean(assetPreview) && !camadaPorCima, () => closeAssetPreview());
   useEscapeToClose(Boolean(modalMode) && !assetPreview && !camadaPorCima, () => resetModal());
 
@@ -1398,6 +1403,42 @@ export default function GenericModuleManagement({
     );
     setActiveStepIndex(0);
     setModalMode("edit");
+  }
+  function abrirBuscaPessoa(campo: ModuleFieldConfig) {
+    const bem = isResponsabilidadeBensModule
+      ? (lookups.bens ?? []).find((item) => String(item.id) === form.bem_patrimonial_id)
+      : null;
+    setBuscaPessoa({
+      campo,
+      filialId: String(bem?.filial_id ?? form.filial_id ?? ""),
+      departamentoId: String(
+        bem?.departamento_id ?? form.destino_departamento_id ?? form.departamento_id ?? "",
+      ),
+    });
+  }
+  function pessoaEscolhida(pessoa: ResponsavelEscolhido, veioDoNwbSystem: boolean) {
+    const campo = buscaPessoa?.campo;
+    setBuscaPessoa(null);
+    if (!campo) return;
+    setMessageTitle("Responsável");
+    if (isResponsaveisModule) {
+      const setor = pessoa.departamento_nome ? ` em ${pessoa.departamento_nome}` : "";
+      rascunho.limpar();
+      resetModal();
+      setMessage(`${pessoa.nome} está em Responsáveis${setor}.${pessoa.cpf ? "" : " Falta o CPF: toque em editar para preencher."}`);
+      void refreshAll();
+      return;
+    }
+    setLookups((atuais) => ({
+      ...atuais,
+      responsaveis: [...(atuais.responsaveis ?? []).filter((item) => item.id !== pessoa.id), pessoa],
+    }));
+    updateField(campo, String(pessoa.id));
+    setMessage(
+      veioDoNwbSystem && !pessoa.cpf
+        ? `${pessoa.nome} é responsável por este bem. Para usar termo de entrega, preencha o CPF em Responsáveis.`
+        : `${pessoa.nome} é responsável por este bem.`,
+    );
   }
   function updateField(field: ModuleFieldConfig, value: string) {
     setForm((current) => {
@@ -2212,6 +2253,14 @@ export default function GenericModuleManagement({
             setMessage(texto);
             void refreshAll();
           }}
+        />
+      ) : null}
+      {buscaPessoa ? (
+        <BuscarPessoaNwb
+          filialId={buscaPessoa.filialId}
+          departamentoId={buscaPessoa.departamentoId}
+          onFechar={() => setBuscaPessoa(null)}
+          onEscolher={pessoaEscolhida}
         />
       ) : null}
       <LeitorCodigo
@@ -3464,18 +3513,25 @@ export default function GenericModuleManagement({
                                 {listaVazia ? (
                                   <span className="mt-1 block text-[12px] leading-5 text-[var(--muted)]">
                                     {listaVazia.aviso}{" "}
-                                    <Link
-                                      href={listaVazia.href}
-                                      className="font-semibold text-[var(--accent-deep)] underline underline-offset-2"
-                                    >
-                                      {listaVazia.acao}
-                                    </Link>
+                                    {listaVazia.href ? (
+                                      <Link
+                                        href={listaVazia.href}
+                                        className="font-semibold text-[var(--accent-deep)] underline underline-offset-2"
+                                      >
+                                        {listaVazia.acao}
+                                      </Link>
+                                    ) : null}
                                   </span>
                                 ) : null}
                                 {field.helpText ? (
                                   <span className="mt-1 block text-[11px] leading-4 text-[var(--muted)]">
                                     {field.helpText}
                                   </span>
+                                ) : null}
+                                {field.lookupKey === "responsaveis" && !disabled && podeCadastrarPessoa ? (
+                                  <button type="button" onClick={() => abrirBuscaPessoa(field)} className="mt-2 inline-flex h-9 w-fit items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3.5 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)] disabled:opacity-60">
+                                    Buscar no NWB System
+                                  </button>
                                 ) : null}
                                 {(field.lookupKey === "plaquetas_disponiveis" ||
                                   field.lookupKey === "bens") &&
@@ -3530,6 +3586,18 @@ export default function GenericModuleManagement({
                                 className={inputClassName}
                               />
                               )}
+                              {isResponsaveisModule && modalMode === "create" && field.name === "nome" ? (
+                                <>
+                                  <button type="button" disabled={!form.departamento_id} onClick={() => abrirBuscaPessoa(field)} className="mt-2 inline-flex h-9 w-fit items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3.5 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)] disabled:opacity-60">
+                                    Buscar no NWB System
+                                  </button>
+                                  <span className="mt-1 block text-[12px] leading-5 text-[var(--muted)]">
+                                    {form.departamento_id
+                                      ? "Escolha a pessoa e ela já fica cadastrada, sem digitar."
+                                      : "Escolha a filial e o departamento para buscar."}
+                                  </span>
+                                </>
+                              ) : null}
                               {field.helpText ? (
                                 <span className="mt-1 block text-[11px] leading-4 text-[var(--muted)]">
                                   {field.helpText}

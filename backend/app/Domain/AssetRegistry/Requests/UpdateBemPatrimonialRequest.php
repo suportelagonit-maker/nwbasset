@@ -62,13 +62,12 @@ class UpdateBemPatrimonialRequest extends FormRequest
             'responsavel_id' => [
                 'nullable',
                 'integer',
-                // Quem recebeu o bem por termo pode ser de outro departamento.
+                // A mesma pessoa pode cuidar de bens de mais de um departamento.
                 (int) $this->input('responsavel_id') === (int) $bem?->responsavel_id
                     ? Rule::exists('responsaveis', 'id')->where('empresa_id', $empresaId)
                     : Rule::exists('responsaveis', 'id')->where(fn ($query) => $query
                         ->where('empresa_id', $empresaId)
-                        ->where('filial_id', $filialId)
-                        ->where('departamento_id', $departamentoId)),
+                        ->where('filial_id', $filialId)),
             ],
             'numero_tombo' => [
                 'sometimes',

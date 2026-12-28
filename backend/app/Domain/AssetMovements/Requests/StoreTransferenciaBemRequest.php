@@ -43,7 +43,7 @@ class StoreTransferenciaBemRequest extends BaseBemMovimentacaoRequest
                 $this->input('destino_unidade_administrativa_id'),
                 $this->input('destino_departamento_id'),
             ),
-            'destino_responsavel_id' => $this->responsavelRule($empresaId, $filialId, $destinoDepartamentoId, false),
+            'destino_responsavel_id' => $this->responsavelRule($empresaId, $filialId, false),
             'atualizar_responsavel_bem' => ['sometimes', 'boolean'],
             'data_transferencia' => ['required', 'date'],
             'motivo' => ['required', 'string', 'max:150'],

@@ -39,7 +39,7 @@ export type AjudaSecao = {
 };
 
 /** Procedimentos mais recentes, em destaque no alto da página. */
-export const AJUDA_NOVIDADES = ['termo-celular', 'termo-entrega', 'termo-devolucao', 'bens-ficha', 'rascunho', 'bens-valor', 'transferencias', 'depreciacao-regras'];
+export const AJUDA_NOVIDADES = ['responsaveis', 'termo-celular', 'termo-entrega', 'termo-devolucao', 'bens-ficha', 'rascunho', 'bens-valor', 'transferencias', 'depreciacao-regras'];
 
 export const AJUDA_SECOES: AjudaSecao[] = [
   {
@@ -545,7 +545,8 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/responsaveis-novo.jpg',
         open: { href: '/dashboard/modulos/responsaveis', label: 'Abrir Responsáveis' },
         passos: [
-          { onde: 'Menu Movimentações › Responsáveis', acao: 'Na aba Responsáveis, clique em Novo responsável e informe nome, CPF, filial, departamento, cargo e contato. Salve.', porque: 'O CPF sai no termo de entrega e confirma quem assinou pelo celular.' },
+          { onde: 'Menu Movimentações › Responsáveis', acao: 'Na aba Responsáveis, clique em Novo responsável, escolha filial e departamento e toque em Buscar no NWB System. Ao escolher a pessoa, ela já fica cadastrada.', porque: 'Buscando pelo CPF, ele vai junto para o cadastro. O CPF sai no termo de entrega e confirma quem assinou pelo celular.' },
+          { onde: 'Dentro do Novo bem', acao: 'No campo Responsável, o mesmo botão Buscar no NWB System cadastra a pessoa e já a escolhe para o bem, sem sair da tela.' },
           { onde: 'Entregar bens à pessoa', acao: 'Use Movimentações › Termos de entrega. O bem passa para o nome dela quando o termo é assinado.' },
           { onde: 'Aba Responsabilidade de bens', acao: 'Mostra quem ficou com cada bem e em que período. Os termos assinados entram aqui sozinhos.', porque: 'Use Nova responsabilidade só para registrar períodos antigos, sem termo.' },
         ],

@@ -559,7 +559,6 @@ class BemMovimentacaoService
                 $data['origem_responsavel_id'],
                 (int) $data['empresa_id'],
                 (int) $data['filial_id'],
-                (int) $data['origem_departamento_id'],
                 'origem_responsavel_id',
             );
         }
@@ -574,7 +573,6 @@ class BemMovimentacaoService
                 $data['destino_responsavel_id'],
                 (int) $data['empresa_id'],
                 (int) $data['filial_id'],
-                (int) $data['destino_departamento_id'],
                 'destino_responsavel_id',
             );
         }
@@ -586,14 +584,12 @@ class BemMovimentacaoService
         int $responsavelId,
         int $empresaId,
         int $filialId,
-        int $departamentoId,
         string $field,
     ): void {
         $existeNoContexto = Responsavel::query()
             ->where('id', $responsavelId)
             ->where('empresa_id', $empresaId)
             ->where('filial_id', $filialId)
-            ->where('departamento_id', $departamentoId)
             ->exists();
 
         if (! $existeNoContexto) {

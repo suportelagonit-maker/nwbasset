@@ -100,6 +100,18 @@ class TermoEntregaTest extends TestCase
         $this->assertSame($this->a['p1']->id, $this->a['bem1']->fresh()->responsavel_id);
     }
 
+    public function test_responsavel_de_outro_departamento_serve_mas_de_outra_empresa_nao(): void
+    {
+        $url = '/api/v1/bens/'.$this->a['bem1']->id;
+        $this->putJson($url, ['responsavel_id' => $this->b['p1']->id])->assertStatus(422)->assertJsonValidationErrors('responsavel_id');
+        $this->putJson($url, ['responsavel_id' => $this->a['p1']->id])->assertOk();
+        $this->assertSame($this->a['p1']->id, $this->a['bem1']->fresh()->responsavel_id);
+
+        $this->transferir($this->a['bem2'], $this->b['p1'])->assertStatus(422);
+        $this->transferir($this->a['bem2'], $this->a['p1'])->assertSuccessful();
+        $this->assertSame($this->a['p1']->id, $this->a['bem2']->fresh()->responsavel_id);
+    }
+
     public function test_baixa_tira_do_termo_e_termo_assinado_nao_se_cancela(): void
     {
         $id = $this->emitir([$this->a['bem1']])->json('data.id');

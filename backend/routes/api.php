@@ -35,6 +35,7 @@ use App\Domain\Organization\Controllers\FilialController;
 use App\Domain\Organization\Controllers\DepartamentoController;
 use App\Domain\Organization\Controllers\LocalController;
 use App\Domain\Organization\Controllers\ResponsavelController;
+use App\Domain\Organization\Controllers\ResponsavelNwbSystemController;
 use App\Domain\Organization\Controllers\UnidadeAdministrativaController;
 use App\Domain\Reports\Controllers\ExportacaoRelatoriosController;
 use App\Domain\Reports\Controllers\RelatorioPatrimonialController;
@@ -125,6 +126,8 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('departamentos', DepartamentoController::class);
             Route::apiResource('locais', LocalController::class)
                 ->parameters(['locais' => 'local']);
+            Route::post('responsaveis/nwb-system/busca', [ResponsavelNwbSystemController::class, 'buscar'])->middleware('throttle:60,1');
+            Route::post('responsaveis/nwb-system', [ResponsavelNwbSystemController::class, 'store']);
             Route::apiResource('responsaveis', ResponsavelController::class)
                 ->parameters(['responsaveis' => 'responsavel']);
             Route::apiResource('tipos-produtos', TipoProdutoController::class)
