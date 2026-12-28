@@ -576,6 +576,25 @@ function calcularCamposAutomaticosDepreciacao(
   return { vidaUtil, valorResidual: residual.toFixed(2) };
 }
 
+// Lista vazia sem explicacao parece defeito: diz o que falta cadastrar e onde.
+const LISTAS_DA_ESTRUTURA: Record<string, { aviso: string; acao: string; href: string }> = {
+  unidades: {
+    aviso: "Esta filial ainda não tem unidade administrativa cadastrada.",
+    acao: "Cadastrar unidade",
+    href: "/dashboard/modulos/unidades-administrativas",
+  },
+  departamentos: {
+    aviso: "Esta unidade ainda não tem departamento cadastrado.",
+    acao: "Cadastrar departamento",
+    href: "/dashboard/modulos/departamentos",
+  },
+  locais: {
+    aviso: "Este departamento ainda não tem local cadastrado.",
+    acao: "Cadastrar local",
+    href: "/dashboard/modulos/locais",
+  },
+};
+
 function parseCheckboxGroupValues(rawValue: string, options: Array<{ value: string; label: string }>) {
   if (!rawValue) {
     return new Set<string>();
@@ -793,6 +812,7 @@ export default function GenericModuleManagement({
   const [records, setRecords] = useState<Record<string, unknown>[]>([]);
   const [busca, setBusca] = useState("");
   const [paginaAtual, setPaginaAtual] = useState(1);
+  const lookupsComFalha = useRef(new Set<string>());
   const [lookups, setLookups] = useState<
     Record<string, Record<string, unknown>[]>
   >({});
@@ -1282,8 +1302,10 @@ export default function GenericModuleManagement({
             return [lookup.key, []] as const;
           }
           if (!response.ok) {
+            lookupsComFalha.current.add(lookup.key);
             return [lookup.key, []] as const;
           }
+          lookupsComFalha.current.delete(lookup.key);
           return [lookup.key, payload?.data ?? []] as const;
         }),
       );
@@ -3400,6 +3422,14 @@ export default function GenericModuleManagement({
                             ) {
                               options.unshift({ value: valorAtual, label: valorAtual });
                             }
+                            const listaVazia =
+                              !disabled &&
+                              options.length === 0 &&
+                              field.lookupKey &&
+                              lookups[field.lookupKey] !== undefined &&
+                              !lookupsComFalha.current.has(field.lookupKey)
+                                ? LISTAS_DA_ESTRUTURA[field.lookupKey]
+                                : undefined;
                             return (
                               <label key={field.name} className="admin-field">
                                 
@@ -3426,6 +3456,17 @@ export default function GenericModuleManagement({
                                     </option>
                                   ))}
                                 </select>
+                                {listaVazia ? (
+                                  <span className="mt-1 block text-[12px] leading-5 text-[var(--muted)]">
+                                    {listaVazia.aviso}{" "}
+                                    <Link
+                                      href={listaVazia.href}
+                                      className="font-semibold text-[var(--accent-deep)] underline underline-offset-2"
+                                    >
+                                      {listaVazia.acao}
+                                    </Link>
+                                  </span>
+                                ) : null}
                                 {field.helpText ? (
                                   <span className="mt-1 block text-[11px] leading-4 text-[var(--muted)]">
                                     {field.helpText}
