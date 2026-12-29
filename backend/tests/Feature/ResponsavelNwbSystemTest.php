@@ -81,6 +81,13 @@ class ResponsavelNwbSystemTest extends TestCase
         $this->escolher($this->a['d1'])->assertCreated()->assertJsonPath('data.email', 'ana@teste.local')->assertJsonPath('data.telefone', null);
     }
 
+    public function test_mostra_e_guarda_o_telefone_e_o_email_do_nwb_system(): void
+    {
+        $this->portal([['telefone' => '(21) 987651234', 'email' => 'Ana.Souza@Teste.local'] + $this->pessoa()]);
+        $this->buscar('Ana Souza')->assertJsonPath('pessoas.0.telefone', '(21) 98765-1234')->assertJsonPath('pessoas.0.email', 'ana.souza@teste.local')->assertJsonMissingPath('pessoas.0.cpf');
+        $this->escolher($this->a['d1'])->assertCreated()->assertJsonPath('data.telefone', '(21) 98765-1234')->assertJsonPath('data.email', 'ana.souza@teste.local');
+    }
+
     public function test_nome_todo_minusculo_ou_maiusculo_vira_nome_proprio(): void
     {
         foreach (['joão  da silva e souza' => 'João da Silva e Souza', 'ANA DOS SANTOS' => 'Ana dos Santos', 'Ana McDonald' => 'Ana McDonald'] as $la => $aqui) {

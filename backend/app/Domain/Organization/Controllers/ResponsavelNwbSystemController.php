@@ -147,13 +147,15 @@ class ResponsavelNwbSystemController extends Controller
             return [[], 'Só quem administra o NWB Asset no portal pode buscar no NWB System. Peça a um administrador.'];
         }
 
-        // O NWB System nao devolve CPF, e-mail nem telefone inteiro; quando a busca foi por
-        // um deles e achou uma pessoa so, o que foi digitado e dela.
+        // O CPF nunca vem do NWB System, e telefone ou e-mail podem faltar la; quando a busca
+        // foi por um deles e achou uma pessoa so, o que foi digitado e dela.
         $unica = $resposta['total'] === 1;
         $pessoas = array_map(function (array $p) use ($termo, $unica): array {
             $final = Cpf::digitos((string) ($p['telefone_final'] ?? ''));
             $digitos = Cpf::digitos($termo);
             $ehTelefone = $final !== '' && preg_match('/^[\d\s().+\-]+$/', $termo) && strlen($digitos) >= 8 && str_ends_with($digitos, $final);
+
+            $email = mb_strtolower(trim((string) ($p['email'] ?? '')));
 
             return [
                 'id' => (string) $p['id'],
@@ -162,8 +164,9 @@ class ResponsavelNwbSystemController extends Controller
                 'vinculos' => array_values(array_filter((array) ($p['vinculos'] ?? []), 'is_string')),
                 'telefone_final' => $final !== '' ? $final : null,
                 'cpf' => $unica && Cpf::valido($termo) && ! $ehTelefone ? Cpf::formatar($termo) : null,
-                'telefone' => $unica && $ehTelefone && strlen($digitos) >= 10 ? mb_substr($termo, 0, 30) : null,
-                'email' => $unica && filter_var($termo, FILTER_VALIDATE_EMAIL) ? mb_strtolower($termo) : null,
+                'telefone' => $this->telefone((string) ($p['telefone'] ?? '')) ?? ($unica && $ehTelefone && strlen($digitos) >= 10 ? mb_substr($termo, 0, 30) : null),
+                'email' => filter_var($email, FILTER_VALIDATE_EMAIL) ? $email
+                    : ($unica && filter_var($termo, FILTER_VALIDATE_EMAIL) ? mb_strtolower($termo) : null),
             ];
         }, $resposta['pessoas']);
 
@@ -172,9 +175,20 @@ class ResponsavelNwbSystemController extends Controller
         }
 
         return [
-            array_map(fn (array $p) => [...array_diff_key($p, ['cpf' => 1, 'email' => 1, 'telefone' => 1]), 'com_cpf' => $p['cpf'] !== null], $pessoas),
+            array_map(fn (array $p) => [...array_diff_key($p, ['cpf' => 1]), 'com_cpf' => $p['cpf'] !== null], $pessoas),
             $resposta['total'] > count($pessoas) ? 'Mostrando '.count($pessoas).' de '.$resposta['total'].' pessoas. Digite também o sobrenome para diminuir a lista.' : null,
         ];
+    }
+
+    private function telefone(string $telefone): ?string
+    {
+        $digitos = Cpf::digitos($telefone);
+
+        if (preg_match('/^(?:55)?(\d{2})(\d{4,5})(\d{4})$/', $digitos, $m)) {
+            return "({$m[1]}) {$m[2]}-{$m[3]}";
+        }
+
+        return strlen($digitos) >= 8 ? mb_substr(trim($telefone), 0, 30) : null;
     }
 
     /** Muita gente esta la toda em minusculas ou maiusculas; o nome sai no termo. */

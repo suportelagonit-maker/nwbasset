@@ -8,7 +8,7 @@ import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
 
 export type ResponsavelEscolhido = Record<string, unknown> & { id: number; nome: string };
 
-type Pessoa = { id: string; nome: string; campus: string | null; vinculos: string[]; telefone_final: string | null; com_cpf: boolean };
+type Pessoa = { id: string; nome: string; campus: string | null; vinculos: string[]; telefone_final: string | null; telefone: string | null; email: string | null; com_cpf: boolean };
 type Resultado = { cadastrados: ResponsavelEscolhido[]; pessoas: Pessoa[]; aviso: string | null };
 
 const VINCULOS: Record<string, string> = { colaborador: 'Colaborador', pastor: 'Pastor', voluntario: 'Voluntário' };
@@ -43,6 +43,7 @@ type Escolha = {
 };
 
 const LINHA = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-[10px] px-3 py-1.5 text-left transition hover:bg-[var(--nc-surface-elevated)] focus-visible:bg-[var(--nc-surface-elevated)] disabled:opacity-60';
+const DETALHE = 'block break-words text-[12px] leading-4 text-[var(--muted)]';
 const GRUPO = 'px-3 pb-1 pt-1.5 text-[12px] font-semibold text-[var(--muted)]';
 
 /** Pessoas do NWB System conforme se digita; escolher já cadastra como responsável. */
@@ -105,7 +106,9 @@ export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher
             <button key={item.id} type="button" className={LINHA} disabled={cadastrando !== null || item.status !== 'ativo'} onClick={() => onEscolher(item, false)}>
               <span className="min-w-0">
                 <span className="block text-[14px] font-medium leading-5 text-[var(--ink)]">{item.nome}</span>
-                <span className="block text-[12px] leading-4 text-[var(--muted)]">{[item.departamento_nome, item.status === 'ativo' ? null : 'Inativo'].filter(Boolean).join(' · ')}</span>
+                <span className={DETALHE}>{[item.departamento_nome, item.status === 'ativo' ? null : 'Inativo'].filter(Boolean).join(' · ')}</span>
+                {item.telefone ? <span className={DETALHE}>{String(item.telefone)}</span> : null}
+                {item.email ? <span className={DETALHE}>{String(item.email)}</span> : null}
               </span>
             </button>
           ))}
@@ -119,9 +122,9 @@ export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher
             <button key={pessoa.id} type="button" className={LINHA} disabled={cadastrando !== null} onClick={() => void escolher(pessoa)}>
               <span className="min-w-0">
                 <span className="block text-[14px] font-medium leading-5 text-[var(--ink)]">{pessoa.nome}</span>
-                <span className="block text-[12px] leading-4 text-[var(--muted)]">
-                  {[pessoa.campus, ...pessoa.vinculos.map((v) => VINCULOS[v] ?? v), pessoa.telefone_final ? `Telefone final ${pessoa.telefone_final}` : null].filter(Boolean).join(' · ')}
-                </span>
+                <span className={DETALHE}>{[pessoa.campus, ...pessoa.vinculos.map((v) => VINCULOS[v] ?? v)].filter(Boolean).join(' · ')}</span>
+                {pessoa.telefone || pessoa.telefone_final ? <span className={DETALHE}>{pessoa.telefone ?? `Telefone final ${pessoa.telefone_final}`}</span> : null}
+                {pessoa.email ? <span className={DETALHE}>{pessoa.email}</span> : null}
               </span>
               {cadastrando === pessoa.id ? <span className="shrink-0 text-[12px] font-semibold text-[var(--accent-deep)]">Cadastrando...</span> : null}
             </button>
