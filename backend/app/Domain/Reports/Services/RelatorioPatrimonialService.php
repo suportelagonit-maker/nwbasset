@@ -108,7 +108,6 @@ class RelatorioPatrimonialService
         $ultimasPorBem = DB::table('depreciacoes_bens')
             ->selectRaw('DISTINCT ON (bem_patrimonial_id) id')
             ->whereRaw("COALESCE(base_regra, 'fiscal') = 'fiscal'")
-            ->when($empresaId !== null, fn ($q) => $q->where('empresa_id', $empresaId))
             ->orderBy('bem_patrimonial_id')
             ->orderByRaw('competencia DESC NULLS LAST')
             ->orderByDesc('data_calculo')
@@ -121,8 +120,9 @@ class RelatorioPatrimonialService
             ->orderByDesc('data_calculo')
             ->orderByDesc('id');
 
+        // Pela empresa do bem: o que veio de outra traz a ultima posicao de la.
         if ($empresaId !== null) {
-            $query->where('empresa_id', $empresaId);
+            $query->whereHas('bemPatrimonial', fn ($q) => $q->where('empresa_id', $empresaId));
         }
 
         $calculados = $query->get()->map(fn (DepreciacaoBem $depreciacao) => [

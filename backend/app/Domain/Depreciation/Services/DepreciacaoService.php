@@ -206,6 +206,14 @@ class DepreciacaoService
 
         $baseRegra = trim((string) ($data['base_regra'] ?? 'fiscal'));
         $competencia = Carbon::parse($data['data_calculo'] ?? now())->startOfMonth();
+        $entrada = $this->razaoService->entradasNaEmpresa($empresaId, $bem->id)[$bem->id] ?? null;
+
+        if ($entrada !== null && $competencia->toDateString() < $entrada) {
+            throw ValidationException::withMessages([
+                'data_calculo' => 'Neste mês o bem ainda era de outra empresa. A depreciação dele está lá.',
+            ]);
+        }
+
         $cronograma = $this->cronogramaService->gerar($bem, $baseRegra, $competencia->toDateString());
 
         if (! $cronograma['depreciavel']) {

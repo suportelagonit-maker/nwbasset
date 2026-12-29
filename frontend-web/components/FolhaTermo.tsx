@@ -3,7 +3,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
 import LogoDoTermo from '@/components/LogoDoTermo';
-import { dataBr, dataHoraBr, type ItemTermo, type TermoCompleto } from '@/lib/termos-entrega';
+import { dataBr, dataHoraBr, type ItemTermo, type TermoCompleto, type TransferenciaNoTermo } from '@/lib/termos-entrega';
 
 import './folha-termo.css';
 
@@ -20,7 +20,7 @@ type Grupo = { chave: string; item: ItemTermo; itens: ItemTermo[] };
 function agrupar(itens: ItemTermo[]): Grupo[] {
   const grupos = new Map<string, Grupo>();
   for (const item of itens) {
-    const chave = JSON.stringify([item.nome, item.marca, item.modelo, item.local, item.estado, item.acessorios].map((valor) => (valor ?? '').trim().toLowerCase()));
+    const chave = JSON.stringify([item.nome, item.marca, item.modelo, item.setor, item.local, item.estado, item.acessorios].map((valor) => (valor ?? '').trim().toLowerCase()));
     const grupo = grupos.get(chave) ?? { chave, item, itens: [] };
     grupo.itens.push(item);
     grupos.set(chave, grupo);
@@ -40,12 +40,29 @@ function faixas(tombos: string[]): string[] {
   return partes.flatMap((parte) => (parte.length > 2 ? [`${parte[0]} a ${parte[parte.length - 1]}`] : parte));
 }
 
+type Mudanca = { chave: string; dados: TransferenciaNoTermo; tombos: string[] };
+
+/** Bens que vieram juntos, do mesmo lugar, ficam em um quadro só. */
+function mudancas(itens: ItemTermo[]): Mudanca[] {
+  const grupos = new Map<string, Mudanca>();
+  for (const item of itens) {
+    if (!item.transferencia) continue;
+    const { data, motivo, de, para } = item.transferencia;
+    const chave = JSON.stringify([data, motivo, de, para]);
+    const grupo = grupos.get(chave) ?? { chave, dados: item.transferencia, tombos: [] };
+    grupo.tombos.push(item.tombo ?? '');
+    grupos.set(chave, grupo);
+  }
+  return [...grupos.values()];
+}
+
 const maiuscula = (valor: string | null) => (valor ? valor.charAt(0).toUpperCase() + valor.slice(1) : '');
 
 /** Uma via do termo. Diminui a letra até caber em uma folha A4. */
 export default function FolhaTermo({ termo, via, empresaId = null, logoUrl }: { termo: TermoCompleto; via?: string; empresaId?: number | null; logoUrl: string | null }) {
   const folha = useRef<HTMLElement>(null);
   const grupos = useMemo(() => agrupar(termo.itens), [termo.itens]);
+  const transferencias = useMemo(() => mudancas(termo.itens), [termo.itens]);
   const [abertura, ...clausulas] = termo.texto.split('\n').map((linha) => linha.trim()).filter(Boolean);
 
   useLayoutEffect(() => {
@@ -84,7 +101,7 @@ export default function FolhaTermo({ termo, via, empresaId = null, logoUrl }: { 
         <div className="folha-termo__logo"><LogoDoTermo empresaId={empresaId} nome={termo.empresa.fantasia} logoUrl={logoUrl} /></div>
         <div className="folha-termo__titulo">
           <h2>Termo de responsabilidade</h2>
-          <p>Guarda e uso de bens</p>
+          <p>{transferencias.length > 0 ? 'Transferência, guarda e uso de bens' : 'Guarda e uso de bens'}</p>
         </div>
         <div className="folha-termo__numero">
           <b>{termo.numero}</b>
@@ -106,14 +123,40 @@ export default function FolhaTermo({ termo, via, empresaId = null, logoUrl }: { 
           <dd>
             <b>{termo.pessoa.nome}</b>
             <span>CPF {mascara(termo.pessoa.cpf, 'cpf') || <i />}</span>
-            <span>{[termo.pessoa.cargo, termo.pessoa.departamento].filter(Boolean).join(' · ')}</span>
+            <span>{[termo.pessoa.cargo, termo.pessoa.departamento ? `Setor ${termo.pessoa.departamento}` : null].filter(Boolean).join(' · ')}</span>
           </dd>
         </div>
       </dl>
 
+      {transferencias.length > 0 ? (
+        <>
+          <h3>Transferência</h3>
+          {transferencias.map(({ chave, dados, tombos }) => {
+            const entreEmpresas = dados.de.cnpj !== dados.para.cnpj || dados.de.empresa !== dados.para.empresa;
+            return (
+              <div key={chave} className="folha-termo__mudanca">
+                <dl>
+                  {([['De', dados.de], ['Para', dados.para]] as const).map(([rotulo, lado]) => (
+                    <div key={rotulo}>
+                      <dt>{rotulo}</dt>
+                      <dd>
+                        <b>{lado.responsavel ?? 'Sem responsável'}</b>
+                        <span>{[lado.setor, lado.local].filter(Boolean).join(' · ')}</span>
+                        {entreEmpresas ? <span>{[lado.empresa, lado.cnpj ? `CNPJ ${mascara(lado.cnpj, 'cnpj')}` : null].filter(Boolean).join(' · ')}</span> : null}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p>Em {dataBr(dados.data)}. Motivo: {dados.motivo}.{transferencias.length > 1 || tombos.length < termo.itens.length ? ` Patrimônio: ${faixas(tombos).join(', ')}.` : ''}</p>
+              </div>
+            );
+          })}
+        </>
+      ) : null}
+
       <h3>Bens entregues <span>{termo.itens.length === 1 ? '1 item' : `${termo.itens.length} itens`}</span></h3>
       <table>
-        <thead><tr><th>Qtd.</th><th>Bem</th><th>Patrimônio</th><th>Local</th><th>Estado e acessórios</th></tr></thead>
+        <thead><tr><th>Qtd.</th><th>Bem</th><th>Patrimônio</th><th>Setor e local</th><th>Estado e acessórios</th></tr></thead>
         <tbody>
           {grupos.map(({ chave, item, itens }) => {
             const comSerie = itens.some((unidade) => unidade.serie);
@@ -128,7 +171,7 @@ export default function FolhaTermo({ termo, via, empresaId = null, logoUrl }: { 
                       : faixas(itens.map((unidade) => unidade.tombo ?? '')).map((faixa) => <span key={faixa}>{faixa}</span>)}
                   </span>
                 </td>
-                <td>{item.local}</td>
+                <td>{item.setor}{item.setor && item.local ? <small>{item.local}</small> : item.local}</td>
                 <td>{[maiuscula(item.estado), item.acessorios].filter(Boolean).join('. ')}</td>
               </tr>
             );

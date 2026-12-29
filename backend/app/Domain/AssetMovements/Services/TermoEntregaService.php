@@ -6,6 +6,7 @@ use App\Domain\AssetMovements\Models\ResponsabilidadeBem;
 use App\Domain\AssetMovements\Models\TermoEntrega;
 use App\Domain\AssetMovements\Models\TermoEntregaArquivo;
 use App\Domain\AssetMovements\Models\TermoEntregaItem;
+use App\Domain\AssetMovements\Models\TransferenciaBem;
 use App\Domain\AssetRegistry\Models\BemPatrimonial;
 use App\Domain\Audit\Services\LogOperacaoPatrimonialService;
 use App\Domain\Organization\Models\Empresa;
@@ -44,7 +45,7 @@ class TermoEntregaService
                 ->where('empresa_id', $empresaId)->findOrFail($dados['responsavel_id']);
             $acessorios = collect($dados['itens'])->pluck('acessorios', 'bem_patrimonial_id');
             $bens = BemPatrimonial::query()
-                ->with(['tipoProduto:id,nome', 'local:id,nome', 'itemTermoAtivo.termo'])
+                ->with(['tipoProduto:id,nome', 'local:id,nome', 'departamento:id,nome', 'itemTermoAtivo.termo'])
                 ->where('empresa_id', $empresaId)
                 ->whereIn('id', $acessorios->keys())
                 ->orderBy('numero_tombo')
@@ -88,8 +89,10 @@ class TermoEntregaService
                         'marca' => $bem->marca,
                         'modelo' => $bem->modelo,
                         'serie' => $bem->numero_serie,
+                        'setor' => $bem->departamento?->nome,
                         'local' => $bem->local?->nome,
                         'estado' => $bem->estado_conservacao,
+                        'transferencia' => $this->transferenciaADescrever($bem, $responsavel),
                     ],
                 ]);
             }
@@ -98,6 +101,44 @@ class TermoEntregaService
 
             return $termo;
         });
+    }
+
+    /**
+     * O bem chegou a esta pessoa por transferencia? O termo diz de onde veio.
+     * Cada transferencia entra uma vez: termo seguinte ja e entrega comum.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function transferenciaADescrever(BemPatrimonial $bem, Responsavel $responsavel): ?array
+    {
+        $ultima = TransferenciaBem::query()
+            ->with(TransferenciaBem::PARA_EXIBIR)
+            ->where('bem_patrimonial_id', $bem->id)
+            ->orderByDesc('data_transferencia')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($ultima === null
+            || (int) $ultima->destino_empresa_id !== (int) $bem->empresa_id
+            || (int) $ultima->destino_local_id !== (int) $bem->local_id
+            || ! in_array($ultima->destino_responsavel_id, [null, $responsavel->id], true)) {
+            return null;
+        }
+
+        $jaDescrita = TermoEntregaItem::query()
+            ->where('bem_patrimonial_id', $bem->id)
+            ->where('created_at', '>=', $ultima->created_at)
+            ->where(fn ($consulta) => $consulta->whereNull('transferencia_id')->orWhere('transferencia_id', '<>', $ultima->id))
+            ->whereHas('termo', fn ($consulta) => $consulta->where('status', '<>', TermoEntrega::CANCELADO))
+            ->exists();
+
+        return $jaDescrita ? null : [
+            'id' => $ultima->id,
+            'data' => $ultima->data_transferencia->toDateString(),
+            'motivo' => $ultima->motivo,
+            'de' => $ultima->origem(),
+            'para' => ['responsavel' => $responsavel->nome] + $ultima->destino(),
+        ];
     }
 
     /** Guarda a via assinada. Na primeira, os bens passam para o nome da pessoa. */
@@ -204,15 +245,16 @@ class TermoEntregaService
     }
 
     /** O responsavel de um bem em termo ativo so muda pela transferencia ou pela devolucao. */
-    public function garantirForaDeTermo(int $bemId, string $campo): void
+    public function garantirForaDeTermo(int $bemId, string $campo, string $saida = 'Para mudar o responsável, registre a transferência ou a devolução.'): void
     {
         $item = $this->itemAtivo($bemId);
 
         if ($item !== null) {
             throw ValidationException::withMessages([$campo => sprintf(
-                'O bem está no termo %s, com %s. Para mudar o responsável, registre a transferência ou a devolução.',
+                'O bem está no termo %s, com %s. %s',
                 $item->termo->numero,
                 $item->termo->dados['responsavel']['nome'],
+                $saida,
             )]);
         }
     }

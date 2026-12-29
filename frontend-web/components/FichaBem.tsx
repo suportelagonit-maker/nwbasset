@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { BotaoPermitido, usePode } from '@/components/Permissoes';
 import { useEscapeToClose } from '@/hooks/use-escape-to-close';
+import { enderecoNovoTermo } from '@/lib/termos-entrega';
 import { formatarValor, moedaEstrangeira, simboloDaMoeda } from '@/lib/moeda';
 
 type Registro = Record<string, unknown>;
@@ -176,6 +177,7 @@ export default function FichaBem({
 }) {
   const fotos = (Array.isArray(bem.imagens) ? bem.imagens : []) as Arquivo[];
   const documentos = (Array.isArray(bem.documentos) ? bem.documentos : []) as Arquivo[];
+  const pode = usePode();
   const [atual, setAtual] = useState(0);
   const [ampliada, setAmpliada] = useState(false);
   const foto = fotos[atual] ?? fotos[0];
@@ -267,6 +269,12 @@ export default function FichaBem({
                 ['Filial', ligado('filiais', bem.filial_id)],
               ]}
             />
+            {pode('movimentacoes.criar') && bem.status_bem !== 'baixado' ? (
+              <div className="flex flex-wrap gap-2">
+                <Link href={`/dashboard/modulos/transferencias-bens?bens=${bem.id}`} prefetch={false} className="admin-btn-secondary">Transferir</Link>
+                {termo ? null : <Link href={enderecoNovoTermo([Number(bem.id)], Number(bem.responsavel_id) || null)} prefetch={false} className="admin-btn-secondary">Gerar termo</Link>}
+              </div>
+            ) : null}
             <Grupo
               titulo={doacao ? 'Doação recebida' : 'Compra'}
               linhas={[

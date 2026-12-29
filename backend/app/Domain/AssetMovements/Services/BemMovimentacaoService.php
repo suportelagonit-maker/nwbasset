@@ -9,15 +9,19 @@ use App\Domain\AssetMovements\Models\ResponsabilidadeBem;
 use App\Domain\AssetMovements\Models\TermoEntregaItem;
 use App\Domain\AssetMovements\Models\TransferenciaBem;
 use App\Domain\AssetRegistry\Models\BemPatrimonial;
+use App\Domain\Organization\Models\Local;
 use App\Domain\Organization\Models\Responsavel;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class BemMovimentacaoService
 {
-    public function __construct(private readonly TermoEntregaService $termos)
-    {
+    public function __construct(
+        private readonly TermoEntregaService $termos,
+        private readonly MudancaDeEmpresaService $mudanca,
+    ) {
     }
 
     public function registrarHistoricoLocalizacao(array $data): HistoricoLocalizacaoBem
@@ -55,12 +59,55 @@ class BemMovimentacaoService
         });
     }
 
+    /**
+     * Leva um ou mais bens para outro local, outra pessoa ou outra empresa.
+     * Ou vao todos, ou nao vai nenhum.
+     *
+     * @param array<string, mixed> $dados
+     * @return Collection<int, TransferenciaBem>
+     */
+    public function mover(int $empresaId, array $dados): Collection
+    {
+        return DB::transaction(function () use ($empresaId, $dados): Collection {
+            $escolhido = ($dados['destino_local_id'] ?? null) ? Local::query()->findOrFail($dados['destino_local_id']) : null;
+            $outraEmpresa = $escolhido !== null && (int) $escolhido->empresa_id !== $empresaId;
+            $pessoa = $dados['destino_responsavel_id'] ?? null;
+
+            return new Collection(collect($dados['bens'])->sort()->values()->map(function ($bemId) use ($empresaId, $dados, $escolhido, $outraEmpresa, $pessoa): TransferenciaBem {
+                $bem = $this->obterBem((int) $bemId);
+                $destino = $escolhido ?? $bem->local()->firstOrFail();
+
+                return $this->registrarTransferencia([
+                    'bem_patrimonial_id' => $bem->id,
+                    'empresa_id' => $empresaId,
+                    'filial_id' => $bem->filial_id,
+                    'origem_unidade_administrativa_id' => $bem->unidade_administrativa_id,
+                    'origem_departamento_id' => $bem->departamento_id,
+                    'origem_local_id' => $bem->local_id,
+                    'origem_responsavel_id' => $bem->responsavel_id,
+                    'destino_empresa_id' => $destino->empresa_id,
+                    'destino_filial_id' => $destino->filial_id,
+                    'destino_unidade_administrativa_id' => $destino->unidade_administrativa_id,
+                    'destino_departamento_id' => $destino->departamento_id,
+                    'destino_local_id' => $destino->id,
+                    // Sem pessoa nova, na mesma empresa, continua com quem esta.
+                    'destino_responsavel_id' => $pessoa ?? ($outraEmpresa ? null : $bem->responsavel_id),
+                    'atualizar_responsavel_bem' => $pessoa !== null,
+                    'data_transferencia' => $dados['data_transferencia'],
+                    'motivo' => $dados['motivo'],
+                    'observacoes' => $dados['observacoes'] ?? null,
+                ]);
+            })->all());
+        });
+    }
+
     public function registrarTransferencia(array $data): TransferenciaBem
     {
         return DB::transaction(function () use ($data): TransferenciaBem {
             $bem = $this->obterBem($data['bem_patrimonial_id']);
             $this->assertBemContexto($bem, $data['empresa_id'], $data['filial_id']);
             $this->assertBemNaoBaixado($bem);
+            $data += ['destino_empresa_id' => $data['empresa_id'], 'destino_filial_id' => $data['filial_id']];
             $data = $this->resolverResponsaveisDaTransferencia($bem, $data);
             $this->assertOrigemAtual($bem, $data);
 
@@ -69,16 +116,24 @@ class BemMovimentacaoService
             $this->garantirHistoricoDaOrigem($bem, $data['data_transferencia']);
             $this->encerrarHistoricoAtual($bem, $data['data_transferencia']);
             $this->criarHistoricoDestino($transferencia);
-            $this->aplicarResponsavelDestinoNoBem($bem, $data);
-            $this->termos->aoTransferir($bem, $transferencia->id, $data['data_transferencia'], $this->mudaResponsavel($data));
+
+            if ($transferencia->mudaDeEmpresa()) {
+                $this->mudanca->mudar($bem, $transferencia->destino_empresa_id, [
+                    'filial_id' => $transferencia->destino_filial_id,
+                    'unidade_administrativa_id' => $transferencia->destino_unidade_administrativa_id,
+                    'departamento_id' => $transferencia->destino_departamento_id,
+                    'local_id' => $transferencia->destino_local_id,
+                ], $transferencia->destino_responsavel_id, $data['data_transferencia']);
+            } else {
+                $this->aplicarResponsavelDestinoNoBem($bem, $data);
+            }
+
+            $this->termos->aoTransferir($bem, $transferencia->id, $data['data_transferencia'], $transferencia->mudaDeEmpresa() || $this->mudaResponsavel($data));
             $this->sincronizarLocalizacaoDoBem($bem->fresh());
-            app(LogOperacaoPatrimonialService::class)->registrar(
-                'TRANSFERENCIA_BEM',
-                $transferencia,
-                $transferencia->empresa_id,
-                [],
-                $transferencia->toArray(),
-            );
+
+            foreach (array_unique([(int) $transferencia->empresa_id, (int) $transferencia->destino_empresa_id]) as $empresaId) {
+                app(LogOperacaoPatrimonialService::class)->registrar('TRANSFERENCIA_BEM', $transferencia, $empresaId, [], $transferencia->toArray());
+            }
 
             return $transferencia->fresh();
         });
@@ -89,6 +144,12 @@ class BemMovimentacaoService
         return DB::transaction(function () use ($transferencia, $data): TransferenciaBem {
             $bem = $transferencia->bemPatrimonial()->lockForUpdate()->firstOrFail();
             $historicoRelacionado = $this->encontrarHistoricoDaTransferencia($transferencia);
+
+            // O bem ja esta em outra empresa: refazer o caminho daqui baguncaria o de la.
+            if ($transferencia->mudaDeEmpresa() || (int) $bem->empresa_id !== (int) $transferencia->empresa_id) {
+                return $this->atualizarSoOTexto($transferencia, $historicoRelacionado, $data);
+            }
+
             $payload = [
                 ...$transferencia->only([
                     'bem_patrimonial_id',
@@ -98,6 +159,8 @@ class BemMovimentacaoService
                     'origem_departamento_id',
                     'origem_local_id',
                     'origem_responsavel_id',
+                    'destino_empresa_id',
+                    'destino_filial_id',
                     'destino_unidade_administrativa_id',
                     'destino_departamento_id',
                     'destino_local_id',
@@ -119,8 +182,8 @@ class BemMovimentacaoService
 
             if ($historicoRelacionado) {
                 $historicoRelacionado->update([
-                    'empresa_id' => $transferencia->empresa_id,
-                    'filial_id' => $transferencia->filial_id,
+                    'empresa_id' => $transferencia->destino_empresa_id,
+                    'filial_id' => $transferencia->destino_filial_id,
                     'unidade_administrativa_id' => $transferencia->destino_unidade_administrativa_id,
                     'departamento_id' => $transferencia->destino_departamento_id,
                     'local_id' => $transferencia->destino_local_id,
@@ -139,18 +202,42 @@ class BemMovimentacaoService
         });
     }
 
+    /** @param array<string, mixed> $data */
+    private function atualizarSoOTexto(TransferenciaBem $transferencia, ?HistoricoLocalizacaoBem $historico, array $data): TransferenciaBem
+    {
+        foreach (['destino_unidade_administrativa_id', 'destino_departamento_id', 'destino_local_id', 'destino_responsavel_id', 'data_transferencia'] as $campo) {
+            $atual = $campo === 'data_transferencia' ? $transferencia->data_transferencia->toDateString() : (string) $transferencia->{$campo};
+            $novo = $campo === 'data_transferencia' ? Carbon::parse($data[$campo] ?? $atual)->toDateString() : (string) ($data[$campo] ?? $atual);
+
+            if ($novo !== $atual) {
+                throw ValidationException::withMessages([
+                    $campo => 'O bem mudou de empresa. Aqui só dá para corrigir o motivo e as observações; para mudar o destino, exclua a transferência e faça outra.',
+                ]);
+            }
+        }
+
+        $transferencia->update(collect($data)->only(['motivo', 'observacoes'])->all());
+        $historico?->update(['observacoes' => $this->montarObservacaoTransferencia($transferencia)]);
+
+        return $transferencia->fresh();
+    }
+
     public function removerTransferencia(TransferenciaBem $transferencia): void
     {
         DB::transaction(function () use ($transferencia): void {
-            $bem = $transferencia->bemPatrimonial()->firstOrFail();
+            $bem = $transferencia->bemPatrimonial()->lockForUpdate()->firstOrFail();
             $historicoRelacionado = $this->encontrarHistoricoDaTransferencia($transferencia);
             $ultimaId = TransferenciaBem::query()
                 ->where('bem_patrimonial_id', $bem->id)
                 ->orderByDesc('data_transferencia')
                 ->orderByDesc('id')
                 ->value('id');
-            $desfazer = (int) $ultimaId === (int) $transferencia->id
-                && (int) $bem->local_id === (int) $transferencia->destino_local_id;
+            $ultima = (int) $ultimaId === (int) $transferencia->id;
+            $desfazer = $ultima && ($transferencia->mudaDeEmpresa() || (int) $bem->local_id === (int) $transferencia->destino_local_id);
+
+            if ($transferencia->mudaDeEmpresa()) {
+                $this->desfazerMudancaDeEmpresa($bem, $transferencia, $ultima);
+            }
 
             if ($historicoRelacionado) {
                 $historicoRelacionado->delete();
@@ -159,11 +246,32 @@ class BemMovimentacaoService
             if ($desfazer) {
                 $this->termos->aoDesfazer($bem, TermoEntregaItem::TRANSFERENCIA, $transferencia->id);
                 $this->devolverBemParaOrigem($bem, $transferencia);
+
+                if ($transferencia->mudaDeEmpresa()) {
+                    $this->mudanca->reabrirResponsabilidade($bem, $transferencia->data_transferencia->toDateString());
+                }
             }
 
             $transferencia->delete();
             $this->sincronizarLocalizacaoDoBem($bem->fresh());
         });
+    }
+
+    /** Volta o bem para a empresa de onde saiu, se nada aconteceu com ele depois. */
+    private function desfazerMudancaDeEmpresa(BemPatrimonial $bem, TransferenciaBem $transferencia, bool $ultima): void
+    {
+        if (! $ultima || (int) $bem->empresa_id !== (int) $transferencia->destino_empresa_id) {
+            throw ValidationException::withMessages(['bem_patrimonial_id' => 'O bem já foi transferido de novo. Desfaça primeiro a transferência mais recente.']);
+        }
+
+        $this->assertBemNaoBaixado($bem);
+        $this->termos->garantirForaDeTermo($bem->id, 'bem_patrimonial_id', 'Cancele o termo ou registre a devolução antes de desfazer.');
+        $this->mudanca->mudar($bem, $transferencia->empresa_id, [
+            'filial_id' => $transferencia->filial_id,
+            'unidade_administrativa_id' => $transferencia->origem_unidade_administrativa_id,
+            'departamento_id' => $transferencia->origem_departamento_id,
+            'local_id' => $transferencia->origem_local_id,
+        ], $transferencia->origem_responsavel_id, $transferencia->data_transferencia->toDateString());
     }
 
     public function registrarBaixa(array $data): BaixaBem
@@ -279,6 +387,8 @@ class BemMovimentacaoService
     {
         $historicoAtual = HistoricoLocalizacaoBem::query()
             ->where('bem_patrimonial_id', $bem->id)
+            // O que veio de outra empresa traz o historico de la.
+            ->where('empresa_id', $bem->empresa_id)
             ->orderByRaw('CASE WHEN data_fim IS NULL THEN 0 ELSE 1 END')
             ->orderByDesc('data_inicio')
             ->orderByDesc('id')
@@ -286,6 +396,10 @@ class BemMovimentacaoService
 
         if (! $historicoAtual) {
             return;
+        }
+
+        if ((int) $bem->filial_id !== (int) $historicoAtual->filial_id) {
+            $this->mudanca->levarAnexos($bem, $bem->empresa_id, $historicoAtual->filial_id);
         }
 
         $bem->update([
@@ -302,6 +416,7 @@ class BemMovimentacaoService
 
         $responsabilidadeAtual = ResponsabilidadeBem::query()
             ->where('bem_patrimonial_id', $bem->id)
+            ->where('empresa_id', $bem->empresa_id)
             ->where('data_inicio', '<=', $hoje)
             ->where(function ($query) use ($hoje): void {
                 $query->whereNull('data_fim')
@@ -411,7 +526,12 @@ class BemMovimentacaoService
             ->first()
             ?->update(['data_fim' => null]);
 
+        if ((int) $bem->filial_id !== (int) $transferencia->filial_id) {
+            $this->mudanca->levarAnexos($bem, $bem->empresa_id, $transferencia->filial_id);
+        }
+
         $dados = [
+            'filial_id' => $transferencia->filial_id,
             'unidade_administrativa_id' => $transferencia->origem_unidade_administrativa_id,
             'departamento_id' => $transferencia->origem_departamento_id,
             'local_id' => $transferencia->origem_local_id,
@@ -430,6 +550,7 @@ class BemMovimentacaoService
         $destinoDiferente = $data['origem_unidade_administrativa_id'] !== $data['destino_unidade_administrativa_id']
             || $data['origem_departamento_id'] !== $data['destino_departamento_id']
             || $data['origem_local_id'] !== $data['destino_local_id']
+            || $data['empresa_id'] !== $data['destino_empresa_id']
             // Passar o bem de uma pessoa para outra, na mesma sala, tambem e transferencia.
             || ($this->mudaResponsavel($data) && ($data['origem_responsavel_id'] ?? null) !== ($data['destino_responsavel_id'] ?? null));
 
@@ -468,8 +589,8 @@ class BemMovimentacaoService
     {
         return HistoricoLocalizacaoBem::query()->create([
             'bem_patrimonial_id' => $transferencia->bem_patrimonial_id,
-            'empresa_id' => $transferencia->empresa_id,
-            'filial_id' => $transferencia->filial_id,
+            'empresa_id' => $transferencia->destino_empresa_id,
+            'filial_id' => $transferencia->destino_filial_id,
             'unidade_administrativa_id' => $transferencia->destino_unidade_administrativa_id,
             'departamento_id' => $transferencia->destino_departamento_id,
             'local_id' => $transferencia->destino_local_id,
@@ -482,8 +603,8 @@ class BemMovimentacaoService
     {
         return HistoricoLocalizacaoBem::query()
             ->where('bem_patrimonial_id', $transferencia->bem_patrimonial_id)
-            ->where('empresa_id', $transferencia->empresa_id)
-            ->where('filial_id', $transferencia->filial_id)
+            ->where('empresa_id', $transferencia->destino_empresa_id)
+            ->where('filial_id', $transferencia->destino_filial_id)
             ->where('unidade_administrativa_id', $transferencia->destino_unidade_administrativa_id)
             ->where('departamento_id', $transferencia->destino_departamento_id)
             ->where('local_id', $transferencia->destino_local_id)
@@ -558,7 +679,6 @@ class BemMovimentacaoService
             $this->assertResponsavelContexto(
                 $data['origem_responsavel_id'],
                 (int) $data['empresa_id'],
-                (int) $data['filial_id'],
                 'origem_responsavel_id',
             );
         }
@@ -571,8 +691,7 @@ class BemMovimentacaoService
         if ($data['destino_responsavel_id'] !== null) {
             $this->assertResponsavelContexto(
                 $data['destino_responsavel_id'],
-                (int) $data['empresa_id'],
-                (int) $data['filial_id'],
+                (int) $data['destino_empresa_id'],
                 'destino_responsavel_id',
             );
         }
@@ -583,13 +702,11 @@ class BemMovimentacaoService
     protected function assertResponsavelContexto(
         int $responsavelId,
         int $empresaId,
-        int $filialId,
         string $field,
     ): void {
         $existeNoContexto = Responsavel::query()
             ->where('id', $responsavelId)
             ->where('empresa_id', $empresaId)
-            ->where('filial_id', $filialId)
             ->exists();
 
         if (! $existeNoContexto) {

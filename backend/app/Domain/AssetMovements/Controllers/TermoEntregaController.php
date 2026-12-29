@@ -4,10 +4,9 @@ namespace App\Domain\AssetMovements\Controllers;
 
 use App\Domain\AssetMovements\Models\TermoEntrega;
 use App\Domain\AssetMovements\Models\TermoEntregaArquivo;
+use App\Domain\AssetMovements\Queries\OpcoesDeMovimentacaoQuery;
 use App\Domain\AssetMovements\Services\AssinaturaTermoService;
 use App\Domain\AssetMovements\Services\TermoEntregaService;
-use App\Domain\AssetRegistry\Models\BemPatrimonial;
-use App\Domain\Organization\Models\Responsavel;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,43 +35,11 @@ class TermoEntregaController extends Controller
     }
 
     /** O que a tela de emissao precisa: pessoas e bens, dizendo quais ja estao em termo. */
-    public function opcoes(Request $request): JsonResponse
+    public function opcoes(Request $request, OpcoesDeMovimentacaoQuery $opcoes): JsonResponse
     {
         $empresaId = $this->empresaId($request);
 
-        $bens = BemPatrimonial::query()
-            ->with(['tipoProduto:id,nome', 'local:id,nome', 'responsavel:id,nome', 'imagens', 'itemTermoAtivo.termo'])
-            ->where('empresa_id', $empresaId)
-            ->whereRaw("COALESCE(status_bem, '') <> 'baixado'")
-            ->orderBy('numero_tombo')
-            ->get()
-            ->map(fn (BemPatrimonial $bem) => [
-                'id' => $bem->id,
-                'tombo' => $bem->numero_tombo,
-                'nome' => $bem->nome,
-                'detalhe' => implode(' ', array_filter([$bem->marca, $bem->modelo])),
-                'serie' => $bem->numero_serie,
-                'local' => $bem->local?->nome,
-                'responsavel' => $bem->responsavel?->nome,
-                'foto' => $bem->imagens->first()?->url,
-                'termo' => $bem->termoAtivo(),
-            ]);
-
-        $responsaveis = Responsavel::query()
-            ->with('departamento:id,nome')
-            ->where('empresa_id', $empresaId)
-            ->where('status', 'ativo')
-            ->orderBy('nome')
-            ->get()
-            ->map(fn (Responsavel $pessoa) => [
-                'id' => $pessoa->id,
-                'nome' => $pessoa->nome,
-                'cargo' => $pessoa->cargo,
-                'departamento' => $pessoa->departamento?->nome,
-                'tem_cpf' => trim((string) $pessoa->cpf) !== '',
-            ]);
-
-        return response()->json(['data' => ['bens' => $bens, 'responsaveis' => $responsaveis]]);
+        return response()->json(['data' => ['bens' => $opcoes->bens($empresaId), 'responsaveis' => $opcoes->responsaveis($empresaId)]]);
     }
 
     public function store(Request $request): JsonResponse

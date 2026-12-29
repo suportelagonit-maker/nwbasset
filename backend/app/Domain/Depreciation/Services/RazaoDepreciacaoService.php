@@ -59,8 +59,16 @@ class RazaoDepreciacaoService
             $gravados = 0;
             $semDepreciacao = 0;
             $total = 0.0;
+            $entradas = $this->entradasNaEmpresa($empresaId);
 
             foreach ($bens as $bem) {
+                // Mes em que o bem ainda era de outra empresa: a conta e de la.
+                if (isset($entradas[$bem->id]) && $mes->toDateString() < $entradas[$bem->id]) {
+                    $semDepreciacao++;
+
+                    continue;
+                }
+
                 $parcela = $this->cronograma->parcelaDaCompetencia($bem, $baseRegra, $mes->toDateString());
 
                 if ($parcela === null) {
@@ -132,6 +140,75 @@ class RazaoDepreciacaoService
             'valor_total' => $total,
             'detalhe' => $competencias,
         ];
+    }
+
+    /**
+     * O bem vai para outra empresa. Os meses anteriores ficam na atual, ja
+     * calculados; do mes da mudanca em diante, a conta e da outra.
+     */
+    public function encerrarNaEmpresa(BemPatrimonial $bem, int $empresaDestinoId, string $data): void
+    {
+        $mes = $this->competencia($data);
+        $fechado = FechamentoDepreciacao::query()
+            ->whereIn('empresa_id', [$bem->empresa_id, $empresaDestinoId])
+            ->whereDate('competencia', '>=', $mes->toDateString())
+            ->whereNotNull('fechado_em')
+            ->whereNull('reaberto_em')
+            ->orderByDesc('competencia')
+            ->first();
+
+        if ($fechado !== null) {
+            throw ValidationException::withMessages([
+                'data_transferencia' => 'A depreciação de '.Carbon::parse($fechado->competencia)->format('m/Y')
+                    .' já foi fechada. Use uma data depois desse mês ou reabra a competência.',
+            ]);
+        }
+
+        $entrada = $this->entradasNaEmpresa((int) $bem->empresa_id, $bem->id)[$bem->id] ?? null;
+        $lancados = DepreciacaoBem::query()
+            ->where('bem_patrimonial_id', $bem->id)
+            ->get(['base_regra', 'competencia'])
+            ->mapWithKeys(fn (DepreciacaoBem $linha): array => [$linha->base_regra.substr((string) $linha->competencia, 0, 10) => true]);
+        $bases = DepreciacaoBem::query()->where('empresa_id', $bem->empresa_id)->distinct()->pluck('base_regra')->push('fiscal')->unique();
+
+        foreach ($bases as $base) {
+            $parcelas = $this->cronograma->gerar($bem, $base, $mes->copy()->subMonth()->toDateString())['parcelas'];
+
+            foreach ($parcelas as $parcela) {
+                $competencia = $parcela->competenciaIso();
+
+                if (($entrada !== null && $competencia < $entrada)
+                    || $lancados->has($base.$competencia)
+                    || $this->competenciaFechada((int) $bem->empresa_id, $base, $this->competencia($competencia))) {
+                    continue;
+                }
+
+                $this->gravarParcela($bem, $base, $parcela);
+            }
+        }
+
+        DepreciacaoBem::query()
+            ->where('bem_patrimonial_id', $bem->id)
+            ->whereDate('competencia', '>=', $mes->toDateString())
+            ->delete();
+    }
+
+    /**
+     * Mes em que cada bem veio de outra empresa.
+     *
+     * @return array<int, string>
+     */
+    public function entradasNaEmpresa(int $empresaId, ?int $bemId = null): array
+    {
+        return DB::table('transferencias_bens')
+            ->where('destino_empresa_id', $empresaId)
+            ->whereColumn('empresa_id', '<>', 'destino_empresa_id')
+            ->when($bemId !== null, fn ($consulta) => $consulta->where('bem_patrimonial_id', $bemId))
+            ->groupBy('bem_patrimonial_id')
+            ->selectRaw("bem_patrimonial_id, date_trunc('month', max(data_transferencia))::date as entrada")
+            ->pluck('entrada', 'bem_patrimonial_id')
+            ->map(fn ($entrada): string => substr((string) $entrada, 0, 10))
+            ->all();
     }
 
     /** Fecha a competencia: o mes para de ser recalculado. */

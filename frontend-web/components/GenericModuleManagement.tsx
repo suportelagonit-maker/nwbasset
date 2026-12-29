@@ -795,7 +795,6 @@ const DESCRICAO_DA_TELA: Record<string, string> = {
   divergencias: "O que a contagem encontrou de diferente do cadastro, e o que foi feito.",
   conciliacoes: "O resultado de cada inventário: quantos bens eram esperados e quantos foram encontrados.",
   auditorias: "Registro de quem conferiu cada inventário.",
-  "transferencias-bens": "Mudanças de sala, departamento ou responsável.",
   "baixas-bens": "Bens que saíram do patrimônio, com a data e o motivo.",
   "historico-localizacao-bens": "Por onde cada bem passou. As transferências entram aqui sozinhas.",
 };
@@ -901,7 +900,6 @@ export default function GenericModuleManagement({
   const isAssetAttachmentsStep = isAssetModule && currentStep?.key === "anexos";
   const isResponsaveisModule = config.key === "responsaveis";
   const isResponsabilidadeBensModule = config.key === "responsabilidade-bens";
-  const isTransferenciasBensModule = config.key === "transferencias-bens";
   const selectedImages = getRecordImages(selectedRecord);
   const selectedDocuments = getRecordDocuments(selectedRecord);
   const visibleImages = selectedImages.slice(0, 5);
@@ -1015,21 +1013,6 @@ export default function GenericModuleManagement({
           (stepFieldOrder.get(b.name) ?? Number.MAX_SAFE_INTEGER),
       );
   }, [config.fields, currentStep, form, lookups]);
-  const transferenciaBemSelecionado = useMemo(() => {
-    if (!isTransferenciasBensModule) {
-      return null;
-    }
-    const bemSelecionadoId = String(form.bem_patrimonial_id ?? "");
-    if (!bemSelecionadoId) {
-      return null;
-    }
-    return (
-      (lookups.bens ?? []).find(
-        (bem) => String(bem.id ?? "") === bemSelecionadoId,
-      ) ?? null
-    );
-  }, [form.bem_patrimonial_id, isTransferenciasBensModule, lookups.bens]);
-
   useEffect(() => {
     if (!isAssetModule || !modalMode || isReadOnly) {
       return;
@@ -1448,31 +1431,6 @@ export default function GenericModuleManagement({
       });
       if (isAssetModule && ["moeda", "valor_moeda", "cotacao"].includes(field.name)) {
         return converterMoeda(current, next);
-      }
-      if (isTransferenciasBensModule && field.name === "bem_patrimonial_id") {
-        const bemSelecionado = (lookups.bens ?? []).find(
-          (bem) => String(bem.id ?? "") === String(value ?? ""),
-        );
-        if (bemSelecionado) {
-          next.origem_unidade_administrativa_id = String(
-            bemSelecionado.unidade_administrativa_id ?? "",
-          );
-          next.origem_departamento_id = String(
-            bemSelecionado.departamento_id ?? "",
-          );
-          next.origem_local_id = String(bemSelecionado.local_id ?? "");
-          next.origem_responsavel_id = String(
-            bemSelecionado.responsavel_id ?? "",
-          );
-          if (!next.filial_id && bemSelecionado.filial_id) {
-            next.filial_id = String(bemSelecionado.filial_id);
-          }
-        } else {
-          next.origem_unidade_administrativa_id = "";
-          next.origem_departamento_id = "";
-          next.origem_local_id = "";
-          next.origem_responsavel_id = "";
-        }
       }
       return next;
     });
@@ -3265,67 +3223,6 @@ export default function GenericModuleManagement({
                       </div>
                     ) : (
                       <div className="space-y-2.5">
-                        {isTransferenciasBensModule ? (
-                          <section className="rounded-[16px] border border-[var(--line)] bg-[var(--nc-card)] px-3 py-2.5">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-                              Contexto do bem para transferência
-                            </p>
-                            {transferenciaBemSelecionado ? (
-                              <div className="mt-2.5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                                <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-2.5 py-2">
-                                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                                    Responsável atual
-                                  </p>
-                                  <p className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
-                                    {transferenciaBemSelecionado.responsavel_id
-                                      ? getLookupLabel(
-                                          "responsaveis",
-                                          transferenciaBemSelecionado.responsavel_id,
-                                        )
-                                      : "Sem responsavel"}
-                                  </p>
-                                </div>
-                                <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-2.5 py-2">
-                                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                                    Unidade atual
-                                  </p>
-                                  <p className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
-                                    {getLookupLabel(
-                                      "unidades",
-                                      transferenciaBemSelecionado.unidade_administrativa_id,
-                                    )}
-                                  </p>
-                                </div>
-                                <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-2.5 py-2">
-                                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                                    Departamento atual
-                                  </p>
-                                  <p className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
-                                    {getLookupLabel(
-                                      "departamentos",
-                                      transferenciaBemSelecionado.departamento_id,
-                                    )}
-                                  </p>
-                                </div>
-                                <div className="rounded-[12px] border border-[var(--line)] bg-[var(--nc-surface-elevated)] px-2.5 py-2">
-                                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                                    Local atual
-                                  </p>
-                                  <p className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
-                                    {getLookupLabel(
-                                      "locais",
-                                      transferenciaBemSelecionado.local_id,
-                                    )}
-                                  </p>
-                                </div>
-                              </div>
-                            ) : (
-                              <p className="mt-2 text-[12px] text-[var(--muted)]">
-                                Selecione um bem patrimonial para visualizar o responsável e a estrutura atual antes da transferência.
-                              </p>
-                            )}
-                          </section>
-                        ) : null}
                         <div className={`grid gap-2.5 ${stepFormGridClassName}`}>
                         
                         {visibleFields.map((field) => {

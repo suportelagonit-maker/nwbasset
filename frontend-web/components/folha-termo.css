@@ -29,6 +29,14 @@
 .folha-termo__partes dt { font-size: 0.8em; font-weight: 600; color: var(--marca); }
 .folha-termo__partes dd { display: grid; margin: 0; font-size: 0.92em; color: #4a4a55; }
 .folha-termo__partes b { font-size: 1.12em; font-weight: 600; color: #17171c; }
+.folha-termo__mudanca { border: 1px solid var(--traco); border-left: 1mm solid var(--marca); padding: 1.6mm 3mm; font-size: 0.9em; break-inside: avoid; }
+.folha-termo__mudanca + .folha-termo__mudanca { margin-top: 1.4mm; }
+.folha-termo__mudanca dl { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0; }
+.folha-termo__mudanca dl > div { display: grid; grid-template-columns: 9mm minmax(0, 1fr); }
+.folha-termo__mudanca dt { font-weight: 600; color: var(--marca); }
+.folha-termo__mudanca dd { display: grid; margin: 0; color: #4a4a55; overflow-wrap: anywhere; }
+.folha-termo__mudanca b { font-weight: 600; color: #17171c; }
+.folha-termo__mudanca p { margin-top: 0.8mm; }
 .folha-termo i { display: inline-block; width: 36mm; border-bottom: 1px solid #17171c; }
 .folha-termo h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 3.6mm 0 1.4mm; font-size: 1.08em; font-weight: 700; }
 .folha-termo h3 span { font-size: 0.84em; font-weight: 500; color: #60606b; }
@@ -74,6 +82,10 @@
   .folha-termo:not([data-medindo]) header { grid-template-columns: 1fr auto; gap: 10px; }
   .folha-termo:not([data-medindo]) .folha-termo__titulo { grid-column: 1 / -1; grid-row: 2; }
   .folha-termo:not([data-medindo]) .folha-termo__partes { grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
+  .folha-termo:not([data-medindo]) .folha-termo__mudanca { padding: 10px 12px; font-size: 14px; }
+  .folha-termo:not([data-medindo]) .folha-termo__mudanca dl { grid-template-columns: 1fr; gap: 8px; }
+  .folha-termo:not([data-medindo]) .folha-termo__mudanca dl > div { grid-template-columns: 44px minmax(0, 1fr); }
+  .folha-termo:not([data-medindo]) .folha-termo__mudanca p { margin-top: 8px; }
   .folha-termo:not([data-medindo]) h3 { margin: 20px 0 6px; }
   .folha-termo:not([data-medindo]) thead { display: none; }
   .folha-termo:not([data-medindo]) tr { display: grid; grid-template-columns: 34px minmax(0, 1fr); border-bottom: 1px solid var(--traco); padding: 10px 0; }

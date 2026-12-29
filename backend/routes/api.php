@@ -148,6 +148,8 @@ Route::prefix('v1')->group(function (): void {
             Route::get('termos-entrega/{termo}', [TermoEntregaController::class, 'show'])->whereNumber('termo');
             Route::apiResource('historico-localizacao-bens', HistoricoLocalizacaoBemController::class)
                 ->parameters(['historico-localizacao-bens' => 'historico_localizacao_bem']);
+            Route::get('transferencias-bens/opcoes', [TransferenciaBemController::class, 'opcoes']);
+            Route::post('transferencias-bens/mover', [TransferenciaBemController::class, 'mover']);
             Route::apiResource('transferencias-bens', TransferenciaBemController::class)
                 ->parameters(['transferencias-bens' => 'transferencia_bem']);
             Route::apiResource('baixas-bens', BaixaBemController::class)

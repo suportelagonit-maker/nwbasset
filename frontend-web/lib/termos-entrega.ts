@@ -1,5 +1,9 @@
 export type SituacaoTermo = 'EMITIDO' | 'ASSINADO' | 'ENCERRADO' | 'CANCELADO';
 
+export type LugarDoBem = { empresa: string | null; cnpj: string | null; filial: string | null; setor: string | null; local: string | null; responsavel: string | null };
+
+export type TransferenciaNoTermo = { id: number; data: string; motivo: string; de: LugarDoBem; para: LugarDoBem };
+
 export type ItemTermo = {
   id: number;
   bem_patrimonial_id: number;
@@ -9,8 +13,11 @@ export type ItemTermo = {
   marca: string | null;
   modelo: string | null;
   serie: string | null;
+  setor?: string | null;
   local: string | null;
   estado: string | null;
+  /** De onde o bem veio, quando chegou à pessoa por transferência. Termos antigos não têm. */
+  transferencia?: TransferenciaNoTermo | null;
   acessorios: string | null;
   liberado_em: string | null;
   liberado_motivo: 'DEVOLUCAO' | 'TRANSFERENCIA' | 'BAIXA' | 'CANCELAMENTO' | null;
@@ -42,20 +49,31 @@ export type TermoCompleto = Termo & {
   assinatura: { em: string; ip: string | null; codigo: string; declaracao: string; imagem: string; integro: boolean } | null;
 };
 
-export type OpcoesTermo = {
-  bens: Array<{
-    id: number;
-    tombo: string | null;
-    nome: string;
-    detalhe: string;
-    serie: string | null;
-    local: string | null;
-    responsavel: string | null;
-    foto: string | null;
-    termo: { id: number; numero: string; status: SituacaoTermo; responsavel: string } | null;
-  }>;
-  responsaveis: Array<{ id: number; nome: string; cargo: string | null; departamento: string | null; tem_cpf: boolean }>;
+export type BemParaMovimentar = {
+  id: number;
+  tombo: string | null;
+  nome: string;
+  detalhe: string;
+  serie: string | null;
+  setor: string | null;
+  local: string | null;
+  local_id: number | null;
+  responsavel: string | null;
+  responsavel_id: number | null;
+  foto: string | null;
+  termo: { id: number; numero: string; status: SituacaoTermo; responsavel: string } | null;
 };
+
+export type PessoaParaMovimentar = { id: number; nome: string; cargo: string | null; departamento: string | null; tem_cpf: boolean };
+
+export type OpcoesTermo = {
+  bens: BemParaMovimentar[];
+  responsaveis: PessoaParaMovimentar[];
+};
+
+/** Abre o Novo termo já com os bens e a pessoa. */
+export const enderecoNovoTermo = (bens: number[], responsavelId?: number | null) =>
+  `/dashboard/modulos/termos-entrega?bens=${bens.join(',')}${responsavelId ? `&pessoa=${responsavelId}` : ''}`;
 
 export const SITUACAO_TERMO: Record<SituacaoTermo, string> = {
   EMITIDO: 'Falta assinar',

@@ -1,65 +1,20 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { chamar, emJson, Janela, mensagem, semAcento } from '@/components/JanelaMovimentacao';
+import ListaDeBens from '@/components/ListaDeBens';
 import { BotaoPermitido, usePode } from '@/components/Permissoes';
 import QrAssinatura from '@/components/QrAssinatura';
 import { AvisoRascunho, RascunhosPendentes } from '@/components/Rascunhos';
 import SystemFeedbackStack from '@/components/SystemFeedbackStack';
-import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { useRascunho } from '@/hooks/use-rascunho';
 import { buscarTudo } from '@/lib/buscar-tudo';
 import { handleUnauthorizedClientResponse } from '@/lib/client-auth';
-import { enviar } from '@/lib/enviar';
 import { reduzirFoto } from '@/lib/reduzir-foto';
-import { dataBr, dataHoraBr, hoje, SAIDA_DO_TERMO, SITUACAO_TERMO, type OpcoesTermo, type Termo } from '@/lib/termos-entrega';
+import { dataBr, dataHoraBr, hoje, SAIDA_DO_TERMO, SITUACAO_TERMO, type BemParaMovimentar, type OpcoesTermo, type Termo } from '@/lib/termos-entrega';
 
 const URL_TERMOS = '/api/admin/termos-entrega';
-const semAcento = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-async function chamar<T>(url: string, opcoes?: RequestInit): Promise<T> {
-  const resposta = opcoes ? await enviar(url, opcoes) : await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
-  const corpo = (await resposta.json().catch(() => null)) as { data?: T; message?: string; errors?: Record<string, string[]> } | null;
-
-  if (handleUnauthorizedClientResponse(resposta.status, corpo?.message)) {
-    throw new Error('Sessão expirada.');
-  }
-  if (!resposta.ok || corpo?.data === undefined) {
-    throw new Error(Object.values(corpo?.errors ?? {}).flat()[0] ?? corpo?.message ?? 'Não foi possível concluir.');
-  }
-  return corpo.data;
-}
-
-const emJson = (metodo: string, dados: unknown): RequestInit => ({
-  method: metodo,
-  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-  body: JSON.stringify(dados),
-});
-
-const mensagem = (falha: unknown) => (falha instanceof Error ? falha.message : 'Não foi possível concluir.');
-
-function Janela({ titulo, apoio, onFechar, rodape, children, aviso, erro }: {
-  titulo: string; apoio?: string; onFechar: () => void; rodape?: ReactNode; children: ReactNode; aviso?: ReactNode; erro?: string;
-}) {
-  useEscapeToClose(true, onFechar);
-  return (
-    <div className="admin-modal-overlay">
-      <div role="dialog" aria-modal="true" aria-label={titulo} className="panel-surface admin-modal-shell admin-modal-shell--md rounded-[24px] p-4 md:p-5">
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-3">
-          <div className="min-w-0">
-            <h3 className="admin-modal-title">{titulo}</h3>
-            {apoio ? <p className="admin-modal-copy">{apoio}</p> : null}
-          </div>
-          <button type="button" className="admin-btn-secondary shrink-0" onClick={onFechar}>Fechar</button>
-        </div>
-        {aviso}
-        <div className="admin-modal-content mt-3 grid content-start gap-4 pr-1">{children}</div>
-        {erro ? <p role="alert" className="mt-3 text-[14px] font-medium text-[var(--rose)]">{erro}</p> : null}
-        {rodape ? <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-[var(--line)] pt-3 max-md:[&>*]:flex-1">{rodape}</div> : null}
-      </div>
-    </div>
-  );
-}
 
 type FormTermo = {
   responsavel_id: string;
@@ -73,13 +28,18 @@ type FormTermo = {
 
 const formVazio = (): FormTermo => ({ responsavel_id: '', data_entrega: hoje(), uso_exclusivo: true, uso_descricao: '', observacoes: '', itens: {} });
 
-function NovoTermo({ onFechar, onCriado }: { onFechar: () => void; onCriado: (termo: Termo) => void }) {
+/** "novo", ou "b12.13p5": bens 12 e 13 com a pessoa 5, vindos da transferência ou da ficha do bem. */
+function formDoAlvo(alvo: string): FormTermo {
+  const [, bens = '', pessoa = ''] = /^b([\d.]+)(?:p(\d+))?$/.exec(alvo) ?? [];
+  return { ...formVazio(), responsavel_id: pessoa, itens: Object.fromEntries(bens.split('.').filter(Boolean).map((id) => [id, ''])) };
+}
+
+function NovoTermo({ alvo, onFechar, onCriado }: { alvo: string; onFechar: () => void; onCriado: (termo: Termo) => void }) {
   const [opcoes, setOpcoes] = useState<OpcoesTermo | null>(null);
-  const [form, setForm] = useState<FormTermo>(formVazio);
-  const [busca, setBusca] = useState('');
+  const [form, setForm] = useState<FormTermo>(() => formDoAlvo(alvo));
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
-  const rascunho = useRascunho({ escopo: 'termos-entrega', alvo: 'novo', titulo: 'Novo termo de entrega', ativo: true, dados: form, aplicar: setForm });
+  const rascunho = useRascunho({ escopo: 'termos-entrega', alvo, titulo: 'Novo termo de entrega', ativo: true, dados: form, aplicar: setForm });
 
   useEffect(() => {
     chamar<OpcoesTermo>(`${URL_TERMOS}/opcoes`).then(setOpcoes).catch((falha) => setErro(mensagem(falha)));
@@ -89,18 +49,20 @@ function NovoTermo({ onFechar, onCriado }: { onFechar: () => void; onCriado: (te
   // Bem que entrou em outro termo enquanto o rascunho esperava deixa de valer.
   const escolhidos = Object.keys(form.itens).filter((id) => livres.has(id));
   const pessoa = opcoes?.responsaveis.find((item) => String(item.id) === form.responsavel_id);
-  const termosDaBusca = semAcento(busca).split(/\s+/).filter(Boolean);
-  const visiveis = (opcoes?.bens ?? []).filter((bem) => {
-    const texto = semAcento([bem.tombo, bem.nome, bem.detalhe, bem.serie, bem.local, bem.responsavel, bem.termo?.responsavel].filter(Boolean).join(' '));
-    return termosDaBusca.every((termo) => texto.includes(termo));
-  });
+  // Primeiro o que já está com a pessoa: é o que o termo dela costuma ter.
+  const daPessoa = (bem: BemParaMovimentar) => form.responsavel_id !== '' && String(bem.responsavel_id) === form.responsavel_id;
+  const bens = opcoes ? [...opcoes.bens].sort((a, b) => Number(daPessoa(b)) - Number(daPessoa(a))) : null;
+  const faltamDaPessoa = (opcoes?.bens ?? []).filter((bem) => daPessoa(bem) && !bem.termo && !(String(bem.id) in form.itens));
   const mudar = (dados: Partial<FormTermo>) => { setErro(''); setForm((atual) => ({ ...atual, ...dados })); };
 
-  function alternar(id: string) {
+  function alternar(bem: BemParaMovimentar) {
+    const id = String(bem.id);
     const itens = { ...form.itens };
     if (id in itens) delete itens[id];
     else itens[id] = '';
-    mudar({ itens });
+    // O termo já vem com quem está com o bem.
+    const pessoaDoBem = opcoes?.responsaveis.find((item) => item.id === bem.responsavel_id);
+    mudar({ itens, ...(id in itens && !form.responsavel_id && pessoaDoBem ? { responsavel_id: String(pessoaDoBem.id) } : {}) });
   }
 
   async function salvar() {
@@ -124,7 +86,7 @@ function NovoTermo({ onFechar, onCriado }: { onFechar: () => void; onCriado: (te
   return (
     <Janela
       titulo="Novo termo de entrega"
-      apoio="Escolha quem recebe e os bens. Depois é só assinar, no celular ou no papel."
+      apoio="Marque o bem: quem já está com ele, o setor e o local entram sozinhos."
       onFechar={onFechar}
       aviso={<AvisoRascunho rascunho={rascunho} />}
       erro={erro}
@@ -143,6 +105,7 @@ function NovoTermo({ onFechar, onCriado }: { onFechar: () => void; onCriado: (te
               <option key={item.id} value={item.id}>{[item.nome, item.cargo ?? item.departamento].filter(Boolean).join(' - ')}</option>
             ))}
           </select>
+          {pessoa?.departamento ? <span className="text-[12px] leading-4 text-[var(--muted)]">Setor: {pessoa.departamento}</span> : null}
           {pessoa && !pessoa.tem_cpf ? <span className="text-[12px] leading-4 text-[var(--rose)]">Sem CPF no cadastro: sairá uma linha para preencher à mão.</span> : null}
         </label>
         <label className="admin-field">
@@ -151,49 +114,30 @@ function NovoTermo({ onFechar, onCriado }: { onFechar: () => void; onCriado: (te
         </label>
       </div>
 
-      <section aria-label="Bens do termo">
-        <div className="flex items-baseline justify-between gap-3">
-          <h4 className="text-[15px] font-semibold text-[var(--ink)]">Bens</h4>
-          <p className="text-[13px] text-[var(--muted)]">{escolhidos.length === 1 ? '1 escolhido' : `${escolhidos.length} escolhidos`}</p>
-        </div>
-        <input type="search" className="admin-input mt-2" placeholder="Buscar por nome, tombo ou sala" aria-label="Buscar bem" value={busca} onChange={(evento) => setBusca(evento.target.value)} />
-        <ul className="termo-bens">
-          {visiveis.map((bem) => {
-            const id = String(bem.id);
-            const marcado = id in form.itens && !bem.termo;
-            return (
-              <li key={bem.id} className={bem.termo ? 'termo-bens__preso' : marcado ? 'termo-bens__marcado' : ''}>
-                <label>
-                  <input type="checkbox" checked={marcado} disabled={Boolean(bem.termo)} onChange={() => alternar(id)} />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {bem.foto ? <img src={bem.foto} alt="" loading="lazy" /> : <span className="termo-bens__sem-foto" aria-hidden="true" />}
-                  <span className="min-w-0 flex-1">
-                    <b>{bem.nome}</b>
-                    <small>{[bem.tombo, bem.detalhe, bem.serie ? `Série ${bem.serie}` : ''].filter(Boolean).join(' · ')}</small>
-                    <small>
-                      {bem.termo
-                        ? `No termo ${bem.termo.numero}, com ${bem.termo.responsavel}. ${bem.termo.status === 'EMITIDO' ? 'Para liberar, cancele o termo.' : 'Para liberar, transfira ou registre a devolução.'}`
-                        : [bem.local, bem.responsavel ? `hoje com ${bem.responsavel}` : 'sem responsável'].filter(Boolean).join(' · ')}
-                    </small>
-                  </span>
-                </label>
-                {marcado ? (
-                  <input
-                    className="admin-input"
-                    placeholder="Acessórios e observações: fonte, cabo, capa, riscos..."
-                    aria-label={`Acessórios de ${bem.nome} ${bem.tombo ?? ''}`}
-                    maxLength={300}
-                    value={form.itens[id]}
-                    onChange={(evento) => mudar({ itens: { ...form.itens, [id]: evento.target.value } })}
-                  />
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-        {!opcoes && !erro ? <p className="mt-3 text-[14px] text-[var(--muted)]">Carregando os bens...</p> : null}
-        {opcoes && visiveis.length === 0 ? <p className="mt-3 text-[14px] text-[var(--muted)]">Nenhum bem encontrado.</p> : null}
-      </section>
+      <ListaDeBens
+        bens={bens}
+        carregando={!opcoes && !erro}
+        marcados={new Set(escolhidos)}
+        preso={(bem) => bem.termo
+          ? `No termo ${bem.termo.numero}, com ${bem.termo.responsavel}. ${bem.termo.status === 'EMITIDO' ? 'Para liberar, cancele o termo.' : 'Para liberar, transfira ou registre a devolução.'}`
+          : null}
+        onAlternar={alternar}
+        acoes={faltamDaPessoa.length > 0 ? (
+          <button type="button" className="admin-btn-secondary shrink-0" onClick={() => mudar({ itens: { ...form.itens, ...Object.fromEntries(faltamDaPessoa.map((bem) => [String(bem.id), ''])) } })}>
+            {faltamDaPessoa.length === 1 ? 'Marcar o bem que está com a pessoa' : `Marcar os ${faltamDaPessoa.length} que estão com a pessoa`}
+          </button>
+        ) : null}
+        extra={(bem) => (
+          <input
+            className="admin-input"
+            placeholder="Acessórios e observações: fonte, cabo, capa, riscos..."
+            aria-label={`Acessórios de ${bem.nome} ${bem.tombo ?? ''}`}
+            maxLength={300}
+            value={form.itens[String(bem.id)] ?? ''}
+            onChange={(evento) => mudar({ itens: { ...form.itens, [String(bem.id)]: evento.target.value } })}
+          />
+        )}
+      />
 
       <fieldset className="grid gap-2 text-[14px] text-[var(--ink)]">
         <legend className="mb-1 text-[15px] font-semibold">Só essa pessoa vai usar?</legend>
@@ -329,7 +273,8 @@ function FichaTermo({ inicial, onFechar, onMudou }: { inicial: Termo; onFechar: 
             {termo.itens.map((item) => (
               <li key={item.id} className={item.liberado_em ? 'termo-bens__preso' : ''}>
                 <b>{item.nome}</b>
-                <small>{[item.tombo, [item.marca, item.modelo].filter(Boolean).join(' '), item.serie ? `Série ${item.serie}` : '', item.local].filter(Boolean).join(' · ')}</small>
+                <small>{[item.tombo, [item.marca, item.modelo].filter(Boolean).join(' '), item.serie ? `Série ${item.serie}` : '', item.setor, item.local].filter(Boolean).join(' · ')}</small>
+                {item.transferencia ? <small>Transferido em {dataBr(item.transferencia.data)}: veio de {[item.transferencia.de.empresa !== item.transferencia.para.empresa ? item.transferencia.de.empresa : null, item.transferencia.de.setor, item.transferencia.de.local, item.transferencia.de.responsavel].filter(Boolean).join(' · ')}</small> : null}
                 {item.acessorios ? <small>Vai junto: {item.acessorios}</small> : null}
                 {item.liberado_motivo ? (
                   <small><b>{SAIDA_DO_TERMO[item.liberado_motivo]}</b> em {dataBr(item.liberado_em)}{item.estado_devolucao ? `. Estado: ${item.estado_devolucao}. Recebido por ${item.recebido_por}` : ''}</small>
@@ -422,7 +367,7 @@ function TextoDoTermo({ onFechar, onSalvo }: { onFechar: () => void; onSalvo: ()
 /** Termos de responsabilidade pela guarda e uso de bens. */
 export default function TermosEntrega() {
   const [termos, setTermos] = useState<Termo[] | null>(null);
-  const [aberto, setAberto] = useState<Termo | 'novo' | 'texto' | null>(null);
+  const [aberto, setAberto] = useState<Termo | { novo: string } | 'texto' | null>(null);
   const [busca, setBusca] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [recado, setRecado] = useState<string | null>(null);
@@ -441,6 +386,16 @@ export default function TermosEntrega() {
   }, []);
 
   useEffect(() => { void carregar(); }, [carregar]);
+
+  // "?bens=1,2&pessoa=5", da transferência ou da ficha do bem: termo novo já preenchido.
+  useEffect(() => {
+    const pedido = new URLSearchParams(window.location.search);
+    const bens = (pedido.get('bens') ?? '').split(',').filter((id) => /^\d+$/.test(id));
+    if (bens.length > 0) {
+      window.history.replaceState(null, '', window.location.pathname);
+      setAberto({ novo: `b${bens.join('.')}${/^\d+$/.test(pedido.get('pessoa') ?? '') ? `p${pedido.get('pessoa')}` : ''}` });
+    }
+  }, []);
 
   // "?termo=12", da ficha do bem, abre direto.
   useEffect(() => {
@@ -469,12 +424,12 @@ export default function TermosEntrega() {
             <p className="mt-2.5 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">Cada bem fica em um termo por vez.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <BotaoPermitido exige="movimentacoes.criar" type="button" className="admin-btn-primary" onClick={() => setAberto('novo')}>Novo termo</BotaoPermitido>
+            <BotaoPermitido exige="movimentacoes.criar" type="button" className="admin-btn-primary" onClick={() => setAberto({ novo: 'novo' })}>Novo termo</BotaoPermitido>
             <BotaoPermitido exige="movimentacoes.atualizar" type="button" className="admin-btn-secondary" onClick={() => setAberto('texto')}>Texto do termo</BotaoPermitido>
           </div>
         </div>
 
-        <RascunhosPendentes escopo="termos-entrega" oculto={aberto !== null} onAbrir={() => setAberto('novo')} />
+        <RascunhosPendentes escopo="termos-entrega" oculto={aberto !== null} onAbrir={(alvo) => setAberto({ novo: alvo })} />
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <input type="search" className="admin-input !w-full sm:!w-[340px]" placeholder="Buscar por pessoa, bem ou número" aria-label="Buscar termo" value={busca} onChange={(evento) => setBusca(evento.target.value)} />
@@ -505,8 +460,8 @@ export default function TermosEntrega() {
         </ul>
       </section>
 
-      {aberto === 'novo' ? (
-        <NovoTermo onFechar={() => setAberto(null)} onCriado={(termo) => { setAberto(termo); setRecado(`Termo ${termo.numero} criado. Agora é só assinar.`); void carregar(); }} />
+      {aberto !== null && aberto !== 'texto' && 'novo' in aberto ? (
+        <NovoTermo key={aberto.novo} alvo={aberto.novo} onFechar={() => setAberto(null)} onCriado={(termo) => { setAberto(termo); setRecado(`Termo ${termo.numero} criado. Agora é só assinar.`); void carregar(); }} />
       ) : aberto === 'texto' ? (
         <TextoDoTermo onFechar={() => setAberto(null)} onSalvo={() => { setAberto(null); setRecado('Texto do termo salvo.'); }} />
       ) : aberto ? (

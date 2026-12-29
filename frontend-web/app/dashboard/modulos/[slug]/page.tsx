@@ -6,6 +6,7 @@ import GenericModuleManagement from '@/components/GenericModuleManagement';
 import ResponsaveisUnifiedManagement from '@/components/ResponsaveisUnifiedManagement';
 import ReportsModuleManagement from '@/components/ReportsModuleManagement';
 import TermosEntrega from '@/components/TermosEntrega';
+import Transferencias from '@/components/Transferencias';
 import { getAuthSession } from '@/lib/auth-session';
 import { getAdminModule, renderAdminIcon } from '@/lib/admin-navigation';
 
@@ -51,6 +52,10 @@ export default async function ModuloPage({ params }: PageProps) {
     return <TermosEntrega />;
   }
 
+  if (slug === 'transferencias-bens') {
+    return <Transferencias />;
+  }
+
   const module = getAdminModule(slug);
 
   if (!module) {
@@ -63,7 +68,6 @@ export default async function ModuloPage({ params }: PageProps) {
     'tipos-produtos',
     'plaquetas',
     'inventarios',
-    'transferencias-bens',
     'baixas-bens',
     'historico-localizacao-bens',
     'conciliacoes',

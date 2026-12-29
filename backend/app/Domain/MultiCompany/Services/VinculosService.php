@@ -44,7 +44,7 @@ class VinculosService
             'departamentos' => [['departamentos', 'filial_id']],
             'locais' => [['locais', 'filial_id']],
             'responsáveis' => [['responsaveis', 'filial_id']],
-            'transferências' => [['transferencias_bens', 'filial_id']],
+            'transferências' => [['transferencias_bens', 'filial_id'], ['transferencias_bens', 'destino_filial_id']],
             'baixas' => [['baixas_bens', 'filial_id']],
             'etiquetas' => [['plaquetas_patrimoniais', 'filial_id']],
         ],
@@ -54,6 +54,7 @@ class VinculosService
             'etiquetas' => [['plaquetas_patrimoniais', 'empresa_id']],
             'locais' => [['locais', 'empresa_id']],
             'responsáveis' => [['responsaveis', 'empresa_id']],
+            'transferências' => [['transferencias_bens', 'empresa_id'], ['transferencias_bens', 'destino_empresa_id']],
         ],
         'responsaveis' => [
             'bens' => [['bens_patrimoniais', 'responsavel_id']],
