@@ -39,7 +39,7 @@ export type AjudaSecao = {
 };
 
 /** Procedimentos mais recentes, em destaque no alto da página. */
-export const AJUDA_NOVIDADES = ['responsaveis', 'termo-celular', 'termo-entrega', 'termo-devolucao', 'bens-ficha', 'rascunho', 'bens-valor', 'transferencias', 'depreciacao-regras'];
+export const AJUDA_NOVIDADES = ['depreciacao-automatica', 'responsaveis', 'termo-celular', 'termo-entrega', 'termo-devolucao', 'bens-ficha', 'rascunho', 'bens-valor', 'transferencias'];
 
 export const AJUDA_SECOES: AjudaSecao[] = [
   {
@@ -302,7 +302,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/tipos-produtos.jpg',
         open: { href: '/dashboard/modulos/tipos-bens', label: 'Abrir Tipos de Bem' },
         passos: [
-          { onde: 'Menu Ativos › Tipos de Bem Patrimonial', acao: 'Clique em Novo tipo de bem e informe o Nome do tipo de bem (ex.: Equipamentos, Informática, Mobiliário, Utensílios, Veículos, Imóveis).', porque: 'O tipo define a regra padrão de depreciação e quais campos técnicos o bem terá.' },
+          { onde: 'Menu Ativos › Tipos de Bem Patrimonial', acao: 'Clique em Novo tipo de bem e informe o Nome do tipo de bem (ex.: Equipamentos, Informática, Mobiliário, Utensílios, Veículos, Imóveis).', porque: 'O tipo define a depreciação e os campos técnicos do bem. Tipo novo já nasce com regra de 10 anos (10% ao ano), que pode ser mudada em Depreciações.' },
           { onde: 'Menu Ativos › Tipos de Produto', acao: 'Clique em Novo produto, escolha o Tipo do bem e informe o Nome do produto (ex.: Notebook, Cadeira, Projetor). Use o filtro "Tipo do bem: todos" para navegar pelo catálogo.' },
         ],
         palavras: ['catálogo', 'categoria', 'tipo', 'produto', 'subtipo'],
@@ -318,7 +318,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         passos: [
           { onde: 'Menu Ativos › Bens Patrimoniais', acao: 'Clique em Novo bem.' },
           { onde: 'Etapa 1 · Estrutura', acao: 'Escolha Filial, Unidade administrativa, Departamento, Local e Responsável. Clique em Continuar.', porque: 'Cada campo só libera depois do anterior, para o bem sempre ter uma localização válida.' },
-          { onde: 'Etapa 2 · Identificação', acao: 'Escolha o Tipo do bem; depois aparecem os campos do tipo (Produto, Marca, Modelo, Número de Série / Tag Service, e campos técnicos como Processador, Placa do veículo, Material...). Escolha o Número da plaqueta e escreva a Descrição.' },
+          { onde: 'Etapa 2 · Identificação', acao: 'Escolha o Tipo do bem: logo abaixo aparece em quantos anos ele deprecia. Depois aparecem os campos do tipo (Produto, Marca, Modelo, Número de Série / Tag Service, e campos técnicos como Processador, Placa do veículo, Material...). Escolha o Número da plaqueta e escreva a Descrição.' },
           { onde: 'Etapa 3 · Valores e status', acao: 'Diga como o bem chegou: Compra ou Doação recebida. Na doação, informe quem doou e quanto custaria comprar um igual, no mesmo estado. Preencha também a data, a moeda, o valor, o status e o estado de conservação. Valor residual e Vida útil são calculados automaticamente pela regra de depreciação do tipo.' },
           { onde: 'Etapa 4 · Anexos', acao: 'Envie fotos do bem e o documento: nota fiscal, garantia ou termo de doação, em PDF ou foto. Clique em Concluir e confirme.' },
         ],
@@ -356,7 +356,7 @@ export const AJUDA_SECOES: AjudaSecao[] = [
           { onde: 'Lista de bens', acao: 'Toque no nome ou na foto do bem.' },
           { onde: 'Foto', acao: 'Toque na foto para ver a imagem inteira. Com mais de uma, escolha nas miniaturas.' },
           { onde: 'Onde está', acao: 'Mostra local, responsável e o termo de entrega. Toque no número do termo para abri-lo.' },
-          { onde: 'Depreciação', acao: 'Mostra quanto o bem vale hoje, quanto perde por mês e até quando. Ver mês a mês abre a tabela completa.', porque: 'Se aparecer "Ainda sem cálculo", falta a regra de depreciação do tipo.' },
+          { onde: 'Depreciação', acao: 'Mostra quanto o bem vale hoje, quanto perde por mês e até quando. Ver mês a mês abre a tabela completa.', porque: 'Se aparecer "Ainda sem cálculo", a regra do tipo foi desativada ou venceu. Veja em Depreciações.' },
           { onde: 'Fechar', acao: 'Toque no X, no alto. No rodapé ficam Duplicar e Editar.' },
         ],
         palavras: ['ficha', 'foto', 'visualizar', 'detalhes', 'vale hoje', 'valor atual', 'preview'],
@@ -674,9 +674,29 @@ export const AJUDA_SECOES: AjudaSecao[] = [
   {
     id: 'depreciacao',
     titulo: 'Depreciação',
-    descricao: 'Regras por tipo de bem e registros de depreciação.',
+    descricao: 'Cálculo automático, regras por tipo de bem e fechamento do mês.',
     icone: 'trend',
     topicos: [
+      {
+        id: 'depreciacao-automatica',
+        titulo: 'Como funciona a depreciação automática',
+        objetivo: 'Depreciação é o valor que o bem perde com o tempo de uso. O sistema calcula sozinho: você só escolhe o tipo do bem e informa o valor e as datas.',
+        open: { href: '/dashboard/modulos/bens', label: 'Abrir Bens Patrimoniais' },
+        passos: [
+          { onde: 'Criar um tipo de bem (só se ainda não existir)', acao: 'Em Ativos › Tipos de Bem Patrimonial, toque em Novo tipo de bem, escreva o nome (1) e salve (2). Ele já nasce com regra de 10 anos, 10% ao ano.', porque: 'Se o nome lembrar um tipo conhecido, usa o prazo dele: "Equipamentos de informática" fica com 5 anos. Terreno não deprecia.', imagem: '/ajuda/depreciacao-auto-1.jpg' },
+          { onde: 'Cadastro do bem › Etapa 2 · Identificação', acao: 'Escolha o Tipo do bem. Logo abaixo aparece em quantos anos ele deprecia e a taxa por ano (1).', porque: 'Alguns produtos têm prazo próprio: caminhão, 4 anos; automóvel, 5.', imagem: '/ajuda/depreciacao-auto-2.jpg' },
+          { onde: 'Cadastro do bem › Etapa 3 · Valores e status', acao: 'Preencha o valor, a data de aquisição e o Início de uso.', porque: 'A conta começa no mês do Início de uso. Se ficar vazio, começa na data de aquisição.' },
+          { onde: 'Ficha do bem › Depreciação', acao: 'Toque no nome do bem. A ficha mostra quanto ele vale hoje, quanto perde por mês e até quando (1). Ver mês a mês (2) abre a conta completa.', imagem: '/ajuda/depreciacao-auto-3.jpg' },
+          { onde: 'Mudar o prazo, se a contabilidade pedir', acao: 'No menu Depreciações, ache o tipo de bem e toque em Editar. Mude a Vida útil econômica (1) e toque em Salvar regra (2).', porque: 'A mudança vale também para os bens já cadastrados. Mês fechado não muda.', imagem: '/ajuda/depreciacao-auto-4.jpg' },
+        ],
+        dicas: [
+          'Exemplo: uma câmera de R$ 3.000,00 com 10 anos de vida útil perde R$ 25,00 por mês.',
+          'O mês entra na conta sozinho quando termina. Não é preciso clicar em Apurar.',
+          'Os 10 anos são um ponto de partida, igual ao de equipamentos em geral na tabela da Receita. Confirme o prazo com a contabilidade.',
+          'Apareceu "Sem regra de depreciação" no cadastro? A regra daquele tipo foi desativada ou venceu. Abra Depreciações e ative ou cadastre outra.',
+        ],
+        palavras: ['depreciação automática', 'depreciacao automatica', 'automático', 'tipo de bem', 'audiovisual', '10 anos', 'vida útil', 'taxa', 'perde por mês', 'vale hoje', 'sem regra', 'não deprecia'],
+      },
       {
         id: 'depreciacao-apurar',
         titulo: 'Como apurar e fechar a depreciação do mês',
