@@ -18,6 +18,15 @@ use Illuminate\Validation\ValidationException;
 
 class DepreciacaoService
 {
+    /**
+     * Tipo criado pela empresa nasce com a taxa de equipamentos em geral da
+     * Receita (10% a.a.). Sem isto o bem ficava sem depreciar e sem aviso.
+     */
+    private const VIDA_UTIL_TIPO_NOVO = 10;
+
+    /** Marca a regra criada sozinha para um tipo da empresa, ainda por conferir. */
+    public const OBSERVACAO_TIPO_NOVO = 'Criada automaticamente com a taxa de equipamentos em geral (10% ao ano). Confirme com a contabilidade.';
+
     private const PRESETS_TIPO_BEM = [
         'informatica' => [
             'nome' => 'Informática',
@@ -340,7 +349,9 @@ class DepreciacaoService
         $query = RegraDepreciacaoTipoBem::query()
             ->with('metodoDepreciacao')
             ->where('empresa_id', $empresaId)
-            ->whereRaw(TiposBensPadraoService::semAcento('tipo_bem'), [TiposBensPadraoService::normalizar($tipoBemNormalizado)]);
+            // Regra de produto (caminhao, ferramenta) nao e a regra do tipo.
+            ->whereNull('tipo_produto_id')
+            ->where(fn ($q) => $this->filtrarTipo($q, $empresaId, $tipoBemNormalizado));
 
         if (Schema::hasColumn('regras_depreciacao_tipos_bens', 'base_regra')) {
             $query->where('base_regra', 'fiscal');
@@ -362,6 +373,18 @@ class DepreciacaoService
         return $query->orderByDesc('id')->first();
     }
 
+    /** Pelo tipo cadastrado ou pelo nome: tipo renomeado continua com a sua regra. */
+    private function filtrarTipo($query, int $empresaId, string $tipoBem): void
+    {
+        $nome = [TiposBensPadraoService::normalizar($tipoBem)];
+
+        $query->whereRaw(TiposBensPadraoService::semAcento('tipo_bem'), $nome)
+            ->orWhereIn('tipo_bem_id', TipoBemPatrimonial::query()
+                ->select('id')
+                ->where('empresa_id', $empresaId)
+                ->whereRaw(TiposBensPadraoService::semAcento('nome'), $nome));
+    }
+
     public function obterOuCriarRegraPadraoPorTipoBem(int $empresaId, ?string $tipoBem): ?RegraDepreciacaoTipoBem
     {
         $tipoBemNormalizado = trim((string) $tipoBem);
@@ -374,6 +397,17 @@ class DepreciacaoService
 
         if ($regraExistente) {
             return $regraExistente;
+        }
+
+        // Regra desativada ou encerrada foi decisao de alguem: nao se cria outra.
+        $jaTeveRegra = RegraDepreciacaoTipoBem::query()
+            ->where('empresa_id', $empresaId)
+            ->whereNull('tipo_produto_id')
+            ->where(fn ($q) => $this->filtrarTipo($q, $empresaId, $tipoBemNormalizado))
+            ->exists();
+
+        if ($jaTeveRegra) {
+            return null;
         }
 
         $preset = $this->obterPresetPadraoPorTipoBem($tipoBemNormalizado);
@@ -435,6 +469,7 @@ class DepreciacaoService
             if (Schema::hasColumn('regras_depreciacao_tipos_bens', 'ativo')) {
                 $dadosRegra['ativo'] = true;
             }
+            $dadosRegra['observacoes'] = $preset['observacoes'] ?? null;
 
             $regraCriada = RegraDepreciacaoTipoBem::query()->create($dadosRegra);
 
@@ -481,10 +516,14 @@ class DepreciacaoService
 
         $mapaExistentes = RegraDepreciacaoTipoBem::query()
             ->where('empresa_id', $empresaId)
+            ->whereNull('tipo_produto_id')
+            ->with('tipoBemPatrimonial')
             ->get()
-            ->mapWithKeys(fn (RegraDepreciacaoTipoBem $regra): array => [
-                $this->normalizarTipoBem((string) $regra->tipo_bem) => true,
-            ]);
+            ->flatMap(fn (RegraDepreciacaoTipoBem $regra): array => [
+                $this->normalizarTipoBem((string) $regra->tipo_bem),
+                $this->normalizarTipoBem($regra->tipoBemPatrimonial?->nome),
+            ])
+            ->mapWithKeys(fn (string $tipo): array => [$tipo => true]);
 
         $novasRegras = [];
 
@@ -542,6 +581,7 @@ class DepreciacaoService
             if (Schema::hasColumn('regras_depreciacao_tipos_bens', 'ativo')) {
                 $dadosRegra['ativo'] = true;
             }
+            $dadosRegra['observacoes'] = $preset['observacoes'] ?? null;
 
             $novasRegras[] = $dadosRegra;
         }
@@ -550,9 +590,19 @@ class DepreciacaoService
             return 0;
         }
 
-        RegraDepreciacaoTipoBem::query()->insert($novasRegras);
+        // Duas telas abertas juntas podem chegar aqui ao mesmo tempo.
+        $criadas = RegraDepreciacaoTipoBem::query()->insertOrIgnore($novasRegras);
 
-        return count($novasRegras);
+        // Bem cadastrado antes de existir a regra ganha a vida util na lista.
+        foreach ($novasRegras as $regra) {
+            BemPatrimonial::query()
+                ->where('empresa_id', $empresaId)
+                ->whereNull('vida_util_anos')
+                ->whereRaw(TiposBensPadraoService::semAcento('categoria'), [TiposBensPadraoService::normalizar($regra['tipo_bem'])])
+                ->update(['vida_util_anos' => $regra['vida_util_anos']]);
+        }
+
+        return $criadas;
     }
 
     public function obterPresetPadraoPorTipoBem(?string $tipoBem): ?array
@@ -566,7 +616,7 @@ class DepreciacaoService
         if (str_contains($tipoNormalizado, 'terreno')) {
             return [
                 'chave' => 'terrenos',
-                'nome_exibicao' => 'Terrenos',
+                'nome_exibicao' => $tipoNormalizado === 'terrenos' ? 'Terrenos' : trim((string) $tipoBem),
                 'vida_util_anos' => 1,
                 'valor_residual_percentual' => 0.0,
             ];
@@ -575,7 +625,7 @@ class DepreciacaoService
         if (str_contains($tipoNormalizado, 'edificacao') || str_contains($tipoNormalizado, 'predio')) {
             return [
                 'chave' => 'edificacoes',
-                'nome_exibicao' => 'Edificacoes',
+                'nome_exibicao' => $tipoNormalizado === 'edificacoes' ? 'Edificacoes' : trim((string) $tipoBem),
                 'vida_util_anos' => 25,
                 'valor_residual_percentual' => 0.0,
             ];
@@ -585,14 +635,21 @@ class DepreciacaoService
             if ($tipoNormalizado === $chave || str_contains($tipoNormalizado, $chave)) {
                 return [
                     'chave' => $chave,
-                    'nome_exibicao' => (string) $preset['nome'],
+                    // "Equipamentos de palco" usa a taxa de Equipamentos, mas a regra e dele.
+                    'nome_exibicao' => $tipoNormalizado === $chave ? (string) $preset['nome'] : trim((string) $tipoBem),
                     'vida_util_anos' => (int) $preset['vida_util_anos'],
                     'valor_residual_percentual' => (float) $preset['valor_residual_percentual'],
                 ];
             }
         }
 
-        return null;
+        return [
+            'chave' => $tipoNormalizado,
+            'nome_exibicao' => trim((string) $tipoBem),
+            'vida_util_anos' => self::VIDA_UTIL_TIPO_NOVO,
+            'valor_residual_percentual' => 0.0,
+            'observacoes' => self::OBSERVACAO_TIPO_NOVO,
+        ];
     }
 
     protected function normalizarTipoBem(?string $tipoBem): string

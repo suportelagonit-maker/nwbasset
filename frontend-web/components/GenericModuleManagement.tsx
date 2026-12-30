@@ -476,6 +476,7 @@ function isRegraVigenteHoje(regra: Record<string, unknown>, hoje: string) {
 function resolveRegraDepreciacaoPorCategoria(
   categoria: string,
   lookups: Record<string, Record<string, unknown>[]>,
+  produtoId = "",
 ) {
   const categoriaNormalizada = normalizeSelectText(categoria);
   if (!categoriaNormalizada) {
@@ -494,13 +495,16 @@ function resolveRegraDepreciacaoPorCategoria(
   );
   const tipoId = tipoCorrespondente?.id ? String(tipoCorrespondente.id) : null;
 
-  const candidatas = regras.filter((regra) => {
+  const vigentes = regras.filter((regra) => {
     const ativo = regra.ativo;
     if (ativo !== undefined && ativo !== null && ativo !== true && ativo !== 1 && ativo !== "1") {
       return false;
     }
     if (!isRegraVigenteHoje(regra, hoje)) {
       return false;
+    }
+    if (regra.tipo_produto_id) {
+      return String(regra.tipo_produto_id) === produtoId;
     }
     const regraTipoId = regra.tipo_bem_id !== undefined && regra.tipo_bem_id !== null ? String(regra.tipo_bem_id) : null;
     const regraTipoNome = normalizeSelectText(
@@ -515,6 +519,9 @@ function resolveRegraDepreciacaoPorCategoria(
     return regraTipoNome === categoriaNormalizada;
   });
 
+  // Igual ao cálculo: a regra do produto (caminhão) vale antes da do tipo (veículos).
+  const doProduto = vigentes.filter((regra) => regra.tipo_produto_id);
+  const candidatas = doProduto.length ? doProduto : vigentes;
   if (!candidatas.length) {
     return null;
   }
@@ -547,6 +554,26 @@ function converterMoeda(antes: Record<string, string>, depois: Record<string, st
   };
 }
 
+/** Frase abaixo do Tipo do bem: a pessoa vê a depreciação sem abrir outra tela. */
+function resumoDaDepreciacao(
+  form: Record<string, string>,
+  lookups: Record<string, Record<string, unknown>[]>,
+) {
+  if (!form.categoria || !lookups.regras_depreciacao?.length) {
+    return null;
+  }
+  const regra = resolveRegraDepreciacaoPorCategoria(form.categoria, lookups, String(form.tipo_produto_id ?? ""));
+  if (!regra) {
+    return "Sem regra de depreciação. Cadastre em Depreciações.";
+  }
+  if (regra.depreciavel === false) {
+    return "Este tipo não deprecia.";
+  }
+  const anos = Number(regra.vida_util_anos ?? 0);
+  const taxa = Number(regra.taxa_anual_percentual ?? regra.taxa_anual ?? 0);
+  return `Deprecia em ${anos} ${anos === 1 ? "ano" : "anos"} (${taxa.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% ao ano).`;
+}
+
 function calcularCamposAutomaticosDepreciacao(
   form: Record<string, string>,
   lookups: Record<string, Record<string, unknown>[]>,
@@ -556,7 +583,7 @@ function calcularCamposAutomaticosDepreciacao(
     return { vidaUtil: "", valorResidual: "" };
   }
 
-  const regra = resolveRegraDepreciacaoPorCategoria(categoria, lookups);
+  const regra = resolveRegraDepreciacaoPorCategoria(categoria, lookups, String(form.tipo_produto_id ?? ""));
   if (!regra) {
     return { vidaUtil: "", valorResidual: "" };
   }
@@ -1039,6 +1066,7 @@ export default function GenericModuleManagement({
     });
   }, [
     form.categoria,
+    form.tipo_produto_id,
     form.valor_aquisicao,
     isAssetModule,
     isReadOnly,
@@ -3466,6 +3494,11 @@ export default function GenericModuleManagement({
                                 {field.helpText ? (
                                   <span className="mt-1 block text-[11px] leading-4 text-[var(--muted)]">
                                     {field.helpText}
+                                  </span>
+                                ) : null}
+                                {isAssetModule && field.name === "categoria" && resumoDaDepreciacao(form, lookups) ? (
+                                  <span role="status" className="mt-1 block text-[12px] leading-5 text-[var(--muted)]">
+                                    {resumoDaDepreciacao(form, lookups)}
                                   </span>
                                 ) : null}
                                 {field.lookupKey === "responsaveis" && !disabled && podeCadastrarPessoa ? (

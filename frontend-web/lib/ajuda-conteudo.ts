@@ -746,9 +746,10 @@ export const AJUDA_SECOES: AjudaSecao[] = [
           { onde: 'Fontes de Consulta', acao: 'O botão Fontes de Consulta lista as referências fiscais/contábeis usadas nos presets (ex.: veículos e informática 5 anos / 20%, terrenos não depreciáveis).' },
         ],
         dicas: [
-          'A regra vale só para o seu tipo de bem. "Equipamentos" não vale para "Equipamento de áudio": cada tipo precisa da sua.',
+          'Tipo de bem novo já nasce com regra de 10 anos (10% ao ano). Confirme com a contabilidade e edite se for outra.',
+          'A regra vale só para o seu tipo de bem. "Equipamentos" não vale para "Equipamento de áudio": cada tipo tem a sua.',
           'Regra nova ou corrigida vale também para os bens já cadastrados. Mês fechado não muda.',
-          'Na ficha do bem apareceu "Ainda sem cálculo"? Falta a regra do tipo dele. A vida útil quem define é a contabilidade.',
+          'Na ficha do bem apareceu "Ainda sem cálculo"? A regra do tipo dele foi desativada ou venceu. A vida útil quem define é a contabilidade.',
         ],
         palavras: ['depreciação', 'regra', 'taxa', 'vida útil', 'linha reta', 'valor residual', 'fiscal', 'contábil'],
       },

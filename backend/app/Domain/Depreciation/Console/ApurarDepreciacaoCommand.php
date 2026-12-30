@@ -4,6 +4,7 @@ namespace App\Domain\Depreciation\Console;
 
 use App\Domain\Audit\Models\LogOperacaoPatrimonial;
 use App\Domain\Depreciation\Models\DepreciacaoBem;
+use App\Domain\Depreciation\Services\DepreciacaoService;
 use App\Domain\Depreciation\Services\RazaoDepreciacaoService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -31,7 +32,7 @@ class ApurarDepreciacaoCommand extends Command
 
     protected $description = 'Apura a depreciacao de todas as empresas ate o mes anterior (automatico)';
 
-    public function handle(RazaoDepreciacaoService $razao): int
+    public function handle(RazaoDepreciacaoService $razao, DepreciacaoService $depreciacao): int
     {
         $ate = $this->option('ate')
             ? Carbon::createFromFormat('Y-m', (string) $this->option('ate'))->endOfMonth()
@@ -52,6 +53,15 @@ class ApurarDepreciacaoCommand extends Command
         $falhas = 0;
 
         foreach ($empresas as $empresaId) {
+            // Tipo de bem ainda sem regra ganha a padrao antes da conta.
+            try {
+                $depreciacao->sincronizarRegrasPadraoPorEmpresa((int) $empresaId);
+            } catch (Throwable $erro) {
+                $falhas++;
+                $this->error(sprintf('Empresa %d · regras: %s', $empresaId, $erro->getMessage()));
+                Log::error('Criacao automatica de regras de depreciacao falhou', ['empresa_id' => $empresaId, 'erro' => $erro->getMessage()]);
+            }
+
             foreach ($this->bases((int) $empresaId) as $base) {
                 try {
                     $linhasAntes = $this->linhas((int) $empresaId, $base);

@@ -88,6 +88,55 @@ class DepreciacaoApiTest extends TestCase
         $this->actingAsComTermo($usuario);
     }
 
+    public function test_tipo_novo_nasce_com_regra_de_dez_anos_e_o_bem_deprecia(): void
+    {
+        $this->withHeader('X-Empresa-Id', (string) $this->empresa->id);
+        $this->postJson('/api/v1/tipos-bens-patrimoniais', ['nome' => 'Audiovisual'])->assertCreated();
+        // Usa a taxa conhecida, mas a regra e do proprio tipo.
+        $this->postJson('/api/v1/tipos-bens-patrimoniais', ['nome' => 'Equipamentos de palco'])->assertCreated();
+
+        $regras = fn () => collect($this->getJson('/api/v1/regras-depreciacao?per_page=500&ativo=1&base_regra=fiscal')->assertOk()->json('data'));
+        $audiovisual = $regras()->where('tipo_bem', 'Audiovisual');
+        $this->assertCount(1, $audiovisual);
+        $this->assertSame(10, $audiovisual->first()['vida_util_anos']);
+        $this->assertEquals(10, $audiovisual->first()['taxa_anual_percentual']);
+        $this->assertCount(1, $regras()->where('tipo_bem', 'Equipamentos de palco'));
+
+        $this->bem->update(['categoria' => 'Audiovisual', 'data_inicio_uso' => '2025-01-10', 'valor_aquisicao' => 2500]);
+        $meses = $this->getJson("/api/v1/bens/{$this->bem->id}/cronograma-depreciacao?base_regra=fiscal")->assertOk();
+        $this->assertStringContainsString('20.83', json_encode($meses->json()));
+
+        // Regra ajustada pela contabilidade, ou tipo renomeado, nao ganha outra por cima.
+        RegraDepreciacaoTipoBem::query()->whereKey($audiovisual->first()['id'])->update(['vida_util_anos' => 5, 'ativo' => false]);
+        $tipoId = $audiovisual->first()['tipo_bem_id'];
+        $this->putJson("/api/v1/tipos-bens-patrimoniais/{$tipoId}", ['nome' => 'Som e imagem'])->assertOk();
+        $regras();
+        $this->assertSame(1, RegraDepreciacaoTipoBem::query()->where('tipo_bem_id', $tipoId)->count());
+    }
+
+    public function test_apuracao_automatica_cria_a_regra_do_tipo_que_ficou_sem(): void
+    {
+        $this->bem->update(['categoria' => 'Instrumento musical']);
+
+        $this->artisan('depreciacao:apurar', ['--ate' => '2026-03'])->assertSuccessful();
+
+        $this->assertSame(10, (int) $this->bem->fresh()->vida_util_anos);
+        $this->assertEqualsWithDelta(100.0, (float) DepreciacaoBem::query()->where('bem_patrimonial_id', $this->bem->id)->where('base_regra', 'fiscal')->max('valor_depreciacao_periodo'), 0.01);
+    }
+
+    public function test_tipo_criado_por_engano_pode_ser_excluido_com_a_regra_automatica(): void
+    {
+        $this->withHeader('X-Empresa-Id', (string) $this->empresa->id);
+        $id = $this->postJson('/api/v1/tipos-bens-patrimoniais', ['nome' => 'Audiovisuall'])->assertCreated()->json('data.id');
+        $this->deleteJson("/api/v1/tipos-bens-patrimoniais/{$id}")->assertOk();
+        $this->assertSame(0, RegraDepreciacaoTipoBem::query()->where('tipo_bem', 'Audiovisuall')->count());
+
+        // Com bem usando, a regra segura o tipo.
+        $id = $this->postJson('/api/v1/tipos-bens-patrimoniais', ['nome' => 'Audiovisual'])->assertCreated()->json('data.id');
+        $this->bem->update(['categoria' => 'Audiovisual']);
+        $this->deleteJson("/api/v1/tipos-bens-patrimoniais/{$id}")->assertStatus(409);
+    }
+
     public function test_apura_a_competencia_e_devolve_o_total(): void
     {
         $resposta = $this->withHeader('X-Empresa-Id', (string) $this->empresa->id)

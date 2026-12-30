@@ -6,17 +6,22 @@ use App\Domain\Depreciation\Models\TipoBemPatrimonial;
 use App\Domain\Depreciation\Resources\TipoBemPatrimonialResource;
 use App\Domain\Depreciation\Requests\StoreTipoBemPatrimonialRequest;
 use App\Domain\Depreciation\Requests\UpdateTipoBemPatrimonialRequest;
+use App\Domain\AssetRegistry\Models\BemPatrimonial;
+use App\Domain\Depreciation\Services\DepreciacaoService;
 use App\Domain\Depreciation\Services\TiposBensPadraoService;
 use App\Http\Controllers\Controller;
 use App\Domain\AssetRegistry\Models\TipoProduto;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class TipoBemPatrimonialController extends Controller
 {
-    public function __construct(private readonly TiposBensPadraoService $tiposPadrao)
-    {
+    public function __construct(
+        private readonly TiposBensPadraoService $tiposPadrao,
+        private readonly DepreciacaoService $depreciacaoService,
+    ) {
     }
 
     public function index(Request $request)
@@ -58,6 +63,7 @@ class TipoBemPatrimonialController extends Controller
         $payload['empresa_id'] = (int) $request->attributes->get('empresa_id');
 
         $tipo = TipoBemPatrimonial::query()->create($payload);
+        $this->depreciacaoService->obterOuCriarRegraPadraoPorTipoBem((int) $tipo->empresa_id, $tipo->nome);
 
         return new TipoBemPatrimonialResource($tipo);
     }
@@ -87,7 +93,18 @@ class TipoBemPatrimonialController extends Controller
             abort(403, 'Acesso negado a tipo de bem de outra empresa.');
         }
 
-        if ($tipo_bem->regrasDepreciacao()->exists()) {
+        // A regra que o sistema criou sozinho, e ninguem mexeu, nao prende um
+        // tipo cadastrado por engano: sai junto com ele.
+        $emUso = BemPatrimonial::query()
+            ->where('empresa_id', $tipo_bem->empresa_id)
+            ->whereRaw(TiposBensPadraoService::semAcento('categoria'), [TiposBensPadraoService::normalizar($tipo_bem->nome)])
+            ->exists();
+        $automaticas = $tipo_bem->regrasDepreciacao()
+            ->where('observacoes', DepreciacaoService::OBSERVACAO_TIPO_NOVO)
+            ->whereNull('atualizado_por')
+            ->whereColumn('updated_at', 'created_at');
+
+        if ($tipo_bem->regrasDepreciacao()->count() > ($emUso ? 0 : (clone $automaticas)->count())) {
             return response()->json([
                 'message' => 'Não é possível excluir: existem regras de depreciação vinculadas a este tipo de bem.',
             ], 409);
@@ -103,7 +120,10 @@ class TipoBemPatrimonialController extends Controller
         }
 
         try {
-            $tipo_bem->delete();
+            DB::transaction(function () use ($tipo_bem, $automaticas): void {
+                $automaticas->delete();
+                $tipo_bem->delete();
+            });
         } catch (QueryException $exception) {
             return response()->json([
                 'message' => 'Não foi possível excluir. Remova os vínculos antes de tentar novamente.',

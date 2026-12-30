@@ -22,6 +22,7 @@ class RegraDepreciacaoTipoBemResource extends JsonResource
             'empresa_id' => $this->empresa_id,
             'tipo_bem_id' => $this->tipo_bem_id,
             'tipo_bem' => $this->tipo_bem,
+            'tipo_produto_id' => $this->tipo_produto_id,
             'nome_regra' => $this->nome_regra,
             'base_regra' => $this->base_regra,
             'metodo_depreciacao_id' => $this->metodo_depreciacao_id,
