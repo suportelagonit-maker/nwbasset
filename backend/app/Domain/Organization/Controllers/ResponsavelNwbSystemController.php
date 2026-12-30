@@ -64,6 +64,12 @@ class ResponsavelNwbSystemController extends Controller
 
         $existente = $this->existente($empresaId, $pessoa);
 
+        if ($pessoa['cpf'] === null && ($existente === null || blank($existente->cpf))) {
+            // Sem resposta, cadastra assim mesmo: o CPF pode ser completado depois.
+            $pessoa['cpf'] = rescue(fn () => $this->cpf($request, $pessoa['id']));
+            $existente ??= $this->existente($empresaId, $pessoa);
+        }
+
         if ($existente === null) {
             try {
                 $novo = Responsavel::query()->create([
@@ -89,22 +95,80 @@ class ResponsavelNwbSystemController extends Controller
 
         abort_if($existente->status !== 'ativo', 422, "{$existente->nome} está inativo no NWB Asset. Reative em Movimentações › Responsáveis.");
 
-        if ($existente->nwb_cadastro_id === null) {
-            $existente->update(['nwb_cadastro_id' => $pessoa['id']]);
-        }
+        $this->preencher($existente, $pessoa);
 
         return (new ResponsavelResource($existente->load('departamento:id,nome')))->response()->setStatusCode(200);
     }
 
+    /** Completa com o NWB System quem ja e responsavel aqui: so o que esta vazio. */
+    public function completar(Request $request, Responsavel $responsavel): JsonResponse
+    {
+        $this->empresaContext()->garantirModelDaEmpresa($responsavel);
+        $cadastroId = $responsavel->nwb_cadastro_id;
+
+        if ($cadastroId === null) {
+            $cadastroId = $request->validate(['cadastro_id' => ['required', 'uuid']])['cadastro_id'];
+            $pessoa = Cache::get($this->chave($request, $cadastroId));
+            abort_if($pessoa === null, 422, 'A busca expirou. Procure a pessoa de novo.');
+            $outro = Responsavel::query()->where('empresa_id', $responsavel->empresa_id)->where('nwb_cadastro_id', $cadastroId)->first();
+            abort_if($outro !== null, 422, "Essa pessoa já está em Responsáveis, como {$outro?->nome}.");
+        }
+
+        $pessoa ??= ['id' => $cadastroId, 'cpf' => null, 'telefone' => null, 'email' => null];
+
+        try {
+            $pessoa['cpf'] ??= blank($responsavel->cpf) ? $this->cpf($request, $cadastroId) : null;
+        } catch (ConnectionException|RuntimeException $erro) {
+            report($erro);
+            abort(503, 'O NWB System não respondeu agora. Tente de novo em instantes.');
+        }
+
+        $dono = $pessoa['cpf'] === null ? null : $this->donoDoCpf($responsavel->empresa_id, $pessoa['cpf']);
+        abort_if($dono !== null && $dono->isNot($responsavel), 422, "O CPF dessa pessoa já está em Responsáveis, com {$dono?->nome}.");
+        $this->preencher($responsavel, $pessoa);
+
+        return (new ResponsavelResource($responsavel->load('departamento:id,nome')))->response()->setStatusCode(200);
+    }
+
+    /** CPF valido e formatado, ou null. Sem conta NWB ID nao da para perguntar. */
+    private function cpf(Request $request, string $cadastroId): ?string
+    {
+        $sub = (string) $request->user()->nwb_sub;
+
+        if ($sub === '' || ! $this->acessos->configurado()) {
+            throw new RuntimeException('Sem conta NWB ID para consultar o CPF.');
+        }
+
+        $cpf = $this->acessos->cpfDaPessoa($sub, $cadastroId);
+
+        return $cpf !== null && Cpf::valido($cpf) ? Cpf::formatar($cpf) : null;
+    }
+
+    /** Liga ao cadastro do NWB System e preenche o que falta, sem trocar o que ja foi escrito aqui. */
+    private function preencher(Responsavel $responsavel, array $pessoa): void
+    {
+        $dono = $pessoa['cpf'] === null ? null : $this->donoDoCpf($responsavel->empresa_id, $pessoa['cpf']);
+        $novos = [
+            'nwb_cadastro_id' => $pessoa['id'],
+            'cpf' => $dono === null || $dono->is($responsavel) ? $pessoa['cpf'] : null,
+            'telefone' => $pessoa['telefone'],
+            'email' => $pessoa['email'],
+        ];
+        $responsavel->update(array_filter($novos, fn ($valor, $campo) => $valor !== null && blank($responsavel->{$campo}), ARRAY_FILTER_USE_BOTH));
+    }
+
+    private function donoDoCpf(int $empresaId, string $cpf): ?Responsavel
+    {
+        return Responsavel::query()->where('empresa_id', $empresaId)
+            ->whereRaw("regexp_replace(cpf, '\\D', '', 'g') = ?", [Cpf::digitos($cpf)])
+            ->first();
+    }
+
     private function existente(int $empresaId, array $pessoa): ?Responsavel
     {
-        $daEmpresa = fn () => Responsavel::query()->where('empresa_id', $empresaId);
-
-        return $daEmpresa()->where('nwb_cadastro_id', $pessoa['id'])->first()
-            ?? ($pessoa['cpf'] === null ? null : $daEmpresa()
-                ->whereNull('nwb_cadastro_id')
-                ->whereRaw("regexp_replace(cpf, '\\D', '', 'g') = ?", [Cpf::digitos($pessoa['cpf'])])
-                ->first());
+        // Mesmo CPF e a mesma pessoa, ainda que esteja duas vezes no NWB System.
+        return Responsavel::query()->where('empresa_id', $empresaId)->where('nwb_cadastro_id', $pessoa['id'])->first()
+            ?? ($pessoa['cpf'] === null ? null : $this->donoDoCpf($empresaId, $pessoa['cpf']));
     }
 
     private function jaCadastrados(int $empresaId, string $termo)
@@ -147,7 +211,7 @@ class ResponsavelNwbSystemController extends Controller
             return [[], 'Só quem administra o NWB Asset no portal pode buscar no NWB System. Peça a um administrador.'];
         }
 
-        // O CPF nunca vem do NWB System, e telefone ou e-mail podem faltar la; quando a busca
+        // A busca nao traz CPF (ele so vem da pessoa escolhida), e telefone ou e-mail podem faltar la; quando a busca
         // foi por um deles e achou uma pessoa so, o que foi digitado e dela.
         $unica = $resposta['total'] === 1;
         $pessoas = array_map(function (array $p) use ($termo, $unica): array {

@@ -10,7 +10,7 @@ import CampoValor from "@/components/CampoValor";
 import { moedaEstrangeira } from "@/lib/moeda";
 import FichaBem from "@/components/FichaBem";
 import DuplicarBem from "@/components/DuplicarBem";
-import BuscarPessoaNwb, { CampoComPessoas, type ResponsavelEscolhido } from "@/components/BuscarPessoaNwb";
+import BuscarPessoaNwb, { CampoComPessoas, completarResponsavel, type ResponsavelEscolhido } from "@/components/BuscarPessoaNwb";
 import { useEmpresaAtiva } from "@/components/SeletorEmpresa";
 import { reduzirFoto } from "@/lib/reduzir-foto";
 import LeitorCodigo from "@/components/LeitorCodigo";
@@ -809,6 +809,7 @@ export default function GenericModuleManagement({
   const config = getCrudModuleConfig(slug);
   /* Leitura da etiqueta pela camera, nos selects que identificam bem ou plaqueta. */
   const podeCadastrarPessoa = usePode()("bens.criar");
+  const [completando, setCompletando] = useState<"buscar" | "aguarde" | null>(null);
   const [buscaPessoa, setBuscaPessoa] = useState<{
     campo: ModuleFieldConfig;
     filialId: string;
@@ -1422,6 +1423,38 @@ export default function GenericModuleManagement({
         ? `${pessoa.nome} é responsável por este bem. Para usar termo de entrega, preencha o CPF em Responsáveis.`
         : `${pessoa.nome} é responsável por este bem.`,
     );
+  }
+  /** Preenche no formulário o que faltava; o que já estava escrito fica. */
+  function responsavelCompletado(pessoa: ResponsavelEscolhido) {
+    setCompletando(null);
+    setForm((atual) => ({
+      ...atual,
+      cpf: atual.cpf || String(pessoa.cpf ?? ""),
+      telefone: atual.telefone || String(pessoa.telefone ?? ""),
+      email: atual.email || String(pessoa.email ?? ""),
+    }));
+    setMessageTitle("Responsável");
+    setMessage(
+      pessoa.cpf
+        ? `CPF de ${pessoa.nome} preenchido.`
+        : `${pessoa.nome} não tem CPF no NWB System. Peça o número à pessoa e digite aqui.`,
+    );
+    void refreshAll();
+  }
+  async function completarCpf() {
+    if (!selectedRecord?.do_nwb_system) {
+      setCompletando("buscar");
+      return;
+    }
+    setCompletando("aguarde");
+    try {
+      const resposta = await completarResponsavel(Number(selectedRecord.id));
+      if (resposta) responsavelCompletado(resposta.data);
+    } catch (falha) {
+      setError((falha as Error).message);
+    } finally {
+      setCompletando(null);
+    }
   }
   function updateField(field: ModuleFieldConfig, value: string) {
     setForm((current) => {
@@ -2219,6 +2252,16 @@ export default function GenericModuleManagement({
           departamentoId={buscaPessoa.departamentoId}
           onFechar={() => setBuscaPessoa(null)}
           onEscolher={pessoaEscolhida}
+        />
+      ) : null}
+      {completando === "buscar" && selectedRecord ? (
+        <BuscarPessoaNwb
+          completar={Number(selectedRecord.id)}
+          termoInicial={String(selectedRecord.nome ?? "")}
+          filialId=""
+          departamentoId=""
+          onFechar={() => setCompletando(null)}
+          onEscolher={responsavelCompletado}
         />
       ) : null}
       <LeitorCodigo
@@ -3492,6 +3535,14 @@ export default function GenericModuleManagement({
                                 className={inputClassName}
                               />
                               )}
+                              {isResponsaveisModule &&
+                              modalMode === "edit" &&
+                              field.name === "cpf" &&
+                              !form.cpf ? (
+                                <button type="button" disabled={completando !== null} onClick={() => void completarCpf()} className="mt-2 inline-flex h-9 w-fit items-center rounded-full border border-[var(--line)] bg-[var(--nc-card)] px-3.5 text-[12px] font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent-deep)] disabled:opacity-60">
+                                  {completando === "aguarde" ? "Buscando..." : "Buscar CPF no NWB System"}
+                                </button>
+                              ) : null}
                               {buscaNoNome && !form.departamento_id ? (
                                 <span className="mt-1 block text-[12px] leading-5 text-[var(--muted)]">
                                   Escolha a filial e o departamento para buscar no NWB System.

@@ -69,6 +69,62 @@ class ResponsavelNwbSystemTest extends TestCase
         $this->assertSame(self::ANA, Responsavel::query()->sole()->nwb_cadastro_id);
     }
 
+    public function test_cpf_vem_so_da_pessoa_escolhida(): void
+    {
+        $this->portal([$this->pessoa()], cpf: '52998224725');
+        $this->buscar('Ana Souza')->assertJsonPath('pessoas.0.com_cpf', false)->assertJsonMissing(['52998224725']);
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), '/cpf'));
+        $this->escolher($this->a['d1'])->assertCreated()->assertJsonPath('data.cpf', self::CPF);
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/servico/diretorio/'.self::ANA.'/cpf') && $r['emNomeDeSub'] === 'sub-quem');
+
+        // Ja tem CPF: nao pergunta de novo.
+        $this->escolher($this->a['d1'])->assertOk();
+        $this->assertCount(1, Http::recorded(fn ($r) => str_contains($r->url(), '/cpf')));
+
+        // A mesma pessoa, duas vezes no NWB System: continua uma so aqui.
+        Responsavel::query()->sole()->update(['nwb_cadastro_id' => '33333333-3333-4333-8333-333333333333']);
+        $this->escolher($this->a['d1'])->assertOk();
+        $this->assertSame(1, Responsavel::query()->count());
+    }
+
+    public function test_sem_cpf_la_invalido_ou_fora_do_ar_cadastra_sem_cpf(): void
+    {
+        foreach ([[null, 200], ['11111111111', 200], [null, 503], [null, 403]] as [$cpf, $status]) {
+            Http::swap(new \Illuminate\Http\Client\Factory);
+            Responsavel::query()->delete();
+            $this->portal([$this->pessoa()], cpf: $cpf, statusCpf: $status);
+            $this->buscar('Ana Souza');
+            $this->escolher($this->a['d1'])->assertCreated()->assertJsonPath('data.cpf', null);
+        }
+    }
+
+    public function test_completa_quem_ja_era_responsavel_sem_trocar_o_que_esta_escrito(): void
+    {
+        $dados = fn (string $nome) => ['empresa_id' => $this->a['empresa']->id, 'filial_id' => $this->a['filial']->id, 'departamento_id' => $this->a['d1']->id, 'nome' => $nome, 'matricula' => $nome, 'status' => 'ativo'];
+        $ana = Responsavel::query()->create(['telefone' => '(21) 90000-0000'] + $dados('Ana S.'));
+        $url = "/api/v1/responsaveis/{$ana->id}/nwb-system";
+        $this->portal([['telefone' => '(21) 987651234', 'email' => 'ana@teste.local'] + $this->pessoa()], cpf: '52998224725');
+
+        $this->postJson($url)->assertStatus(422);
+        $this->postJson($url, ['cadastro_id' => self::ANA])->assertStatus(422);
+        $this->buscar('Ana Souza');
+        $outro = Responsavel::query()->create(['cpf' => self::CPF] + $dados('Beto'));
+        $this->assertStringContainsString('Beto', $this->postJson($url, ['cadastro_id' => self::ANA])->assertStatus(422)->json('message'));
+        $outro->delete();
+        $this->postJson($url, ['cadastro_id' => self::ANA])->assertOk()->assertJsonPath('data.cpf', self::CPF)
+            ->assertJsonPath('data.nome', 'Ana S.')->assertJsonPath('data.telefone', '(21) 90000-0000')->assertJsonPath('data.email', 'ana@teste.local');
+
+        // Ja ligado: basta um toque, sem buscar de novo.
+        $ana->fresh()->update(['cpf' => null]);
+        $this->postJson($url)->assertOk()->assertJsonPath('data.cpf', self::CPF);
+
+        $b = $this->empresa('B', 2);
+        $deFora = Responsavel::query()->create(['empresa_id' => $b['empresa']->id, 'filial_id' => $b['filial']->id, 'departamento_id' => $b['d1']->id] + $dados('Fora'));
+        $this->assertContains($this->postJson("/api/v1/responsaveis/{$deFora->id}/nwb-system", ['cadastro_id' => self::ANA])->status(), [403, 404]);
+        $this->entrar(RoleEnum::AUDITOR);
+        $this->postJson($url)->assertForbidden();
+    }
+
     public function test_busca_por_telefone_ou_email_guarda_o_que_foi_digitado(): void
     {
         $this->portal([$this->pessoa()]);
@@ -138,10 +194,11 @@ class ResponsavelNwbSystemTest extends TestCase
         $this->escolher($this->a['d1'])->assertForbidden();
     }
 
-    private function portal(array $pessoas, int $status = 200): void
+    private function portal(array $pessoas, int $status = 200, ?string $cpf = null, int $statusCpf = 200): void
     {
         Http::fake([
             '*/openid-connect/token' => Http::response(['access_token' => 'servico']),
+            '*/servico/diretorio/*/cpf*' => Http::response(['dados' => ['cpf' => $cpf]], $statusCpf),
             '*/servico/diretorio*' => Http::response(['dados' => $pessoas, 'paginacao' => ['total' => count($pessoas)]], $status),
         ]);
     }

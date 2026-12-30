@@ -13,10 +13,15 @@ type Resultado = { cadastrados: ResponsavelEscolhido[]; pessoas: Pessoa[]; aviso
 
 const VINCULOS: Record<string, string> = { colaborador: 'Colaborador', pastor: 'Pastor', voluntario: 'Voluntário' };
 
+/** `completar`: a pessoa já é responsável aqui; a escolha só preenche o que falta nela. */
+export async function completarResponsavel(id: number, cadastroId?: string) {
+  return chamar<{ data: ResponsavelEscolhido }>(`/${id}/nwb-system`, cadastroId ? { cadastro_id: cadastroId } : {});
+}
+
 async function chamar<T>(caminho: string, corpo: unknown, signal?: AbortSignal): Promise<T | null> {
   let resposta: Response;
   try {
-    resposta = await fetch(`/api/admin/responsaveis/nwb-system${caminho}`, {
+    resposta = await fetch(`/api/admin/responsaveis${caminho}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(corpo),
@@ -39,6 +44,7 @@ async function chamar<T>(caminho: string, corpo: unknown, signal?: AbortSignal):
 type Escolha = {
   filialId: string;
   departamentoId: string;
+  completar?: number;
   onEscolher: (responsavel: ResponsavelEscolhido, novo: boolean) => void;
 };
 
@@ -47,7 +53,7 @@ const DETALHE = 'block break-words text-[12px] leading-4 text-[var(--muted)]';
 const GRUPO = 'px-3 pb-1 pt-1.5 text-[12px] font-semibold text-[var(--muted)]';
 
 /** Pessoas do NWB System conforme se digita; escolher já cadastra como responsável. */
-export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher }: Escolha & { termo: string }) {
+export function PessoasDoNwbSystem({ termo, filialId, departamentoId, completar, onEscolher }: Escolha & { termo: string }) {
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [buscando, setBuscando] = useState(false);
   const [cadastrando, setCadastrando] = useState<string | null>(null);
@@ -63,7 +69,7 @@ export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher
     const pedido = new AbortController();
     const espera = setTimeout(async () => {
       try {
-        const resposta = await chamar<Resultado>('/busca', { termo: procurado }, pedido.signal);
+        const resposta = await chamar<Resultado>('/nwb-system/busca', { termo: procurado }, pedido.signal);
         if (!pedido.signal.aborted) setResultado(resposta);
       } catch (falha) {
         if (!pedido.signal.aborted) setErro((falha as Error).message);
@@ -81,7 +87,9 @@ export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher
     setCadastrando(pessoa.id);
     setErro('');
     try {
-      const resposta = await chamar<{ data: ResponsavelEscolhido }>('', { cadastro_id: pessoa.id, filial_id: Number(filialId), departamento_id: Number(departamentoId) });
+      const resposta = completar
+        ? await completarResponsavel(completar, pessoa.id)
+        : await chamar<{ data: ResponsavelEscolhido }>('/nwb-system', { cadastro_id: pessoa.id, filial_id: Number(filialId), departamento_id: Number(departamentoId) });
       if (resposta) onEscolher(resposta.data, true);
     } catch (falha) {
       setErro((falha as Error).message);
@@ -90,7 +98,7 @@ export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher
     }
   }
 
-  const nada = resultado && !resultado.aviso && resultado.cadastrados.length === 0 && resultado.pessoas.length === 0;
+  const nada = resultado && !resultado.aviso && (completar || resultado.cadastrados.length === 0) && resultado.pessoas.length === 0;
 
   return (
     <div aria-live="polite">
@@ -99,7 +107,7 @@ export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher
       {erro ? <p role="alert" className="px-3 py-2 text-[13px] font-medium text-[var(--rose)]">{erro}</p> : null}
       {nada ? <p className="px-3 py-2 text-[13px] leading-5 text-[var(--muted)]">Ninguém encontrado. O telefone e o e-mail precisam estar completos.</p> : null}
 
-      {resultado && resultado.cadastrados.length > 0 ? (
+      {resultado && !completar && resultado.cadastrados.length > 0 ? (
         <section>
           <h4 className={GRUPO}>Já é responsável aqui</h4>
           {resultado.cadastrados.map((item) => (
@@ -126,7 +134,7 @@ export function PessoasDoNwbSystem({ termo, filialId, departamentoId, onEscolher
                 {pessoa.telefone || pessoa.telefone_final ? <span className={DETALHE}>{pessoa.telefone ?? `Telefone final ${pessoa.telefone_final}`}</span> : null}
                 {pessoa.email ? <span className={DETALHE}>{pessoa.email}</span> : null}
               </span>
-              {cadastrando === pessoa.id ? <span className="shrink-0 text-[12px] font-semibold text-[var(--accent-deep)]">Cadastrando...</span> : null}
+              {cadastrando === pessoa.id ? <span className="shrink-0 text-[12px] font-semibold text-[var(--accent-deep)]">{completar ? 'Buscando...' : 'Cadastrando...'}</span> : null}
             </button>
           ))}
         </section>
@@ -221,8 +229,8 @@ export function CampoComPessoas({ termo, children, ...escolha }: Escolha & { ter
 }
 
 /** A mesma busca em janela, para usar sem sair do formulário do bem. */
-export default function BuscarPessoaNwb({ onFechar, ...escolha }: Escolha & { onFechar: () => void }) {
-  const [termo, setTermo] = useState('');
+export default function BuscarPessoaNwb({ onFechar, termoInicial = '', ...escolha }: Escolha & { onFechar: () => void; termoInicial?: string }) {
+  const [termo, setTermo] = useState(termoInicial);
 
   useEscapeToClose(true, onFechar);
 
@@ -232,8 +240,8 @@ export default function BuscarPessoaNwb({ onFechar, ...escolha }: Escolha & { on
       <div role="dialog" aria-modal="true" aria-labelledby="buscar-pessoa-titulo" className="panel-surface admin-modal-shell w-full max-w-xl rounded-[24px] p-4 md:p-5">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-3">
           <div className="min-w-0">
-            <h3 id="buscar-pessoa-titulo" className="admin-modal-title">Buscar responsável</h3>
-            <p className="admin-modal-copy">Procure no NWB System. Ao escolher, a pessoa já fica cadastrada aqui.</p>
+            <h3 id="buscar-pessoa-titulo" className="admin-modal-title">{escolha.completar ? 'Buscar CPF no NWB System' : 'Buscar responsável'}</h3>
+            <p className="admin-modal-copy">{escolha.completar ? 'Escolha a pessoa certa. O CPF, o telefone e o e-mail que faltam são preenchidos.' : 'Procure no NWB System. Ao escolher, a pessoa já fica cadastrada aqui.'}</p>
           </div>
           <button type="button" className="admin-btn-secondary shrink-0" onClick={onFechar}>Fechar</button>
         </div>

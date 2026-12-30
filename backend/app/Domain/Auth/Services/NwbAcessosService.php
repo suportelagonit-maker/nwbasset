@@ -137,6 +137,26 @@ class NwbAcessosService
         return ['pessoas' => $pessoas, 'total' => (int) $response->json('paginacao.total', count($pessoas))];
     }
 
+    /**
+     * CPF (11 digitos) de uma pessoa ja escolhida, ou null se la nao tem. So
+     * este sistema recebe, e cada consulta fica registrada no NWB System.
+     */
+    public function cpfDaPessoa(string $emNomeDeSub, string $cadastroId): ?string
+    {
+        $response = Http::timeout(20)
+            ->withHeaders(['User-Agent' => self::USER_AGENT])
+            ->withToken($this->tokenDeServico())
+            ->get(config('nwbid.acessos.url').'/servico/diretorio/'.rawurlencode($cadastroId).'/cpf', ['emNomeDeSub' => $emNomeDeSub]);
+
+        if (! $response->ok()) {
+            throw new RuntimeException('NWB Acessos nao devolveu o CPF (HTTP '.$response->status().').');
+        }
+
+        $cpf = $response->json('dados.cpf');
+
+        return is_string($cpf) && $cpf !== '' ? $cpf : null;
+    }
+
     private function tokenDeServico(): string
     {
         return Cache::remember('nwbid.acessos.token', 60, function (): string {

@@ -545,7 +545,8 @@ export const AJUDA_SECOES: AjudaSecao[] = [
         imagem: '/ajuda/responsaveis-novo.jpg',
         open: { href: '/dashboard/modulos/responsaveis', label: 'Abrir Responsáveis' },
         passos: [
-          { onde: 'Menu Movimentações › Responsáveis', acao: 'Na aba Responsáveis, clique em Novo responsável, escolha filial e departamento e digite no campo Nome: parte do nome, sobrenome, telefone, e-mail ou CPF. Escolha a pessoa na lista do NWB System, que mostra telefone e e-mail, e ela já fica cadastrada com esses dados.', porque: 'Buscando pelo CPF, ele vai junto para o cadastro. O CPF sai no termo de entrega e confirma quem assinou pelo celular.' },
+          { onde: 'Menu Movimentações › Responsáveis', acao: 'Na aba Responsáveis, clique em Novo responsável, escolha filial e departamento e digite no campo Nome: parte do nome, sobrenome, telefone, e-mail ou CPF. Escolha a pessoa na lista do NWB System, que mostra telefone e e-mail, e ela já fica cadastrada com esses dados e com o CPF, quando ele existe lá.', porque: 'O CPF sai no termo de entrega e confirma quem assinou pelo celular.' },
+          { onde: 'Responsável que ficou sem CPF', acao: 'Toque em editar e, no campo CPF, em Buscar CPF no NWB System. Se a pessoa não tiver CPF lá, digite o número.', porque: 'Só quem administra o NWB Asset no portal pode buscar.' },
           { onde: 'Dentro do Novo bem', acao: 'No campo Responsável, o mesmo botão Buscar no NWB System cadastra a pessoa e já a escolhe para o bem, sem sair da tela.' },
           { onde: 'Entregar bens à pessoa', acao: 'Use Movimentações › Termos de entrega. O bem passa para o nome dela quando o termo é assinado.' },
           { onde: 'Aba Responsabilidade de bens', acao: 'Mostra quem ficou com cada bem e em que período. Os termos assinados entram aqui sozinhos.', porque: 'Use Nova responsabilidade só para registrar períodos antigos, sem termo.' },
